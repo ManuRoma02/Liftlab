@@ -31,6 +31,9 @@
             document.documentElement.setAttribute("data-theme", "nothing");
             document.documentElement.classList.add("theme-nothing");
           }
+          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+            document.documentElement.classList.add("capacitor-native");
+          }
         } catch (e) {}
       })();
     </script>
@@ -54,6 +57,9 @@
         background-color: #090A0E;
         z-index: 99999;
         user-select: none;
+      }
+      html.capacitor-native .liftlab-splash-wrap {
+        display: none;
       }
       .liftlab-splash-badge {
         position: relative;

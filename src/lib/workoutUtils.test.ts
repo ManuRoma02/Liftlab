@@ -521,6 +521,10 @@ assert.ok(
 assert.ok(Math.abs(Number(convertWeight(100, "KG", "LBS")) - 100 * KG_TO_LBS) < 1e-9);
 assert.equal(convertWeight(100, "KG", "KG"), 100);
 assert.equal(convertWeight("", "KG", "LBS"), "");
+assert.equal(convertWeight("   ", "KG", "LBS"), "");
+assert.equal(convertWeight("abc", "KG", "LBS"), "");
+assert.equal(convertWeight(NaN, "KG", "LBS"), "");
+assert.ok(Math.abs(Number(convertWeight("62,5", "KG", "LBS")) - 62.5 * KG_TO_LBS) < 1e-9);
 assert.equal(convertWeight(0, "KG", "LBS"), 0);
 
 // roundToGymWeight tests
@@ -596,6 +600,13 @@ assert.equal(calculateSetVolume({ completed: false, weight: 100, reps: 5 }), 0);
 assert.equal(getLogDate({ date: "2026-06-01T12:00:00Z" }).toISOString(), "2026-06-01T12:00:00.000Z");
 assert.equal(getLogDate({ date: "invalid-date" }).getTime(), 0);
 assert.equal(getLogDate(null).getTime(), 0);
+
+// getExerciseMediaCandidates guard (SEC-4)
+import { getExerciseMediaCandidates } from "./workoutUtils";
+assert.deepEqual(getExerciseMediaCandidates(undefined), []);
+assert.deepEqual(getExerciseMediaCandidates(""), []);
+assert.deepEqual(getExerciseMediaCandidates("   "), []);
+assert.deepEqual(getExerciseMediaCandidates(123 as unknown as string), []);
 
 console.log("workoutUtils tests passed");
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildRoutinesExportPayload } from "./routineSharing";
+import { buildRoutinesExportPayload, shareRoutinesNative } from "./routineSharing";
 import { parseLiftLabRoutineText } from "./routineImport";
 import type { RoutineData } from "../types/workout";
 
@@ -101,5 +101,29 @@ assert.equal(importedRoutines[1].name, "Pull Day Strength");
 assert.equal(importedRoutines[1].exercises[0].notes, "Piedi larghezza bacino, spingi via il pavimento con i talloni");
 assert.equal(importedRoutines[1].exercises[0].sets[0].weight, 140);
 assert.equal(importedRoutines[1].exercises[0].sets[0].reps, 5);
+
+// Test 4: shareRoutinesNative falls back when navigator.canShare({ files }) is falsy
+const originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+let shareCalled = false;
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {
+    share: async () => {
+      shareCalled = true;
+    },
+    canShare: () => false,
+  },
+});
+try {
+  const result = await shareRoutinesNative([mockRoutineA]);
+  assert.deepEqual(result, { success: false, fallbackNeeded: true });
+  assert.equal(shareCalled, false, "navigator.share must not be called when canShare({ files }) is false");
+} finally {
+  if (originalNavigatorDescriptor) {
+    Object.defineProperty(globalThis, "navigator", originalNavigatorDescriptor);
+  } else {
+    delete (globalThis as { navigator?: unknown }).navigator;
+  }
+}
 
 console.log("✓ All routineSharing unit tests passed successfully!");

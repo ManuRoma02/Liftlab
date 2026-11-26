@@ -146,12 +146,14 @@ export function writeJsonSafe<T>(key: string, value: T, storage?: Storage): bool
 export function writeJsonAtomic<T>(key: string, value: T, storage?: Storage): boolean {
   const tmpKey = `${key}_tmp`;
   const bakKey = `${key}_bak`;
+  let serialized: string | undefined;
   try {
     const s = getSafeStorage(storage);
-    const serialized = JSON.stringify(value);
+    serialized = JSON.stringify(value);
     // Write to temporary slot and verify parseability
     s.setItem(tmpKey, serialized);
     JSON.parse(s.getItem(tmpKey) || "");
+    s.removeItem(tmpKey);
 
     // Rotate existing key to backup
     const existing = s.getItem(key);
@@ -169,6 +171,9 @@ export function writeJsonAtomic<T>(key: string, value: T, storage?: Storage): bo
     try {
       const s = getSafeStorage(storage);
       s.removeItem(tmpKey);
+      if (serialized !== undefined) {
+        s.removeItem(bakKey);
+      }
     } catch {}
     // Fallback: try direct write if quota permits
     return writeJsonSafe(key, value, storage);

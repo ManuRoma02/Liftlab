@@ -257,7 +257,7 @@ export function Workout({
     };
     window.addEventListener("liftlab:back", handleBack);
     return () => window.removeEventListener("liftlab:back", handleBack);
-  }, [activeMenuId, routineToDelete]);
+  }, [activeMenuId, routineToDelete, sharingRoutinesList, isBulkDeleteConfirmOpen, isSelectionMode]);
 
   const duplicateRoutine = (routine: RoutineData) => {
     onDuplicateRoutine(routine);

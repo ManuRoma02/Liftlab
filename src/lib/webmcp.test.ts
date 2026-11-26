@@ -66,4 +66,41 @@ const searchRes = await mcp["search-exercises"].handler({ query: "bench" });
 assert.equal(searchRes.success, true, "search-exercises should succeed");
 assert.ok(Array.isArray(searchRes.exercises), "exercises should be an array");
 
+// SEC-4: Unsafe image in imported routine must be dropped and replaced with fallback
+await mcp["import-routine"].handler({
+  routine_code: JSON.stringify({
+    name: "Img Guard Routine",
+    exercises: [{ title: "Unsafe Img Lift", image: "javascript:alert(1)", sets: [{ reps: 8 }] }],
+  }),
+});
+const customAfterImg = readJsonArray<{ title: string; image?: string }>("liftlab_custom_exercises");
+const unsafeLift = customAfterImg.find((e) => e.title === "Unsafe Img Lift");
+assert.ok(unsafeLift?.image?.startsWith("https://images.unsplash.com/"), "unsafe image must fall back to safe default");
+
+// SEC-5: Guard non-object params, clamp history limit, cap weight logs at 365, guard search query
+const badWeight = await mcp["log-weight"].handler(null as unknown as Record<string, unknown>);
+assert.equal(badWeight.success, false);
+const badImport = await mcp["import-routine"].handler([] as unknown as Record<string, unknown>);
+assert.equal(badImport.success, false);
+const longSearch = await mcp["search-exercises"].handler({ query: "a".repeat(500) });
+assert.equal(longSearch.success, true);
+
+writeJsonAtomic(
+  "liftlab_workout_logs",
+  Array.from({ length: 120 }, (_, i) => ({ id: `w${i}`, routineName: `R${i}`, date: "2026-01-01", duration: 30, exercises: [] })),
+);
+const histMax = await mcp["get-workout-history"].handler({ limit: 9999 });
+assert.equal((histMax.recentWorkouts as unknown[]).length, 100, "history limit must clamp to 100");
+const histNull = await mcp["get-workout-history"].handler(null as unknown as Record<string, unknown>);
+assert.equal((histNull.recentWorkouts as unknown[]).length, 10, "history default limit must be 10");
+
+writeJsonAtomic(
+  "liftlab_weight_logs",
+  Array.from({ length: 365 }, (_, i) => ({ date: `2026-01-01T00:00:00.${String(i).padStart(3, "0")}Z`, weight: 70 })),
+);
+await mcp["log-weight"].handler({ weight: 81, unit: "kg" });
+const cappedLogs = readJsonArray<{ date: string; weight: number }>("liftlab_weight_logs");
+assert.equal(cappedLogs.length, 365, "weight logs must be capped at 365 entries");
+assert.equal(cappedLogs[cappedLogs.length - 1].weight, 81);
+
 console.log("✓ WebMCP unit tests passed successfully!");

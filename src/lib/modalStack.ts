@@ -3,9 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 export type ModalDismissHandler = () => void;
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const focusTrapStack: HTMLElement[] = [];
 
 /**
  * In-memory LIFO stack of active modal dismiss handlers.
@@ -104,3 +109,77 @@ export function useModalDismiss(isActive: boolean, onDismiss: () => void) {
  * Alias for backward compatibility with existing code importing useBackDismiss.
  */
 export const useBackDismiss = useModalDismiss;
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
+  );
+}
+
+/**
+ * Traps keyboard Tab focus inside an open modal dialog and restores prior focus on close.
+ */
+export function useModalFocusTrap(
+  isOpen: boolean,
+  dialogRef: RefObject<HTMLElement | null>
+) {
+  useEffect(() => {
+    if (!isOpen || typeof document === "undefined") return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    focusTrapStack.push(dialog);
+
+    if (!dialog.contains(document.activeElement)) {
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length > 0) {
+        focusables[0].focus({ preventScroll: true });
+      } else {
+        if (!dialog.hasAttribute("tabindex")) {
+          dialog.setAttribute("tabindex", "-1");
+        }
+        dialog.focus({ preventScroll: true });
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      if (focusTrapStack[focusTrapStack.length - 1] !== dialog) return;
+
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        dialog.focus({ preventScroll: true });
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (active === first || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus({ preventScroll: true });
+        }
+      } else if (active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      const idx = focusTrapStack.lastIndexOf(dialog);
+      if (idx !== -1) {
+        focusTrapStack.splice(idx, 1);
+      }
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen, dialogRef]);
+}

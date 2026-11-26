@@ -53,6 +53,7 @@ import {
   isTimedExercise,
   calculateSetVolume,
   getLogDate,
+  parseGymNumber,
 } from "../lib/workoutUtils";
 import { ACHIEVEMENTS, type Achievement } from "../lib/achievements";
 import { writeJsonAtomic } from "../lib/storage";
@@ -254,17 +255,19 @@ export function Progress({
         const exTitle = ex.title?.trim().toLowerCase();
         const exId = ex.id;
         const matches =
-          (targetId && (exId === targetId || ex.exerciseId === targetId)) ||
-          (exTitle && targetTitle && (exTitle === targetTitle || exTitle.includes(targetTitle) || targetTitle.includes(exTitle)));
+          (targetId && (ex.exerciseId === targetId || exId === targetId)) ||
+          (exTitle && targetTitle && exTitle === targetTitle);
 
         if (matches) {
           ex.sets?.forEach((s: any) => {
             if (s.completed && s.weight && s.reps) {
-              const w = Number(s.weight);
-              const r = Number(s.reps);
-              if (Number.isFinite(w) && w > liftWeight) liftWeight = w;
-              const oneRepMax = calculateOneRepMax(w, r, oneRepMaxFormula);
-              if (Number.isFinite(oneRepMax) && oneRepMax > estimated1RM) estimated1RM = oneRepMax;
+              const w = parseGymNumber(s.weight);
+              const r = parseGymNumber(s.reps);
+              if (w !== null && w > liftWeight) liftWeight = w;
+              if (w !== null && r !== null) {
+                const oneRepMax = calculateOneRepMax(w, r, oneRepMaxFormula);
+                if (Number.isFinite(oneRepMax) && oneRepMax > estimated1RM) estimated1RM = oneRepMax;
+              }
             }
           });
         }
@@ -339,7 +342,7 @@ export function Progress({
     workoutLogs.forEach((log) => {
       log.exercises?.forEach((ex: any) => {
         ex.sets?.forEach((s: any) => {
-          if (s.completed && s.weight && s.reps) vol += s.weight * s.reps;
+          vol += calculateSetVolume(s);
         });
       });
     });
@@ -370,14 +373,14 @@ export function Progress({
         const exTitle = ex.title?.trim().toLowerCase();
         const exId = ex.id;
         const matches =
-          (bestId && (exId === bestId || ex.exerciseId === bestId)) ||
-          (exTitle && bestTitle && (exTitle === bestTitle || exTitle.includes(bestTitle) || bestTitle.includes(exTitle)));
+          (bestId && (ex.exerciseId === bestId || exId === bestId)) ||
+          (exTitle && bestTitle && exTitle === bestTitle);
 
         if (matches) {
           ex.sets?.forEach((s: any) => {
             if (s.completed && s.weight !== "" && s.weight !== undefined && s.weight !== null) {
-              const w = Number(s.weight);
-              if (Number.isFinite(w) && w > max) {
+              const w = parseGymNumber(s.weight);
+              if (w !== null && w > max) {
                 max = w;
               }
             }
@@ -1416,8 +1419,8 @@ export function Progress({
                 (log.exercises || []).forEach((ex: any) => {
                   (ex.sets || []).forEach((s: any) => {
                     const isComp = s.completed === true || (s.completed === undefined && (s.weight || s.reps));
-                    if (isComp && s.weight && s.reps) {
-                      logVolume += Number(s.weight) * Number(s.reps);
+                    if (isComp) {
+                      logVolume += calculateSetVolume({ ...s, completed: true });
                     }
                   });
                 });

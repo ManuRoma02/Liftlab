@@ -37,6 +37,8 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expectedUrlRef = useRef<string | undefined>(undefined);
 
@@ -53,9 +55,23 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
     setIsLoaded(false);
   }, [currentUrl]);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsInView(entry.isIntersecting);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [currentUrl, hasError]);
+
   // Auto-advance to next CDN mirror after 4.5 seconds if network hangs
   useEffect(() => {
-    if (!currentUrl || isLoaded || hasError) return;
+    if (!isInView || !currentUrl || isLoaded || hasError) return;
     timerRef.current = setTimeout(() => {
       if (candidateIndex + 1 < candidates.length) {
         setIsLoaded(false);
@@ -68,14 +84,14 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [currentUrl, candidateIndex, candidates.length, isLoaded, hasError]);
+  }, [isInView, currentUrl, candidateIndex, candidates.length, isLoaded, hasError]);
 
   if (!currentUrl || hasError) {
     return <ExerciseMuscleVisual exercise={exercise} className={className} />;
   }
 
   return (
-    <div className={`relative overflow-hidden flex items-center justify-center bg-black/40 ${className}`}>
+    <div ref={containerRef} className={`relative overflow-hidden flex items-center justify-center bg-black/40 ${className}`}>
       {!isLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/[0.04] animate-pulse">
           <Dumbbell className="w-5 h-5 text-white/20" />

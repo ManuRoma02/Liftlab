@@ -3,7 +3,35 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
+import type { OtaManifest } from "./otaUpdate";
+
+const mockUpdater: Record<string, (...args: any[]) => Promise<any>> = {};
+(globalThis as any).androidBridge = {};
+(globalThis as any).Capacitor = {
+  PluginHeaders: [
+    {
+      name: "CapacitorUpdater",
+      methods: [
+        "current",
+        "notifyAppReady",
+        "reset",
+        "reload",
+        "getNextBundle",
+        "list",
+        "download",
+        "next",
+        "set",
+      ].map((name) => ({ name, rtype: "promise" })),
+    },
+  ],
+  nativePromise: async (_plugin: string, method: string, options: any) => {
+    const fn = mockUpdater[method];
+    if (!fn) throw new Error(`Unmocked CapacitorUpdater.${method}`);
+    return fn(options);
+  },
+};
+
+const {
   isVersionNewer,
   DEFAULT_MANIFEST_URL,
   isValidManifestUrl,
@@ -13,8 +41,9 @@ import {
   setOtaAutoCheckEnabled,
   subscribeOtaEvents,
   emitOtaEvent,
-  type OtaManifest,
-} from "./otaUpdate";
+  initOta,
+  downloadAndApplyOta,
+} = await import("./otaUpdate");
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -114,4 +143,122 @@ emitOtaEvent({
 
 assert(receivedState === "ready", "Unsubscribed listener should not receive subsequent events");
 
+// 8. SEC4-3, SEC4-7, SEC4-8 tests (stubbing CapacitorUpdater via Capacitor.nativePromise)
+async function runNativeOtaTests() {
+  const origWindow = (globalThis as any).window;
+  (globalThis as any).window = {
+    setTimeout: () => 1,
+  };
+
+  // SEC4-3: nativeVersion newer than stale cached bundle resets BEFORE notifyAppReady()
+  {
+    const callOrder: string[] = [];
+    mockUpdater.current = async () => ({
+      bundle: { id: "stale-1", version: "1.0.35" },
+      native: "9.9.9", // intentionally distinct from APP_VERSION
+    });
+    mockUpdater.notifyAppReady = async () => {
+      callOrder.push("notifyAppReady");
+      return {};
+    };
+    mockUpdater.reset = async () => {
+      callOrder.push("reset");
+    };
+    mockUpdater.reload = async () => {
+      callOrder.push("reload");
+    };
+    mockUpdater.getNextBundle = async () => null;
+
+    await initOta();
+    assert(
+      callOrder.join(",") === "reset,reload",
+      `SEC4-3: Expected reset,reload before notifyAppReady, got: ${callOrder.join(",")}`,
+    );
+  }
+
+  // SEC4-7: staged nextBundle newer than current emits 'ready' and returns early without scheduling auto-check
+  {
+    let scheduledAutoCheck = false;
+    (globalThis as any).window = {
+      setTimeout: () => {
+        scheduledAutoCheck = true;
+        return 1;
+      },
+    };
+    setOtaAutoCheckEnabled(true);
+
+    const events: string[] = [];
+    const unsub = subscribeOtaEvents((e) => events.push(e.state));
+
+    mockUpdater.current = async () => ({
+      bundle: { id: "builtin", version: "builtin" },
+      native: "1.0.39",
+    });
+    mockUpdater.notifyAppReady = async () => ({});
+    mockUpdater.getNextBundle = async () => ({
+      id: "queued-1",
+      version: "1.0.40",
+      checksum: "a".repeat(64),
+    });
+
+    await initOta();
+    unsub();
+
+    assert(events[events.length - 1] === "ready", `SEC4-7: Expected 'ready' event, got ${events.join(",")}`);
+    assert(!scheduledAutoCheck, "SEC4-7: Should return early and not schedule background checkForOtaUpdate");
+  }
+
+  // SEC4-8: cached bundle reused ONLY when checksum matches manifest.checksum
+  {
+    const expectedHash = "a".repeat(64);
+    const wrongHash = "b".repeat(64);
+    const manifest: OtaManifest = {
+      version: "1.0.40",
+      url: "https://example.com/bundle.zip",
+      checksum: expectedHash,
+    };
+
+    let downloaded = false;
+    let nextId = "";
+
+    // Mismatched / missing checksum on cached bundle -> must NOT reuse cache, must download
+    mockUpdater.list = async () => ({
+      bundles: [
+        { id: "cached-no-sum", version: "1.0.40", status: "success", checksum: "" },
+        { id: "cached-bad-sum", version: "1.0.40", status: "pending", checksum: wrongHash },
+      ],
+    });
+    mockUpdater.download = async () => {
+      downloaded = true;
+      return { id: "fresh-dl", version: "1.0.40", status: "pending", checksum: expectedHash };
+    };
+    mockUpdater.next = async ({ id }: { id: string }) => {
+      nextId = id;
+      return {};
+    };
+
+    const resDownload = await downloadAndApplyOta(manifest, { silent: true, reloadImmediately: false });
+    assert(resDownload.success, "SEC4-8: downloadAndApplyOta should succeed via download");
+    assert(downloaded, "SEC4-8: Unverified cached bundle must not bypass download");
+    assert(nextId === "fresh-dl", "SEC4-8: Should stage freshly downloaded bundle");
+
+    // Matching checksum (case-insensitive) -> reuses cached bundle without downloading
+    downloaded = false;
+    nextId = "";
+    mockUpdater.list = async () => ({
+      bundles: [
+        { id: "cached-verified", version: "1.0.40", status: "pending", checksum: expectedHash.toUpperCase() },
+      ],
+    });
+
+    const resCached = await downloadAndApplyOta(manifest, { silent: true, reloadImmediately: false });
+    assert(resCached.success, "SEC4-8: Verified cached bundle should succeed");
+    assert(!downloaded, "SEC4-8: Verified cached bundle should skip network download");
+    assert(nextId === "cached-verified", "SEC4-8: Should stage verified cached bundle");
+  }
+
+  (globalThis as any).window = origWindow;
+}
+
+await runNativeOtaTests();
 console.log("✓ All OTA update unit tests passed successfully!");

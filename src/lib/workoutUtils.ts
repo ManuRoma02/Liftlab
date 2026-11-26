@@ -524,9 +524,9 @@ export function convertWeight(
   fromUnit: string,
   toUnit: string,
 ): number | "" {
-  if (val === "" || val === undefined || val === null) return "";
-  const num = Number(val);
-  if (!Number.isFinite(num) || num <= 0) return num;
+  const num = parseGymNumber(val);
+  if (num === null) return "";
+  if (num <= 0) return num;
   const from = fromUnit.trim().toUpperCase();
   const to = toUnit.trim().toUpperCase();
   if (from === to) return num;
@@ -543,9 +543,8 @@ export function roundToGymWeight(
   val: number | string | "" | undefined | null,
   decimals = 2,
 ): number | "" {
-  if (val === "" || val === undefined || val === null) return "";
-  const num = Number(val);
-  if (!Number.isFinite(num)) return "";
+  const num = parseGymNumber(val);
+  if (num === null) return "";
   const factor = Math.pow(10, decimals);
   return Math.round((num + Number.EPSILON) * factor) / factor;
 }
@@ -1073,7 +1072,7 @@ export function normalizeExerciseImageUrl(url?: string): string | undefined {
  * Returns an array of candidate fallback URLs for an exercise image/gif across multiple CDNs.
  */
 export function getExerciseMediaCandidates(url?: string): string[] {
-  if (!url) return [];
+  if (typeof url !== "string" || !url.trim()) return [];
   const candidates: string[] = [];
 
   // Match dataset paths like images/0025-EIeI8Vf.jpg or videos/0025-EIeI8Vf.gif

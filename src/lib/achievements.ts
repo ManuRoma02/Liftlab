@@ -13,7 +13,7 @@ import {
   Crown,
   Activity,
 } from "lucide-react";
-import { calculateSetVolume, getLogDate } from "./workoutUtils";
+import { calculateSetVolume, getLogDate, parseGymNumber } from "./workoutUtils";
 
 export interface Achievement {
   id: string;
@@ -29,6 +29,13 @@ const safeLogs = (logs: any[] | undefined | null): any[] => {
 };
 
 const getAchDate = (log: any) => getLogDate(log);
+
+const getValidAchDate = (log: any): Date | null => {
+  if (!log?.date) return null;
+  const d = getAchDate(log);
+  const t = d.getTime();
+  return Number.isFinite(t) && t > 0 ? d : null;
+};
 
 const getSafeSetVolume = (s: any): number => calculateSetVolume(s);
 
@@ -313,32 +320,20 @@ export const ACHIEVEMENTS: Achievement[] = [
     level: "bronze",
     progress: (logs) => {
       const safe = safeLogs(logs);
-      if (safe.length === 0) return 0;
-      if (safe.length < 3) return Math.min(1, Math.max(0, safe.length / 3));
-      const sorted = [...safe]
-        .filter((l) => l && l.date)
-        .sort((a, b) => getAchDate(a).getTime() - getAchDate(b).getTime());
-      if (sorted.length < 3) return Math.min(1, Math.max(0, sorted.length / 3));
+      const dated = safe
+        .map((l) => getValidAchDate(l)?.getTime() ?? null)
+        .filter((t): t is number => t !== null)
+        .sort((a, b) => a - b);
+      if (dated.length === 0) return 0;
 
-      let has3In5Days = false;
-      for (let i = 0; i <= sorted.length - 3; i++) {
-        const diffMs = getAchDate(sorted[i + 2]).getTime() - getAchDate(sorted[i]).getTime();
-        if (diffMs <= 5 * 24 * 60 * 60 * 1000) {
-          has3In5Days = true;
-          break;
-        }
+      const fiveDaysMs = 5 * 24 * 60 * 60 * 1000;
+      for (let i = 0; i <= dated.length - 3; i++) {
+        if (dated[i + 2] - dated[i] <= fiveDaysMs) return 1;
       }
-      if (has3In5Days) return 1;
-
-      let has2In5Days = false;
-      for (let i = 0; i <= sorted.length - 2; i++) {
-        const diffMs = getAchDate(sorted[i + 1]).getTime() - getAchDate(sorted[i]).getTime();
-        if (diffMs <= 5 * 24 * 60 * 60 * 1000) {
-          has2In5Days = true;
-          break;
-        }
+      for (let i = 0; i <= dated.length - 2; i++) {
+        if (dated[i + 1] - dated[i] <= fiveDaysMs) return 2 / 3;
       }
-      return has2In5Days ? 2 / 3 : 1 / 3;
+      return 1 / 3;
     },
   },
   {
@@ -350,8 +345,9 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: (logs) => {
       const safe = safeLogs(logs);
       const hasWeekend = safe.some((l) => {
-        if (!l || !l.date) return false;
-        const day = getAchDate(l).getDay();
+        const d = getValidAchDate(l);
+        if (!d) return false;
+        const day = d.getDay();
         return day === 0 || day === 6;
       });
       return hasWeekend ? 1 : 0;
@@ -374,8 +370,9 @@ export const ACHIEVEMENTS: Achievement[] = [
         l?.exercises?.forEach((ex: any) => {
           if (ex?.title?.toLowerCase().includes("squat")) {
             ex?.sets?.forEach((s: any) => {
-              if (s?.completed && s?.weight && s.weight > maxWeight)
-                maxWeight = s.weight;
+              if (!s?.completed) return;
+              const w = parseGymNumber(s.weight);
+              if (w !== null && w > maxWeight) maxWeight = w;
             });
           }
         }),
@@ -398,8 +395,9 @@ export const ACHIEVEMENTS: Achievement[] = [
         l?.exercises?.forEach((ex: any) => {
           if (ex?.title?.toLowerCase().includes("bench press")) {
             ex?.sets?.forEach((s: any) => {
-              if (s?.completed && s?.weight && s.weight > maxWeight)
-                maxWeight = s.weight;
+              if (!s?.completed) return;
+              const w = parseGymNumber(s.weight);
+              if (w !== null && w > maxWeight) maxWeight = w;
             });
           }
         }),
@@ -422,8 +420,9 @@ export const ACHIEVEMENTS: Achievement[] = [
         l?.exercises?.forEach((ex: any) => {
           if (ex?.title?.toLowerCase().includes("deadlift")) {
             ex?.sets?.forEach((s: any) => {
-              if (s?.completed && s?.weight && s.weight > maxWeight)
-                maxWeight = s.weight;
+              if (!s?.completed) return;
+              const w = parseGymNumber(s.weight);
+              if (w !== null && w > maxWeight) maxWeight = w;
             });
           }
         }),
@@ -442,9 +441,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: (logs) => {
       const safe = safeLogs(logs);
       const hasEarly = safe.some((l) => {
-        if (!l || !l.date) return false;
-        const h = getAchDate(l).getHours();
-        return h < 7;
+        const d = getValidAchDate(l);
+        return d !== null && d.getHours() < 7;
       });
       return hasEarly ? 1 : 0;
     },
@@ -458,9 +456,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: (logs) => {
       const safe = safeLogs(logs);
       const hasLate = safe.some((l) => {
-        if (!l || !l.date) return false;
-        const h = getAchDate(l).getHours();
-        return h >= 22;
+        const d = getValidAchDate(l);
+        return d !== null && d.getHours() >= 22;
       });
       return hasLate ? 1 : 0;
     },
@@ -599,10 +596,9 @@ export const ACHIEVEMENTS: Achievement[] = [
     level: "platinum",
     progress: (logs) => {
       const safe = safeLogs(logs);
-      const dated = [...safe]
-        .filter((l) => l && l.date)
-        .map((l) => getAchDate(l).getTime())
-        .filter((time) => Number.isFinite(time))
+      const dated = safe
+        .map((l) => getValidAchDate(l)?.getTime() ?? null)
+        .filter((time): time is number => time !== null)
         .sort((a, b) => a - b);
       if (dated.length === 0) return 0;
       const weekMs = 7 * 24 * 60 * 60 * 1000;
@@ -690,7 +686,7 @@ export const ACHIEVEMENTS: Achievement[] = [
       safe.forEach((l) =>
         l?.exercises?.forEach((ex: any) =>
           ex?.sets?.forEach((s: any) => {
-            if (s?.completed && s?.reps === 1) found = true;
+            if (s?.completed && parseGymNumber(s?.reps) === 1) found = true;
           }),
         ),
       );

@@ -29,15 +29,45 @@ export function useAndroidSwipeBack({
   const startYRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const isHorizontalSwipeRef = useRef(false);
+  const dragXRef = useRef(0);
+  const isDismissingRef = useRef(false);
+  const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onDismissRef = useRef(onDismiss);
+
+  const clearDismissTimer = useCallback(() => {
+    if (dismissTimerRef.current !== null) {
+      clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     onDismissRef.current = onDismiss;
   }, [onDismiss]);
 
+  useEffect(() => {
+    if (!enabled) {
+      clearDismissTimer();
+      startXRef.current = null;
+      startYRef.current = null;
+      isHorizontalSwipeRef.current = false;
+      isDismissingRef.current = false;
+      dragXRef.current = 0;
+      setIsDismissing(false);
+      setIsDragging(false);
+      setDragX(0);
+    }
+  }, [enabled, clearDismissTimer]);
+
+  useEffect(() => {
+    return () => {
+      clearDismissTimer();
+    };
+  }, [clearDismissTimer]);
+
   const onTouchStart = useCallback(
     (e: TouchEvent) => {
-      if (!enabled || isDismissing || e.touches.length !== 1) return;
+      if (!enabled || isDismissingRef.current || e.touches.length !== 1) return;
       const touch = e.touches[0];
 
       // If edgeOnly, check that touch started near left edge
@@ -51,9 +81,14 @@ export function useAndroidSwipeBack({
       const target = e.target as HTMLElement | null;
       if (
         target?.closest(
-          "input, textarea, select, [data-no-swipe], .overflow-x-auto, canvas, [role='slider'], button"
-        ) &&
-        !edgeOnly
+          "input, textarea, select, [role='slider'], [contenteditable]:not([contenteditable='false'])"
+        )
+      ) {
+        return;
+      }
+      if (
+        !edgeOnly &&
+        target?.closest("[data-no-swipe], .overflow-x-auto, canvas, button")
       ) {
         return;
       }
@@ -64,12 +99,12 @@ export function useAndroidSwipeBack({
       isHorizontalSwipeRef.current = false;
       setIsDragging(false);
     },
-    [enabled, isDismissing, edgeOnly, edgeWidth]
+    [enabled, edgeOnly, edgeWidth]
   );
 
   const onTouchMove = useCallback(
     (e: TouchEvent) => {
-      if (startXRef.current === null || startYRef.current === null || isDismissing) return;
+      if (startXRef.current === null || startYRef.current === null || isDismissingRef.current) return;
       if (e.touches.length !== 1) return;
 
       const touch = e.touches[0];
@@ -78,7 +113,10 @@ export function useAndroidSwipeBack({
 
       // Only allow dragging to the right (deltaX > 0)
       if (deltaX <= 0) {
-        if (dragX > 0) setDragX(0);
+        if (dragXRef.current > 0) {
+          dragXRef.current = 0;
+          setDragX(0);
+        }
         return;
       }
 
@@ -98,15 +136,17 @@ export function useAndroidSwipeBack({
       if (isHorizontalSwipeRef.current) {
         // Apply slight resistance for fluid native feel
         const resistance = deltaX > 200 ? 200 + (deltaX - 200) * 0.6 : deltaX;
-        setDragX(Math.max(0, resistance));
+        const next = Math.max(0, resistance);
+        dragXRef.current = next;
+        setDragX(next);
       }
     },
-    [dragX, isDismissing]
+    []
   );
 
   const onTouchEnd = useCallback(
     (e: TouchEvent) => {
-      if (startXRef.current === null || isDismissing) return;
+      if (startXRef.current === null || isDismissingRef.current) return;
 
       const touch = e.changedTouches[0];
       const deltaX = touch.clientX - startXRef.current;
@@ -119,22 +159,29 @@ export function useAndroidSwipeBack({
 
       if (isHorizontalSwipeRef.current && (deltaX >= threshold || velocityX >= 350)) {
         // Trigger dismiss animation
+        clearDismissTimer();
+        isDismissingRef.current = true;
         setIsDismissing(true);
         const exitTarget = typeof window !== "undefined" ? window.innerWidth : 600;
+        dragXRef.current = exitTarget;
         setDragX(exitTarget);
         triggerHaptic("light");
-        setTimeout(() => {
+        dismissTimerRef.current = setTimeout(() => {
+          dismissTimerRef.current = null;
+          isDismissingRef.current = false;
           onDismissRef.current();
           setIsDismissing(false);
+          dragXRef.current = 0;
           setDragX(0);
         }, 220);
       } else {
         // Snap back to 0
+        dragXRef.current = 0;
         setDragX(0);
       }
       isHorizontalSwipeRef.current = false;
     },
-    [isDismissing, threshold]
+    [clearDismissTimer, threshold]
   );
 
   const onTouchCancel = useCallback(() => {
@@ -142,6 +189,7 @@ export function useAndroidSwipeBack({
     startYRef.current = null;
     isHorizontalSwipeRef.current = false;
     setIsDragging(false);
+    dragXRef.current = 0;
     setDragX(0);
   }, []);
 

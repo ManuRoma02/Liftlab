@@ -106,20 +106,29 @@ export const addLiveWorkoutActionListener = (
     return { remove: async () => {} };
   }
 
+  let disposed = false;
+
   const handlePromise = LiveWorkoutNative.addListener("notificationAction", (info) => {
-    if (info && info.action) {
+    if (!disposed && info && info.action) {
       callback(info.action);
     }
   }).then(async (handle) => {
+    if (disposed) {
+      await handle.remove();
+      return null;
+    }
     await drainPendingLiveWorkoutActions();
     return handle;
   });
 
   return {
     remove: async () => {
+      disposed = true;
       try {
         const handle = await handlePromise;
-        await handle.remove();
+        if (handle) {
+          await handle.remove();
+        }
       } catch (e) {
         console.warn("Could not remove live workout action listener:", e);
       }

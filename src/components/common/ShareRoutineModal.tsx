@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { X, Copy, Download, Share2, Check, FileJson } from "lucide-react";
 import QRCode from "qrcode";
 import { motion } from "motion/react";
 import type { RoutineData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 import {
@@ -28,7 +28,9 @@ export function ShareRoutineModal({
   onClose,
   t = (k: string) => k,
 }: ShareRoutineModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onClose);
+  useModalFocusTrap(true, dialogRef);
 
   const {
     dragX,
@@ -49,6 +51,7 @@ export function ShareRoutineModal({
   }, [routine, routines]);
 
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+  const [qrError, setQrError] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const exportPayload = useMemo(() => {
@@ -63,12 +66,25 @@ export function ShareRoutineModal({
   const singleRoutine = effectiveRoutines[0];
 
   useEffect(() => {
+    let cancelled = false;
+    setQrCodeUrl("");
+    setQrError(false);
+
     // Generate QR code only for single routine to keep matrix readable
     if (!isMultiple && singleRoutine) {
       QRCode.toDataURL(shareText, { margin: 2, width: 300 })
-        .then((url) => setQrCodeUrl(url))
-        .catch((err) => console.error("QR Code generation error:", err));
+        .then((url) => {
+          if (!cancelled) setQrCodeUrl(url);
+        })
+        .catch((err) => {
+          console.error("QR Code generation error:", err);
+          if (!cancelled) setQrError(true);
+        });
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [isMultiple, singleRoutine, shareText]);
 
   const handleCopy = async () => {
@@ -95,11 +111,12 @@ export function ShareRoutineModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ opacity: scrimOpacity }}
+      style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-routine-title"
@@ -178,6 +195,10 @@ export function ShareRoutineModal({
             <div className="flex justify-center bg-white p-3.5 rounded-2xl mx-auto shadow-md">
               {qrCodeUrl ? (
                 <img src={qrCodeUrl} alt="Routine QR Code" className="w-44 h-44 rounded-lg" />
+              ) : qrError ? (
+                <div className="w-44 h-44 bg-zinc-100 rounded-lg flex items-center justify-center p-4 text-center text-xs font-medium text-zinc-600">
+                  {t("qr_unavailable") || "QR non disponibile per questa scheda. Usa Copia JSON o Scarica."}
+                </div>
               ) : (
                 <div className="w-44 h-44 bg-zinc-100 animate-pulse rounded-lg flex items-center justify-center text-xs text-zinc-400">
                   {t("generating_qr") || "Generazione QR..."}

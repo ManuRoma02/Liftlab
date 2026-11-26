@@ -78,7 +78,7 @@ export type ImportedRoutine = {
   exercises: ExerciseData[];
 };
 
-const dayMap: Record<string, number> = {
+const dayMap: Record<string, number> = Object.assign(Object.create(null), {
   // English
   monday: 0,
   mon: 0,
@@ -126,7 +126,7 @@ const dayMap: Record<string, number> = {
   viernes: 4,
   vie: 4,
   domingo: 6,
-};
+});
 
 export const normalizeRoutineImportText = (value: unknown) =>
   String(value ?? "")
@@ -138,8 +138,10 @@ export const normalizeRoutineImportText = (value: unknown) =>
     .trim();
 
 const toNumberOrEmpty = (value: unknown): number | "" => {
-  if (value === undefined || value === null || value === "") return "";
-  const numberValue = Number(value);
+  if (typeof value !== "number" && typeof value !== "string") return "";
+  const normalized = typeof value === "string" ? value.trim() : value;
+  if (normalized === "") return "";
+  const numberValue = Number(normalized);
   return Number.isFinite(numberValue) ? numberValue : "";
 };
 
@@ -164,7 +166,7 @@ const normalizeSetTechnique = (set: ImportedSet, setIndex?: number): string | un
 
 const normalizeGroup = (exercise: ImportedExercise) => {
   const group = exercise.superset ?? exercise.supersetGroup ?? exercise.group;
-  const normalized = String(group ?? "").trim();
+  const normalized = typeof group === "string" || typeof group === "number" ? String(group).trim() : "";
   return normalized.length > 0 ? normalized : undefined;
 };
 
@@ -173,38 +175,74 @@ const normalizeDay = (value: unknown): number | undefined => {
   if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 6) return value;
   const asNumber = Number(value);
   if (Number.isInteger(asNumber) && asNumber >= 0 && asNumber <= 6) return asNumber;
-  return dayMap[normalizeRoutineImportText(value)];
+  const normalized = normalizeRoutineImportText(value);
+  return Object.hasOwn(dayMap, normalized) ? dayMap[normalized] : undefined;
 };
 
 const defaultIdFactory = () => crypto.randomUUID();
 
-export function findRoutineCatalogMatch(title: string, catalog: CatalogExercise[]) {
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i;
+const SAFE_RELATIVE_IMAGE_RE = /^(?:\/(?!\/)|)(?:images|assets)\/[^\s<>"']*$/i;
+
+export function sanitizeExerciseImage(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length >= 65_536) return undefined;
+  if (SAFE_DATA_IMAGE_RE.test(trimmed)) return trimmed;
+  if (SAFE_RELATIVE_IMAGE_RE.test(trimmed) && !trimmed.includes("..")) return trimmed;
+  if (trimmed.length <= 2048 && /^https:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:") return trimmed;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+type PreparedCatalogEntry = {
+  exercise: CatalogExercise;
+  normalized: string;
+  tokens: Set<string>;
+};
+
+const prepareCatalogIndex = (catalog: CatalogExercise[]): PreparedCatalogEntry[] =>
+  catalog.map((exercise) => {
+    const normalized = normalizeRoutineImportText(exercise.title);
+    const tokens = new Set(normalized.split(" ").filter((token) => token.length > 2));
+    return { exercise, normalized, tokens };
+  });
+
+function findRoutineCatalogMatchIndexed(title: string, indexedCatalog: PreparedCatalogEntry[]) {
   const target = normalizeRoutineImportText(title);
   if (!target) return undefined;
 
-  const exact = catalog.find((exercise) => normalizeRoutineImportText(exercise.title) === target);
-  if (exact) return exact;
+  const exact = indexedCatalog.find((entry) => entry.normalized === target);
+  if (exact) return exact.exercise;
 
-  const contains = catalog.find((exercise) => {
-    const candidate = normalizeRoutineImportText(exercise.title);
-    return candidate.length >= 4 && (candidate.includes(target) || target.includes(candidate));
-  });
-  if (contains) return contains;
+  const contains = indexedCatalog.find(
+    (entry) => entry.normalized.length >= 4 && (entry.normalized.includes(target) || target.includes(entry.normalized)),
+  );
+  if (contains) return contains.exercise;
 
   const targetTokens = new Set(target.split(" ").filter((token) => token.length > 2));
+  if (targetTokens.size === 0) return undefined;
   let best: { exercise: CatalogExercise; score: number } | undefined;
-  for (const exercise of catalog) {
-    const candidateTokens = new Set(
-      normalizeRoutineImportText(exercise.title)
-        .split(" ")
-        .filter((token) => token.length > 2),
-    );
-    if (targetTokens.size === 0 || candidateTokens.size === 0) continue;
-    const overlap = [...targetTokens].filter((token) => candidateTokens.has(token)).length;
-    const score = overlap / Math.max(targetTokens.size, candidateTokens.size);
-    if (!best || score > best.score) best = { exercise, score };
+  for (const entry of indexedCatalog) {
+    if (entry.tokens.size === 0) continue;
+    let overlap = 0;
+    for (const token of targetTokens) {
+      if (entry.tokens.has(token)) overlap++;
+    }
+    const score = overlap / Math.max(targetTokens.size, entry.tokens.size);
+    if (!best || score > best.score) best = { exercise: entry.exercise, score };
   }
   return best && best.score >= 0.66 ? best.exercise : undefined;
+}
+
+export function findRoutineCatalogMatch(title: string, catalog: CatalogExercise[]) {
+  return findRoutineCatalogMatchIndexed(title, prepareCatalogIndex(catalog));
 }
 
 function parseSingleRoutine(
@@ -212,14 +250,23 @@ function parseSingleRoutine(
   catalog: CatalogExercise[],
   idFactory: () => string,
 ): ImportedRoutine {
-  const routine = payload.routine ?? payload;
-  const rawExercises = routine.exercises;
+  const rawPayload = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+  const routine = rawPayload?.routine && typeof rawPayload.routine === "object" && !Array.isArray(rawPayload.routine)
+    ? rawPayload.routine
+    : rawPayload;
+  const rawExercises = routine?.exercises;
   if (!Array.isArray(rawExercises) || rawExercises.length === 0) {
     throw new Error("Import failed. JSON needs routine.exercises with at least one exercise.");
   }
   // Enforce safe upper ceiling on exercises per routine (CWE-400 resource exhaustion protection)
-  const exercisesInput = rawExercises.slice(0, 100);
+  const exercisesInput = rawExercises
+    .filter((ex): ex is ImportedExercise => Boolean(ex) && typeof ex === "object" && !Array.isArray(ex))
+    .slice(0, 100);
+  if (exercisesInput.length === 0) {
+    throw new Error("Import failed. JSON needs routine.exercises with at least one exercise.");
+  }
 
+  const catalogIndex = prepareCatalogIndex(catalog);
   const groupCounts = new Map<string, number>();
   for (const exercise of exercisesInput) {
     const group = normalizeGroup(exercise);
@@ -232,35 +279,43 @@ function parseSingleRoutine(
   }
 
   const exercises = exercisesInput.map((exercise, index) => {
-    const title = String(exercise.title ?? "").trim();
+    const title = typeof exercise.title === "string"
+      ? exercise.title.trim()
+      : (typeof exercise.title === "number" ? String(exercise.title).trim() : "");
     if (!title) throw new Error(`Import failed. Exercise ${index + 1} has no title.`);
 
-    const matched = findRoutineCatalogMatch(title, catalog);
+    const matched = findRoutineCatalogMatchIndexed(title, catalogIndex);
     const group = normalizeGroup(exercise);
     const supersetId = group ? supersetIds.get(group) : undefined;
-    const setsInput = Array.isArray(exercise.sets) && exercise.sets.length > 0 ? exercise.sets : [{}];
+    const filteredSets = Array.isArray(exercise.sets)
+      ? exercise.sets.filter((s): s is ImportedSet => Boolean(s) && typeof s === "object" && !Array.isArray(s)).slice(0, 50)
+      : [];
+    const setsInput = filteredSets.length > 0 ? filteredSets : [{}];
     const restTimer = toPositiveInt(exercise.restTimer, 90);
 
-    const resolvedCategory = exercise.category?.trim() || matched?.category || "Strength";
-    const isTimed = isTimedExercise({ title: matched?.title ?? title, type: exercise.type, category: resolvedCategory });
-    const resolvedType = exercise.type?.trim() || (isTimed ? "Duration" : (matched?.type || "Strength"));
+    const rawCategory = typeof exercise.category === "string" ? exercise.category.trim() : "";
+    const rawType = typeof exercise.type === "string" ? exercise.type.trim() : "";
+    const rawNotes = typeof exercise.notes === "string" ? exercise.notes.trim() : "";
+
+    const resolvedCategory = rawCategory || matched?.category || "Strength";
+    const isTimed = isTimedExercise({ title: matched?.title ?? title, type: rawType || undefined, category: resolvedCategory });
+    const resolvedType = rawType || (isTimed ? "Duration" : (matched?.type || "Strength"));
 
     return {
       id: idFactory(),
       title: matched?.title ?? title,
       category: resolvedCategory,
       type: resolvedType,
-      image: exercise.image || matched?.image,
-      notes: exercise.notes?.trim() ?? "",
+      image: sanitizeExerciseImage(exercise.image) || sanitizeExerciseImage(matched?.image),
+      notes: rawNotes,
       restTimer,
       technique: supersetId ? "superset" : undefined,
       supersetId,
       sets: setsInput.map((set, setIdx) => {
-        const repsVal = set.reps !== undefined && set.reps !== null && set.reps !== ""
+        const hasVal = (v: unknown) => v !== undefined && v !== null && (typeof v !== "string" || v.trim() !== "");
+        const repsVal = hasVal(set.reps)
           ? set.reps
-          : (set.seconds !== undefined && set.seconds !== null && set.seconds !== ""
-              ? set.seconds
-              : set.time);
+          : (hasVal(set.seconds) ? set.seconds : set.time);
         return {
           id: idFactory(),
           weight: toNumberOrEmpty(set.weight),
@@ -274,7 +329,10 @@ function parseSingleRoutine(
   });
 
   const tags = Array.isArray(routine.tags)
-    ? routine.tags.map((tag) => String(tag).trim()).filter(Boolean).slice(0, 6)
+    ? routine.tags
+        .map((tag) => (typeof tag === "string" || typeof tag === "number" ? String(tag).trim() : ""))
+        .filter(Boolean)
+        .slice(0, 6)
     : ["imported"];
 
   const rawDuration = toPositiveInt(routine.duration, Math.max(30, exercises.length * 8));
@@ -282,7 +340,7 @@ function parseSingleRoutine(
 
   return {
     id: idFactory(),
-    name: String(routine.name ?? "Imported Routine").trim() || "Imported Routine",
+    name: (typeof routine.name === "string" ? routine.name.trim() : "") || "Imported Routine",
     duration: normalizedDuration,
     tags,
     scheduledDay: normalizeDay(routine.scheduledDay),
@@ -295,15 +353,18 @@ function parseFreeTextRoutine(
   catalog: CatalogExercise[],
   idFactory: () => string,
 ): ImportedRoutine {
-  const lines = text
+  const boundedText = text.length > 50_000 ? text.slice(0, 50_000) : text;
+  const lines = boundedText
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !/^[=\-_*~#]{3,}$/.test(l));
+    .filter((l) => l.length > 0 && !/^[=\-_*~#]{3,}$/.test(l))
+    .slice(0, 300);
 
   if (lines.length === 0) {
     throw new Error("Import failed. Text is empty.");
   }
 
+  const catalogIndex = prepareCatalogIndex(catalog);
   let routineName = "Imported Routine";
   let scheduledDay: number | undefined;
   const exercises: ExerciseData[] = [];
@@ -318,7 +379,7 @@ function parseFreeTextRoutine(
     // Check if line mentions a day of the week
     const words = normalizeRoutineImportText(lines[0]).split(" ");
     for (const w of words) {
-      if (dayMap[w] !== undefined) {
+      if (Object.hasOwn(dayMap, w)) {
         scheduledDay = dayMap[w];
         break;
       }
@@ -420,7 +481,7 @@ function parseFreeTextRoutine(
       technique = "dropset";
     }
 
-    const matched = findRoutineCatalogMatch(exerciseTitle, catalog);
+    const matched = findRoutineCatalogMatchIndexed(exerciseTitle, catalogIndex);
     const resolvedTitle = matched?.title ?? exerciseTitle;
     const resolvedCategory = matched?.category || "Strength";
     const isTimed = isTimedExercise({ title: resolvedTitle, category: resolvedCategory });
@@ -439,7 +500,7 @@ function parseFreeTextRoutine(
       title: resolvedTitle,
       category: resolvedCategory,
       type: resolvedType,
-      image: matched?.image,
+      image: sanitizeExerciseImage(matched?.image),
       notes: repRangeNote,
       restTimer: 90,
       sets,

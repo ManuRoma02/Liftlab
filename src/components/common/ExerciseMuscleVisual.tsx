@@ -11,8 +11,14 @@ export function ExerciseMuscleVisual({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const hasExercise = Boolean(exercise);
 
   useEffect(() => {
+    if (!hasExercise || !containerRef.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         setIsVisible(entry.isIntersecting);
@@ -20,12 +26,10 @@ export function ExerciseMuscleVisual({
       { rootMargin: "200px" } // Pre-load slightly before scrolling into view
     );
 
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
+    observer.observe(containerRef.current);
 
     return () => observer.disconnect();
-  }, []);
+  }, [hasExercise]);
 
   if (!exercise)
     return <div className={`${className} bg-surface-variant rounded-lg`}></div>;

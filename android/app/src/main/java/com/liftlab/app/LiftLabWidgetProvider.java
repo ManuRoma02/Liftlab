@@ -27,6 +27,18 @@ public class LiftLabWidgetProvider extends AppWidgetProvider {
         boolean isResting = prefs.getBoolean(LiveWorkoutPlugin.KEY_IS_RESTING, false);
         boolean isRestFinished = prefs.getBoolean(LiveWorkoutPlugin.KEY_IS_REST_FINISHED, false);
         int restSeconds = prefs.getInt(LiveWorkoutPlugin.KEY_REST_SECONDS, 0);
+        long restEndAt = prefs.getLong(LiveWorkoutPlugin.KEY_REST_END_AT, 0L);
+
+        if (isResting && restEndAt > 0) {
+            int remaining = (int) Math.max(0L, (restEndAt - System.currentTimeMillis() + 999L) / 1000L);
+            if (remaining <= 0) {
+                isResting = false;
+                restSeconds = 0;
+                isRestFinished = true;
+            } else {
+                restSeconds = remaining;
+            }
+        }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.liftlab_widget);
 

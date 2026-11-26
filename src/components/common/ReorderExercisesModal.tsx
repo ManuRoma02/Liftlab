@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { X, GripVertical, Check, ArrowUp, ArrowDown, ListOrdered } from "lucide-react";
 import { motion, AnimatePresence, Reorder } from "motion/react";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
 import { useLiftMotion } from "../../lib/useLiftMotion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 import { ExerciseMedia } from "./ExerciseMedia";
@@ -26,7 +26,9 @@ export function ReorderExercisesModal({
   t = (k: string) => k,
 }: ReorderExercisesModalProps) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(isOpen, onClose);
+  useModalFocusTrap(isOpen, dialogRef);
 
   const {
     dragX,
@@ -41,11 +43,13 @@ export function ReorderExercisesModal({
   });
 
   const [items, setItems] = useState<ExerciseData[]>(exercises);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setItems(exercises);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, exercises]);
 
   const handleNudge = (index: number, direction: "up" | "down") => {
@@ -55,7 +59,6 @@ export function ReorderExercisesModal({
     const newItems = [...items];
     [newItems[index], newItems[targetIndex]] = [newItems[targetIndex], newItems[index]];
     setItems(newItems);
-    onApply(newItems);
   };
 
   const handleSave = () => {
@@ -72,11 +75,12 @@ export function ReorderExercisesModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        style={{ opacity: scrimOpacity }}
+        style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
         className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-3 sm:p-4"
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="reorder-exercises-title"
@@ -134,7 +138,6 @@ export function ReorderExercisesModal({
                 onReorder={(newOrder) => {
                   triggerHaptic("selection");
                   setItems(newOrder);
-                  onApply(newOrder);
                 }}
                 className="flex flex-col gap-2.5"
               >

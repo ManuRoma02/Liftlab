@@ -128,6 +128,14 @@ export const Dashboard = React.memo(
     const [pendingDeleteLogId, setPendingDeleteLogId] = useState<string | null>(null);
     const [isCustomizeStatsOpen, setIsCustomizeStatsOpen] = useState(false);
     const [selectedChartTab, setSelectedChartTab] = useState<"volume" | "weight">("volume");
+    const hasVolumeChart = dashboardStats.includes("volume_chart");
+    const hasWeightChart = dashboardStats.includes("weight_chart");
+    const effectiveChartTab: "volume" | "weight" =
+      selectedChartTab === "volume" && !hasVolumeChart && hasWeightChart
+        ? "weight"
+        : selectedChartTab === "weight" && !hasWeightChart && hasVolumeChart
+          ? "volume"
+          : selectedChartTab;
 
     const latestWeightFromLogs =
       weightLogs && weightLogs.length > 0
@@ -290,8 +298,7 @@ export const Dashboard = React.memo(
       workoutLogs.forEach((log) => {
         log.exercises?.forEach((ex: any) => {
           ex.sets?.forEach((s: any) => {
-            if (s.completed && s.weight && s.reps)
-              vol += Number(s.weight) * Number(s.reps);
+            vol += calculateSetVolume(s);
           });
         });
       });
@@ -368,7 +375,7 @@ export const Dashboard = React.memo(
           let vol = 0;
           log.exercises?.forEach((ex: any) => {
             ex.sets?.forEach((s: any) => {
-              if (s.completed && s.weight && s.reps) vol += s.weight * s.reps;
+              vol += calculateSetVolume(s);
             });
           });
           return { name: i, volume: vol };
@@ -451,7 +458,7 @@ export const Dashboard = React.memo(
         let vol = 0;
         log.exercises?.forEach((ex: any) => {
           ex.sets?.forEach((s: any) => {
-            if (s.completed && s.weight && s.reps) vol += Number(s.weight) * Number(s.reps);
+            vol += calculateSetVolume(s);
           });
         });
         if (vol > best) best = vol;
@@ -534,9 +541,7 @@ export const Dashboard = React.memo(
             <div className="flex justify-between items-center w-full gap-1.5">
               {days.map((day, idx) => {
                 const dayActivities = activityData[idx] || [];
-                const hasWorkout =
-                  dayActivities.length > 0 &&
-                  dayActivities.some((a) => a.duration > 0);
+                const hasWorkout = dayActivities.length > 0;
                 const isToday = idx === todayIndex;
                 const isSelected = idx === selectedDayIndex;
 
@@ -601,55 +606,62 @@ export const Dashboard = React.memo(
           {/* 1. UPPER HERO BLOCK: Next Workout / Today Activity / Day View */}
           {selectedActivities.length > 0 ? (
             /* Case A: Workout completed on selected day */
-            <div className="relative z-10 bg-white/[0.035] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-              <div className="flex justify-between items-center">
-                <span className="w-fit border border-[#30D158]/40 text-[#30D158] text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#30D158]/10 uppercase tracking-wider flex items-center gap-1.5">
-                  <Check className="w-3 h-3 stroke-[2.5]" />
-                  {selectedDayIndex === todayIndex ? "Allenamento Completato Oggi" : (t("activity_summary") || "Riepilogo Sessione")}
-                </span>
-                <span className="text-xs font-semibold text-[#8E8E93] tabular-nums">
-                  {getWorkoutLogDurationMinutes(selectedActivities[0].duration)} min
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  {selectedActivities[0].title}
-                </h3>
-                <p className="text-xs text-[#8E8E93] mt-1 font-medium">
-                  {Number(selectedActivities[0]?.exercises?.length ?? 0) === 1
-                    ? (t("one_exercise") || "1 esercizio")
-                    : `${selectedActivities[0]?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`} completati
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setFocusedActivity(selectedActivities[0]);
-                    setIsSummaryModalOpen(true);
-                  }}
-                  className="text-xs font-bold text-[#30D158] hover:underline flex items-center gap-1 py-1 cursor-pointer"
+            <div className="relative z-10 flex flex-col gap-2.5">
+              {selectedActivities.map((act, idx) => (
+                <div
+                  key={act.id || `${selectedDayIndex}-${idx}`}
+                  className="bg-white/[0.035] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col gap-3"
                 >
-                  <span>Visualizza dettagli sessione</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-                {selectedDayIndex === todayIndex && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("medium");
-                      onStartLiveWorkout("empty");
-                    }}
-                    className="text-[11px] font-semibold text-[#8E8E93] hover:text-white flex items-center gap-1 py-1 cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Altra sessione</span>
-                  </button>
-                )}
-              </div>
+                  <div className="flex justify-between items-center">
+                    <span className="w-fit border border-[#30D158]/40 text-[#30D158] text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#30D158]/10 uppercase tracking-wider flex items-center gap-1.5">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      {selectedDayIndex === todayIndex ? "Allenamento Completato Oggi" : (t("activity_summary") || "Riepilogo Sessione")}
+                    </span>
+                    <span className="text-xs font-semibold text-[#8E8E93] tabular-nums">
+                      {getWorkoutLogDurationMinutes(act.duration)} min
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                      {act.title}
+                    </h3>
+                    <p className="text-xs text-[#8E8E93] mt-1 font-medium">
+                      {Number(act?.exercises?.length ?? 0) === 1
+                        ? (t("one_exercise") || "1 esercizio")
+                        : `${act?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`} completati
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-white/5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic("light");
+                        setFocusedActivity(act);
+                        setIsSummaryModalOpen(true);
+                      }}
+                      className="text-xs font-bold text-[#30D158] hover:underline flex items-center gap-1 py-1 cursor-pointer"
+                    >
+                      <span>Visualizza dettagli sessione</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                    {selectedDayIndex === todayIndex && idx === selectedActivities.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("medium");
+                          onStartLiveWorkout("empty");
+                        }}
+                        className="text-[11px] font-semibold text-[#8E8E93] hover:text-white flex items-center gap-1 py-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Altra sessione</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : selectedDayIndex !== todayIndex ? (
             /* Case B: Past or future day with no workout */
@@ -1545,20 +1557,20 @@ export const Dashboard = React.memo(
                     <div className="flex items-center gap-2">
                       <TrendingUp className="w-4 h-4 text-[#30D158]" />
                       <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                        {selectedChartTab === "volume"
+                        {effectiveChartTab === "volume"
                           ? (t("volume_trend") || "Andamento Volume")
                           : (t("weight_trend") || "Andamento Peso")}
                       </h3>
                     </div>
                     <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-full p-1 text-xs">
-                      {dashboardStats.includes("volume_chart") && (
+                      {hasVolumeChart && (
                         <button
                           onClick={() => {
                             triggerHaptic("light");
                             setSelectedChartTab("volume");
                           }}
                           className={`px-3 py-1 rounded-full font-bold transition-all cursor-pointer ${
-                            selectedChartTab === "volume"
+                            effectiveChartTab === "volume"
                               ? "bg-[#30D158] text-black shadow-sm"
                               : "text-[#8E8E93] hover:text-white"
                           }`}
@@ -1566,14 +1578,14 @@ export const Dashboard = React.memo(
                           Volume
                         </button>
                       )}
-                      {dashboardStats.includes("weight_chart") && (
+                      {hasWeightChart && (
                         <button
                           onClick={() => {
                             triggerHaptic("light");
                             setSelectedChartTab("weight");
                           }}
                           className={`px-3 py-1 rounded-full font-bold transition-all cursor-pointer ${
-                            selectedChartTab === "weight"
+                            effectiveChartTab === "weight"
                               ? "bg-[#FF9F0A] text-black shadow-sm"
                               : "text-[#8E8E93] hover:text-white"
                           }`}
@@ -1586,7 +1598,7 @@ export const Dashboard = React.memo(
 
                   <div className="h-32 sm:h-36 w-full text-[10px] relative z-10 min-w-0 min-h-0">
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                      {selectedChartTab === "volume" ? (
+                      {effectiveChartTab === "volume" ? (
                         <BarChart data={getVolumeChartData()} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
                           <Bar dataKey="volume" fill="#30D158" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                         </BarChart>

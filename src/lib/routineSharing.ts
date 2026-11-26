@@ -175,16 +175,17 @@ export async function shareRoutinesNative(
 
   try {
     const file = new File([jsonStr], fileName, { type: "application/json" });
+    if (!navigator.canShare?.({ files: [file] })) {
+      return { success: false, fallbackNeeded: true };
+    }
+
     const shareData: ShareData = {
       title: routines.length === 1 ? `LiftLab: ${routines[0].name}` : `LiftLab: ${routines.length} Schede`,
       text: routines.length === 1
         ? `Scheda "${routines[0].name}" da LiftLab con esercizi, note, pesi e ripetizioni.`
         : `${routines.length} schede di allenamento esportate da LiftLab.`,
+      files: [file],
     };
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      shareData.files = [file];
-    }
 
     triggerHaptic("medium");
     await navigator.share(shareData);

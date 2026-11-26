@@ -20,7 +20,12 @@ export function WorkoutSummaryView({
   t: any;
   workoutLogs?: any[];
 }) {
-  if (!logData) return null;
+  const comparisonMetrics = useMemo(
+    () => (logData ? getWorkoutComparisonMetrics(logData, workoutLogs, unit) : null),
+    [logData, workoutLogs, unit]
+  );
+
+  if (!logData || !comparisonMetrics) return null;
 
   let totalVolume = 0;
   let totalReps = 0;
@@ -63,11 +68,6 @@ export function WorkoutSummaryView({
         acc + (ex.sets?.filter((s: any) => s.completed).length || 0),
       0,
     ) || 0;
-
-  const comparisonMetrics = useMemo(
-    () => getWorkoutComparisonMetrics(logData, workoutLogs, unit),
-    [logData, workoutLogs, unit]
-  );
 
   return (
     <div

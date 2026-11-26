@@ -241,6 +241,64 @@ const massiveRoutine = {
 const parsedMassive = parseLiftLabRoutineText(JSON.stringify(massiveRoutine), [], nextId);
 assert.equal(parsedMassive[0].exercises.length, 100, "Must clamp exercises to 100 to prevent DoS");
 
+// SEC-1: Skip null/primitive elements, coerce non-string fields, cap sets <= 50
+const dirtyRoutine = parseLiftLabRoutineText(
+  JSON.stringify({
+    name: "Dirty Routine",
+    scheduledDay: "constructor",
+    exercises: [
+      null,
+      "bad-primitive",
+      {
+        title: "Bench",
+        category: 123,
+        type: { bad: true },
+        notes: 999,
+        sets: [null, 42, ...Array.from({ length: 70 }, () => ({ weight: " 80 ", reps: "10" }))],
+      },
+    ],
+  }),
+  [],
+  nextId,
+);
+assert.equal(dirtyRoutine[0].exercises.length, 1);
+assert.equal(dirtyRoutine[0].exercises[0].category, "Strength");
+assert.equal(dirtyRoutine[0].exercises[0].notes, "");
+assert.equal(dirtyRoutine[0].exercises[0].sets.length, 50);
+assert.equal(dirtyRoutine[0].exercises[0].sets[0].weight, 80);
+
+// SEC-2: Prototype properties in dayMap must not match
+assert.equal(dirtyRoutine[0].scheduledDay, undefined);
+const protoHeader = parseLiftLabRoutineText("constructor toString valueOf\n1. Squat 3x5", [], nextId);
+assert.equal(protoHeader[0].scheduledDay, undefined);
+
+// SEC-4: Strict image validation
+const imgRoutine = parseLiftLabRoutineText(
+  JSON.stringify({
+    name: "Image Validation",
+    exercises: [
+      { title: "Ex1", image: "https://example.com/a.jpg", sets: [{ reps: 5 }] },
+      { title: "Ex2", image: "/images/b.png", sets: [{ reps: 5 }] },
+      { title: "Ex3", image: "assets/c.webp", sets: [{ reps: 5 }] },
+      { title: "Ex4", image: "javascript:alert(1)", sets: [{ reps: 5 }] },
+      { title: "Ex5", image: "//evil.com/x.png", sets: [{ reps: 5 }] },
+      { title: "Ex6", image: "data:image/svg+xml;base64,PHN2Zz4=", sets: [{ reps: 5 }] },
+      { title: "Ex7", image: 12345, sets: [{ reps: 5 }] },
+      { title: "Ex8", image: `data:image/png;base64,${"A".repeat(70000)}`, sets: [{ reps: 5 }] },
+    ],
+  }),
+  [],
+  nextId,
+);
+assert.equal(imgRoutine[0].exercises[0].image, "https://example.com/a.jpg");
+assert.equal(imgRoutine[0].exercises[1].image, "/images/b.png");
+assert.equal(imgRoutine[0].exercises[2].image, "assets/c.webp");
+assert.equal(imgRoutine[0].exercises[3].image, undefined);
+assert.equal(imgRoutine[0].exercises[4].image, undefined);
+assert.equal(imgRoutine[0].exercises[5].image, undefined);
+assert.equal(imgRoutine[0].exercises[6].image, undefined);
+assert.equal(imgRoutine[0].exercises[7].image, undefined);
+
 console.log("routineImport tests passed");
 
 

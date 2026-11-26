@@ -159,15 +159,12 @@ export async function initOta(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
-    // Notify native updater that web context is healthy.
-    // If this is not called within appReadyTimeout, CapacitorUpdater rolls back.
-    await CapacitorUpdater.notifyAppReady();
-    console.log("[OTA] notifyAppReady() confirmed active bundle.");
-    // Guard: if the factory APK version is newer than a previously cached bundle, reset to factory!
+    // Guard: if the factory APK version is newer than a previously cached bundle, reset to factory
+    // before notifyAppReady() confirms the stale OTA bundle.
     try {
       const current = await getCurrentOtaVersion();
-      if (!current.isBuiltin && isVersionNewer(APP_VERSION, current.version)) {
-        console.log(`[OTA] Factory APK v${APP_VERSION} is newer than cached bundle v${current.version}. Purging old bundle cache...`);
+      if (!current.isBuiltin && isVersionNewer(current.nativeVersion, current.version)) {
+        console.log(`[OTA] Factory APK v${current.nativeVersion} is newer than cached bundle v${current.version}. Purging old bundle cache...`);
         await CapacitorUpdater.reset();
         await CapacitorUpdater.reload();
         return;
@@ -175,6 +172,11 @@ export async function initOta(): Promise<void> {
     } catch (e) {
       console.warn("[OTA] Builtin version vs cached bundle check:", e);
     }
+
+    // Notify native updater that web context is healthy.
+    // If this is not called within appReadyTimeout, CapacitorUpdater rolls back.
+    await CapacitorUpdater.notifyAppReady();
+    console.log("[OTA] notifyAppReady() confirmed active bundle.");
 
     // Check if an update bundle was already staged on previous session
     try {
@@ -193,6 +195,7 @@ export async function initOta(): Promise<void> {
               notes: (nextBundle as any).comment || "• **Aggiornamento pronto**: tocca Riavvia per applicare le novità.",
             },
           });
+          return;
         }
       }
     } catch {}
@@ -413,8 +416,13 @@ export async function downloadAndApplyOta(
     // If bundle is already downloaded locally on disk, skip network and queue directly
     try {
       const bundleList = await CapacitorUpdater.list();
+      const expectedChecksum = manifest.checksum.trim().toLowerCase();
       const cached = bundleList.bundles?.find(
-        (b) => b.version === manifest.version && (b.status === "pending" || b.status === "success")
+        (b) =>
+          b.version === manifest.version &&
+          (b.status === "pending" || b.status === "success") &&
+          Boolean(b.checksum) &&
+          b.checksum.trim().toLowerCase() === expectedChecksum,
       );
       if (cached) {
         console.log(`[OTA] Bundle v${manifest.version} already cached locally (${cached.id}). Staging directly.`);

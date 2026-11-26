@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, AlertTriangle, Info } from "lucide-react";
+import { Check, AlertTriangle, Info, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { TOAST_EVENT, type ToastDetail } from "../../lib/toast";
 import { triggerHaptic } from "../../lib/haptics";
@@ -12,6 +12,17 @@ export function ToastViewport() {
   const { reduce, reducedFade } = useLiftMotion();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(0);
+  const timersRef = useRef<Map<number, number>>(new Map());
+
+  const dismissToast = (id: number) => {
+    const timerId = timersRef.current.get(id);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      timersRef.current.delete(id);
+    }
+    triggerHaptic("light");
+    setToasts((current) => current.filter((item) => item.id !== id));
+  };
 
   useEffect(() => {
     const handleToast = (event: Event) => {
@@ -19,18 +30,24 @@ export function ToastViewport() {
       const id = nextId.current++;
       triggerHaptic(tone === "error" ? "warning" : tone === "success" ? "success" : "light");
       setToasts((current) => [...current.slice(-1), { id, message, tone }]);
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
+        timersRef.current.delete(id);
         setToasts((current) => current.filter((toast) => toast.id !== id));
       }, tone === "error" ? 4200 : 2800);
+      timersRef.current.set(id, timerId);
     };
 
     window.addEventListener(TOAST_EVENT, handleToast);
-    return () => window.removeEventListener(TOAST_EVENT, handleToast);
+    return () => {
+      window.removeEventListener(TOAST_EVENT, handleToast);
+      timersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      timersRef.current.clear();
+    };
   }, []);
 
   return (
     <div
-      className="fixed left-0 right-0 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[500] flex flex-col items-center gap-2 pointer-events-none px-4"
+      className="fixed left-0 right-0 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[10000] flex flex-col items-center gap-2 pointer-events-none px-4"
       aria-live="polite"
       aria-atomic="false"
     >
@@ -43,15 +60,19 @@ export function ToastViewport() {
             <motion.div
               key={toast.id}
               role={isError ? "alert" : "status"}
+              tabIndex={0}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
               animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0, transition: reducedFade } : { opacity: 0, y: -8, scale: 0.96, transition: { duration: 0.18 } }}
               transition={reduce ? reducedFade : APPLE_SPRINGS.snappy}
-              onClick={() => {
-                triggerHaptic("light");
-                setToasts((current) => current.filter((item) => item.id !== toast.id));
+              onClick={() => dismissToast(toast.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  dismissToast(toast.id);
+                }
               }}
-              className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 max-w-sm rounded-full border border-white/12 bg-[#161618]/92 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] cursor-pointer select-none active:scale-95 transition-transform"
+              className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 max-w-sm rounded-full border border-white/12 bg-[#161618]/92 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] cursor-pointer select-none active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               <div
                 className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
@@ -73,6 +94,17 @@ export function ToastViewport() {
               <p className="text-xs font-semibold text-white tracking-tight leading-snug">
                 {toast.message}
               </p>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  dismissToast(toast.id);
+                }}
+                className="ml-0.5 text-white/55 hover:text-white rounded-full p-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </motion.div>
           );
         })}

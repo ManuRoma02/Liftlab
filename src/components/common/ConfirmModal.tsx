@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, Trophy, CheckCircle2, AlertTriangle } from "lucide-react";
 import { motion } from "motion/react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useLiftMotion } from "../../lib/useLiftMotion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
 export interface ConfirmModalProps {
@@ -38,7 +38,9 @@ export function ConfirmModal({
     : CheckCircle2;
 
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onCancel);
+  useModalFocusTrap(true, dialogRef);
   const finalConfirmLabel = confirmLabel || (destructive ? "Elimina" : "Salva");
 
   // Android system horizontal swipe-to-back gesture
@@ -54,15 +56,22 @@ export function ConfirmModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ opacity: scrimOpacity }}
+      style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       transition={{ duration: 0.18 }}
+      onClick={(e) => {
+        e.stopPropagation();
+        triggerHaptic("light");
+        onCancel();
+      }}
       className="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4"
     >
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={title || (destructive ? "Confirm destructive action" : "Confirm action")}
           aria-describedby="confirm-modal-message"
+          onClick={(e) => e.stopPropagation()}
           {...swipeHandlers}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}

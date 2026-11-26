@@ -4,6 +4,7 @@ import {
   popAndDismiss,
   getModalStackDepth,
   _resetModalStackForTesting,
+  useModalFocusTrap,
 } from "./modalStack";
 
 // Ensure clean state
@@ -84,5 +85,7 @@ for (let i = 0; i < 10000; i++) {
   unreg();
 }
 assert.equal(getModalStackDepth(), 0, "Stack must remain 0 after 10,000 cycles");
+
+assert.equal(typeof useModalFocusTrap, "function", "useModalFocusTrap must be exported");
 
 console.log("modalStack unit tests passed successfully!");

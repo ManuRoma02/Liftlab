@@ -128,6 +128,36 @@ const failingStorage = {
 writeJsonAtomic("failing_key", { data: 123 }, failingStorage);
 assert.equal(store.has("failing_key_tmp"), false, "tmp key must be cleaned up on failure");
 
+// B7: Quota pressure removes _bak and _tmp before writeJsonSafe fallback
+const tightStore = new Map<string, string>();
+const payload1 = JSON.stringify({ data: "A".repeat(80) });
+const payload2 = { data: "B".repeat(80) };
+const maxBytes = payload1.length * 2 + 10; // Fits 2x, rejects 3x or _bak + new write
+tightStore.set("tight_key", payload1);
+tightStore.set("tight_key_bak", payload1);
+const tightStorage = {
+  getItem: (key: string) => tightStore.get(key) ?? null,
+  setItem: (key: string, value: string) => {
+    const nextTotal =
+      [...tightStore.entries()]
+        .filter(([k]) => k !== key)
+        .reduce((sum, [, v]) => sum + v.length, 0) + value.length;
+    if (nextTotal > maxBytes) throw new Error("QuotaExceededError");
+    tightStore.set(key, value);
+  },
+  removeItem: (key: string) => tightStore.delete(key),
+  clear: () => tightStore.clear(),
+  key: (i: number) => [...tightStore.keys()][i] ?? null,
+  get length() {
+    return tightStore.size;
+  },
+} as unknown as Storage;
+
+assert.equal(writeJsonAtomic("tight_key", payload2, tightStorage), true);
+assert.deepEqual(JSON.parse(tightStore.get("tight_key") || "{}"), payload2);
+assert.equal(tightStore.has("tight_key_tmp"), false, "_tmp must be cleaned up");
+assert.equal(tightStore.has("tight_key_bak"), false, "_bak must be evicted on quota fallback");
+
 console.log("storage tests passed");
 
 

@@ -8,7 +8,9 @@ export const normalizeSearchText = (value = "") =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-export const TOKEN_TRANSLATIONS: Record<string, string> = {
+export const TOKEN_TRANSLATIONS: Record<string, string> = Object.assign(
+  Object.create(null) as Record<string, string>,
+  {
   // Italian exercise terms to English
   panca: "bench",
   panche: "bench",
@@ -109,7 +111,8 @@ export const TOKEN_TRANSLATIONS: Record<string, string> = {
   bp: "bench press",
   sq: "squat",
   dl: "deadlift"
-};
+  },
+);
 
 export const buildExerciseSearchHaystack = (
   ex: ExerciseData,
@@ -185,7 +188,7 @@ export const getExerciseSearchScore = (
   if (translatedTitle && translatedTitle.split(" ").some((w) => w.startsWith(q))) return 86;
 
   // 4. Acronym or mapped keyword exact lookup (e.g. "rdl", "panca", "stacco", "addominali")
-  if (TOKEN_TRANSLATIONS[q]) {
+  if (Object.hasOwn(TOKEN_TRANSLATIONS, q)) {
     const expansion = TOKEN_TRANSLATIONS[q];
     if (title.includes(expansion) || (translatedTitle && translatedTitle.includes(expansion))) return 85;
     const expansionTokens = expansion.split(" ");
@@ -202,7 +205,7 @@ export const getExerciseSearchScore = (
   if (qTokens.length > 0) {
     const tokenMatchedTitle = qTokens.every((tok) => {
       if (title.includes(tok) || (translatedTitle && translatedTitle.includes(tok))) return true;
-      const exp = TOKEN_TRANSLATIONS[tok];
+      const exp = Object.hasOwn(TOKEN_TRANSLATIONS, tok) ? TOKEN_TRANSLATIONS[tok] : undefined;
       if (exp && exp.split(" ").some((alt) => title.includes(alt) || (translatedTitle && translatedTitle.includes(alt)))) return true;
       return false;
     });
@@ -210,7 +213,7 @@ export const getExerciseSearchScore = (
 
     const tokenMatchedHaystack = qTokens.every((tok) => {
       if (haystack.includes(tok)) return true;
-      const exp = TOKEN_TRANSLATIONS[tok];
+      const exp = Object.hasOwn(TOKEN_TRANSLATIONS, tok) ? TOKEN_TRANSLATIONS[tok] : undefined;
       if (exp && exp.split(" ").some((alt) => haystack.includes(alt))) return true;
       return false;
     });

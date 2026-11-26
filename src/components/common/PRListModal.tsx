@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { Trophy, X, Search, Dumbbell } from "lucide-react";
 import { motion } from "motion/react";
 import { ExerciseFilterBar } from "./ExerciseFilterBar";
@@ -7,7 +7,7 @@ import { isTimedExercise } from "../../lib/workoutUtils";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
@@ -22,7 +22,9 @@ export function PRListModal({
   onClose: () => void;
   t: (key: string) => string;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onClose);
+  useModalFocusTrap(true, dialogRef);
 
   const {
     dragX,
@@ -80,11 +82,12 @@ export function PRListModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ opacity: scrimOpacity }}
+      style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
       onClick={onClose}
     >
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={t("personal_records")}
@@ -96,7 +99,7 @@ export function PRListModal({
           style={{
             ...swipeStyle,
             willChange: "transform",
-            transform: dragX > 0 ? `translateX(${dragX}px)` : "translateZ(0)",
+            transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
           onClick={(e) => e.stopPropagation()}
           className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"

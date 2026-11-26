@@ -196,6 +196,66 @@ assert.ok(
   getAch("streak_7").progress([{ date: day(0) }, { date: day(0, 18) }], "KG") > 0,
 );
 
+// B3: Plate achievements parse string & European comma weights
+assert.equal(
+  getAch("squat_plates").progress(
+    [{ exercises: [{ title: "Squat", sets: [{ completed: true, weight: "100,5", reps: 3 }] }] }],
+    "KG",
+  ),
+  1,
+);
+assert.equal(
+  getAch("bench_plates").progress(
+    [{ exercises: [{ title: "Bench Press", sets: [{ completed: true, weight: "225", reps: 1 }] }] }],
+    "LBS",
+  ),
+  1,
+);
+assert.equal(
+  getAch("deadlift_plates").progress(
+    [{ exercises: [{ title: "Deadlift", sets: [{ completed: true, weight: "140", reps: 1 }] }] }],
+    "KG",
+  ),
+  1,
+);
+
+// B8: 1rep_max_tester parses string reps; streak_3 checks gap; malformed/epoch-0 dates rejected
+assert.equal(
+  getAch("1rep_max_tester").progress(
+    [{ exercises: [{ title: "Squat", sets: [{ completed: true, reps: "1" }] }] }],
+    "KG",
+  ),
+  1,
+);
+assert.equal(
+  getAch("1rep_max_tester").progress(
+    [{ exercises: [{ title: "Squat", sets: [{ completed: true, reps: "10" }] }] }],
+    "KG",
+  ),
+  0,
+);
+assert.equal(
+  getAch("streak_3").progress([{ date: day(0) }, { date: day(20) }], "KG"),
+  1 / 3,
+  "2 workouts 20 days apart must not report 2/3 streak_3 progress",
+);
+assert.equal(
+  getAch("streak_3").progress([{ date: day(0) }, { date: day(2) }], "KG"),
+  2 / 3,
+);
+const badDates = [
+  { date: "invalid-date" },
+  { date: "1970-01-01T00:00:00.000Z" },
+  { date: "still-bad" },
+  { date: "nope" },
+  { date: "x" },
+  { date: "y" },
+  { date: "z" },
+];
+assert.equal(getAch("early_bird").progress(badDates, "KG"), 0);
+assert.equal(getAch("streak_3").progress(badDates, "KG"), 0);
+assert.equal(getAch("streak_7").progress(badDates, "KG"), 0);
+
 console.log("Achievements tests passed!");
 
 

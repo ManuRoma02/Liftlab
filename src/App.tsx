@@ -154,10 +154,28 @@ export default function App() {
       : "dashboard";
   const lastSubviewRef = useRef<ReactNode>(null);
 
+  const safePrevTab = prevTab === "live_editor" && !isLiveWorkoutActive ? "workout" : prevTab;
+  const handleDismissSubview = () => {
+    if (activeTab === "routine_editor") {
+      setEditingRoutineDraft(null);
+      removeJsonAtomic("liftlab_routine_edit_draft");
+      setActiveTab("workout");
+      return;
+    }
+    if (activeTab === "workout_summary") {
+      setActiveTab("workout");
+      return;
+    }
+    if (activeTab === "exercise_details") {
+      setActiveExercise(null);
+      setActiveTab(safePrevTab);
+      return;
+    }
+    setActiveTab(safePrevTab);
+  };
+
   const subviewSwipe = useAndroidSwipeBack({
-    onDismiss: () => {
-      setActiveTab(prevTab);
-    },
+    onDismiss: handleDismissSubview,
     enabled: isSubview,
     threshold: 80,
     edgeOnly: true,
@@ -283,7 +301,10 @@ export default function App() {
         <ExerciseDetails
           ex={activeExercise}
           unit={unit}
-          onBack={() => setActiveTab(prevTab)}
+          onBack={() => {
+            setActiveExercise(null);
+            setActiveTab(safePrevTab);
+          }}
           t={t}
           language={language}
           exercises={exercises}
@@ -346,7 +367,7 @@ export default function App() {
           setLanguage={setAppLanguage}
           theme={theme}
           setTheme={setAppTheme}
-          onBack={() => setActiveTab(prevTab)}
+          onBack={() => setActiveTab(safePrevTab)}
           restTimer={restTimer}
           setRestTimer={setAppRestTimer}
           onExportData={handleExportData}
@@ -369,7 +390,7 @@ export default function App() {
           t={t}
           unit={unit}
           language={language}
-          onBack={() => setActiveTab(prevTab)}
+          onBack={() => setActiveTab(safePrevTab)}
           onSave={handleAddExercise}
         />
       );

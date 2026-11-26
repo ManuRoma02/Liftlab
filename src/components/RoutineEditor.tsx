@@ -276,7 +276,8 @@ export function RoutineEditor({
     });
   };
 
-  if (!routine) return null;
+  const pushNativeLiveStateRef = useRef(pushNativeLiveState);
+  pushNativeLiveStateRef.current = pushNativeLiveState;
 
   const [elapsed, setElapsed] = useState<number>(() => {
     if (mode !== "live") return 0;
@@ -295,9 +296,11 @@ export function RoutineEditor({
 
   // Build a map of previous sets for each exercise from the most recent workout log
   const prevSetsMap = useMemo(
-    () => buildPreviousSetsMap(workoutLogs, routine.exercises),
-    [workoutLogs, routine.exercises],
+    () => buildPreviousSetsMap(workoutLogs, routine?.exercises ?? []),
+    [workoutLogs, routine?.exercises],
   );
+  const prevSetsMapRef = useRef(prevSetsMap);
+  prevSetsMapRef.current = prevSetsMap;
 
   const normalizeExerciseTitle = (title: string) => title.trim().toLowerCase();
 
@@ -388,6 +391,8 @@ export function RoutineEditor({
       } catch (e) {}
     }
   };
+  const startRestTimerRef = useRef(startRestTimer);
+  startRestTimerRef.current = startRestTimer;
 
   const showTimerNotification = (seconds: number) => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
@@ -549,7 +554,7 @@ export function RoutineEditor({
 
         if (completedReps === "" || completedReps === 0) {
           const prevCompleted = foundExercise.sets.find((s) => s.completed && s.reps);
-          const hist = prevSetsMap[normalizeExerciseTitle(foundExercise.title)]?.[0];
+          const hist = prevSetsMapRef.current[normalizeExerciseTitle(foundExercise.title)]?.[0];
           completedReps = prevCompleted?.reps
             ? finalizeLiveNumericInput(prevCompleted.reps)
             : (hist?.reps ? finalizeLiveNumericInput(hist.reps) : 8);
@@ -559,7 +564,7 @@ export function RoutineEditor({
             completedWeight = 0;
           } else {
             const prevCompleted = foundExercise.sets.find((s) => s.completed && s.weight !== "");
-            const hist = prevSetsMap[normalizeExerciseTitle(foundExercise.title)]?.[0];
+            const hist = prevSetsMapRef.current[normalizeExerciseTitle(foundExercise.title)]?.[0];
             completedWeight = prevCompleted?.weight !== undefined && prevCompleted?.weight !== ""
               ? finalizeLiveNumericInput(prevCompleted.weight)
               : (hist?.weight !== undefined && hist?.weight !== "" ? finalizeLiveNumericInput(hist.weight) : 20);
@@ -645,19 +650,19 @@ export function RoutineEditor({
             ? getExerciseRestPreset(foundExercise, exerciseRestPresets, restTimer)
             : restTimer;
           if (timer > 0) {
-            startRestTimer(timer, updatedRoutine);
+            startRestTimerRef.current(timer, updatedRoutine);
           } else {
-            pushNativeLiveState(updatedRoutine, 0, false);
+            pushNativeLiveStateRef.current(updatedRoutine, 0, false);
           }
         } else {
-          startRestTimer(0, updatedRoutine);
-          pushNativeLiveState(updatedRoutine, 0, false);
+          startRestTimerRef.current(0, updatedRoutine);
+          pushNativeLiveStateRef.current(updatedRoutine, 0, false);
         }
       } else if (action === "add_30s") {
         const current = readWallClockRestLeft() || 0;
-        startRestTimer(current + 30);
+        startRestTimerRef.current(current + 30);
       } else if (action === "skip_rest") {
-        startRestTimer(0);
+        startRestTimerRef.current(0);
       }
     };
 
@@ -689,15 +694,44 @@ export function RoutineEditor({
     };
   }, []);
 
-  // Sync if parent passes updated exercises (e.g. from ExerciseDetails navigation)
+  // Sync when switching to a different initialRoutine.id or transitioning mode
+  const prevInitialIdRef = useRef<string | undefined>(initialRoutine?.id);
+  const prevModeRef = useRef<"edit" | "live">(mode);
   useEffect(() => {
-    if (initialRoutine?.exercises && initialRoutine.exercises.length > (routine?.exercises?.length || 0)) {
-      setRoutine((curr) => ({
-        ...curr,
-        exercises: initialRoutine.exercises,
+    const nextId = initialRoutine?.id;
+    const idChanged = nextId !== prevInitialIdRef.current && nextId !== routineRef.current?.id;
+    const modeChanged = mode !== prevModeRef.current;
+    prevInitialIdRef.current = nextId;
+    prevModeRef.current = mode;
+
+    if (!idChanged && !modeChanged) return;
+    if (!initialRoutine) return;
+
+    let rawExercises = initialRoutine.exercises || [];
+    if (mode === "live") {
+      const saved = readJson<RoutineData | null>(LIVE_PROGRESS_KEY, null);
+      const targetId = initialRoutine.id || routineId;
+      if (shouldRestoreLiveProgress(saved, targetId)) {
+        setRoutine(saved!);
+        return;
+      }
+      rawExercises = rawExercises.map((ex) => ({
+        ...ex,
+        sets: ex.sets?.map((s) => ({ ...s, completed: false })) || [],
       }));
+    } else {
+      rawExercises = JSON.parse(JSON.stringify(rawExercises));
     }
-  }, [initialRoutine]);
+
+    setRoutine({
+      id: initialRoutine.id || routineId || crypto.randomUUID(),
+      name: initialRoutine.name || "",
+      duration: initialRoutine.duration || 60,
+      tags: initialRoutine.tags || [],
+      exercises: rawExercises,
+      scheduledDay: initialRoutine.scheduledDay,
+    });
+  }, [initialRoutine, mode, routineId]);
 
   // ── Debounced auto-save & synchronous unmount flush ────────────────────────
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -724,6 +758,8 @@ export function RoutineEditor({
     }
     isDirtyRef.current = false;
   };
+  const flushPendingSaveRef = useRef(flushPendingSave);
+  flushPendingSaveRef.current = flushPendingSave;
 
   useEffect(() => {
     routineRef.current = routine;
@@ -751,7 +787,7 @@ export function RoutineEditor({
   // Synchronous unmount flush: guarantees any pending dirty state is flushed on unmount
   useEffect(() => {
     return () => {
-      flushPendingSave();
+      flushPendingSaveRef.current();
     };
   }, []);
 
@@ -809,6 +845,7 @@ export function RoutineEditor({
     window.addEventListener("beforeunload", flushNow);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
+    let cancelled = false;
     let appStateListener: { remove: () => Promise<void> } | null = null;
     CapacitorApp.addListener("appStateChange", (state) => {
       if (!state.isActive) {
@@ -818,14 +855,19 @@ export function RoutineEditor({
         void drainPendingLiveWorkoutActions();
       }
     }).then((listener) => {
+      if (cancelled) {
+        void listener.remove();
+        return;
+      }
       appStateListener = listener;
     }).catch(() => undefined);
 
     return () => {
+      cancelled = true;
       window.removeEventListener("pagehide", flushNow);
       window.removeEventListener("beforeunload", flushNow);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      appStateListener?.remove();
+      void appStateListener?.remove();
     };
   }, [mode]);
 
@@ -1355,11 +1397,11 @@ export function RoutineEditor({
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  const totalWorkoutSets = routine.exercises.reduce(
+  const totalWorkoutSets = (routine?.exercises ?? []).reduce(
     (sum, ex) => sum + (ex.sets || []).filter((s, idx) => !(idx > 0 && s.technique === "dropset")).length,
     0,
   );
-  const completedWorkoutSets = routine.exercises.reduce(
+  const completedWorkoutSets = (routine?.exercises ?? []).reduce(
     (sum, ex) => sum + (ex.sets || []).filter((s, idx) => !(idx > 0 && s.technique === "dropset") && s.completed).length,
     0,
   );
@@ -1393,9 +1435,10 @@ export function RoutineEditor({
         return matchesSearch && matchesMuscle && matchesEquipment;
       })
       .sort((a, b) => b.score - a.score || String(a.ex.title).localeCompare(String(b.ex.title)))
-      .slice(0, queryStr ? 60 : 24)
       .map(({ ex }) => ex);
   }, [debouncedExerciseSearch, exercises, filterEquipment, filterMuscle, t]);
+
+  if (!routine) return null;
 
   return (
     <div

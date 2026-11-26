@@ -149,6 +149,9 @@ export function useWorkoutData() {
   const [exercises, setExercises] = useState<ExerciseData[]>(() =>
     mergeExerciseCatalog(BASIC_EXERCISES, readCustomExercises()),
   );
+  const exercisesRef = useRef(exercises);
+  exercisesRef.current = exercises;
+  const importExerciseCounterRef = useRef(0);
 
   // Eagerly load full 1,324 exercise catalog on mount without delays or tab gating
   useEffect(() => {
@@ -238,6 +241,8 @@ export function useWorkoutData() {
   const [weightLogs, setWeightLogs] = useState<{ date: string; weight: number }[]>(() => {
     return readJsonArray<{ date: string; weight: number }>("liftlab_weight_logs");
   });
+  const weightLogsRef = useRef(weightLogs);
+  weightLogsRef.current = weightLogs;
 
   const [language, setLanguage] = useState(() => {
     const existing = localStorage.getItem("liftlab_guest_data");
@@ -436,8 +441,6 @@ export function useWorkoutData() {
     setPendingBackupData(null);
 
     try {
-      await teardownLiveSession();
-
       // Safety snapshot of current storage before overwrite
       try {
         const currentData = {
@@ -454,6 +457,8 @@ export function useWorkoutData() {
       if (imported.localStorageKeys && typeof imported.localStorageKeys === "object") {
         restoreRawLocalStorageEntries(imported.localStorageKeys);
       }
+
+      await teardownLiveSession();
 
       const importedRoutines = Array.isArray(imported.routines)
         ? imported.routines
@@ -485,7 +490,11 @@ export function useWorkoutData() {
       writeJsonAtomic("liftlab_exercise_rest_presets", importedPresets);
 
       if (imported.user && typeof imported.user === "object") {
-        const nextUser = { ...parseGuestObject(localStorage.getItem("liftlab_guest_data")), ...imported.user };
+        const nextUser = {
+          ...parseGuestObject(localStorage.getItem("liftlab_guest_data")),
+          ...imported.user,
+          weightLogs: importedWeightLogs,
+        };
         writeJsonAtomic("liftlab_guest_data", nextUser);
         setUserData(nextUser);
       }
@@ -494,7 +503,7 @@ export function useWorkoutData() {
         setCurrentWeight(importedWeightLogs[importedWeightLogs.length - 1].weight || 0);
       }
       if (imported.user?.unit) setUnit(imported.user.unit);
-      if (imported.user?.restTimer) setRestTimer(imported.user.restTimer);
+      if (typeof imported.user?.restTimer === "number") setRestTimer(imported.user.restTimer);
       if (Array.isArray(imported.user?.dashboardStats)) {
         setDashboardStats(imported.user.dashboardStats);
       }
@@ -546,7 +555,7 @@ export function useWorkoutData() {
       writeJsonAtomic("liftlab_guest_data", backup.userData);
       setUserData(backup.userData);
       if (backup.userData.unit) setUnit(backup.userData.unit);
-      if (backup.userData.restTimer) setRestTimer(backup.userData.restTimer);
+      if (typeof backup.userData.restTimer === "number") setRestTimer(backup.userData.restTimer);
       if (typeof backup.userData.weeklyGoal === "number") {
         setWeeklyGoalState(backup.userData.weeklyGoal);
         localStorage.setItem("liftlab_weekly_goal", String(backup.userData.weeklyGoal));
@@ -583,7 +592,13 @@ export function useWorkoutData() {
       localStorage.setItem("liftlab_weekly_goal", String(setupData.weeklyGoal));
     }
     if (setupData?.weight && setupData.weight > 0) {
-      setAppWeight(setupData.weight);
+      setCurrentWeight(setupData.weight);
+      const newLog = { date: new Date().toISOString(), weight: setupData.weight };
+      const updated = [...weightLogsRef.current, newLog];
+      weightLogsRef.current = updated;
+      setWeightLogs(updated);
+      updates.currentWeight = setupData.weight;
+      updates.weightLogs = updated;
     }
     saveUserData(updates);
     setActiveTab("dashboard");
@@ -627,7 +642,7 @@ export function useWorkoutData() {
       if (userData.language) setLanguage(userData.language);
       if (userData.theme === "nothing" || userData.theme === "default") setTheme(userData.theme);
       setUnit(userData.unit || "LBS");
-      setRestTimer(userData.restTimer || 90);
+      setRestTimer(typeof userData.restTimer === "number" ? userData.restTimer : 90);
       setShowRpe(userData.showRpe === true);
       const latestWeightInLogs =
         userData.weightLogs && userData.weightLogs.length > 0
@@ -1170,8 +1185,7 @@ export function useWorkoutData() {
         })),
       }));
 
-      // Convert routines
-      const convertedRoutines = routines.map((routine) => ({
+      const convertRoutineWeights = (routine: RoutineData): RoutineData => ({
         ...routine,
         exercises: (routine.exercises || []).map((ex) => ({
           ...ex,
@@ -1180,7 +1194,10 @@ export function useWorkoutData() {
             weight: convertAndRound(set.weight),
           })),
         })),
-      }));
+      });
+
+      // Convert routines
+      const convertedRoutines = routines.map(convertRoutineWeights);
 
       // Convert weightLogs
       const convertedWeightLogs = weightLogs.map((wl) => ({
@@ -1208,33 +1225,23 @@ export function useWorkoutData() {
 
       // Convert transientLiveRoutine if active
       if (transientLiveRoutine) {
-        const convertedTransient: RoutineData = {
-          ...transientLiveRoutine,
-          exercises: (transientLiveRoutine.exercises || []).map((ex) => ({
-            ...ex,
-            sets: (ex.sets || []).map((set) => ({
-              ...set,
-              weight: convertAndRound(set.weight),
-            })),
-          })),
-        };
-        setTransientLiveRoutine(convertedTransient);
+        setTransientLiveRoutine(convertRoutineWeights(transientLiveRoutine));
       }
 
       // Convert liftlab_live_progress if active
       const savedLiveProgress = readJson<RoutineData | null>("liftlab_live_progress", null);
       if (savedLiveProgress && Array.isArray(savedLiveProgress.exercises)) {
-        const convertedLive: RoutineData = {
-          ...savedLiveProgress,
-          exercises: savedLiveProgress.exercises.map((ex) => ({
-            ...ex,
-            sets: (ex.sets || []).map((set) => ({
-              ...set,
-              weight: convertAndRound(set.weight),
-            })),
-          })),
-        };
-        writeJsonAtomic("liftlab_live_progress", convertedLive);
+        writeJsonAtomic("liftlab_live_progress", convertRoutineWeights(savedLiveProgress));
+      }
+
+      // Convert liftlab_routine_edit_draft if present
+      const savedEditDraft = readJson<RoutineData | null>("liftlab_routine_edit_draft", null);
+      if (savedEditDraft && Array.isArray(savedEditDraft.exercises)) {
+        const convertedDraft = convertRoutineWeights(savedEditDraft);
+        writeJsonAtomic("liftlab_routine_edit_draft", convertedDraft);
+        setEditingRoutineDraft(convertedDraft);
+      } else if (editingRoutineDraft && Array.isArray(editingRoutineDraft.exercises)) {
+        setEditingRoutineDraft(convertRoutineWeights(editingRoutineDraft));
       }
 
       setWorkoutLogs(convertedLogs);
@@ -1351,20 +1358,21 @@ export function useWorkoutData() {
   });
 
   const createMissingImportedExercises = async (routine: RoutineData) => {
-    const existingTitles = new Set(exercises.map((exercise) => normalizeRoutineImportText(exercise.title)));
+    const knownExercises = exercisesRef.current;
+    const existingTitles = new Set(knownExercises.map((exercise) => normalizeRoutineImportText(exercise.title)));
     const customExercises: ExerciseData[] = [];
 
     for (const exercise of routine.exercises) {
       const key = normalizeRoutineImportText(exercise.title);
       if (!key || existingTitles.has(key)) continue;
-      const matched = findRoutineCatalogMatch(exercise.title, exercises);
+      const matched = findRoutineCatalogMatch(exercise.title, knownExercises);
       if (matched) {
         existingTitles.add(key);
         continue;
       }
       existingTitles.add(key);
       customExercises.push({
-        id: `e_custom_import_${Date.now()}_${customExercises.length}`,
+        id: `e_custom_import_${Date.now()}_${++importExerciseCounterRef.current}`,
         title: exercise.title,
         category: exercise.category || "Custom",
         type: "Custom",
@@ -1377,6 +1385,7 @@ export function useWorkoutData() {
     }
 
     if (!customExercises.length) return 0;
+    exercisesRef.current = [...knownExercises, ...customExercises];
     setExercises((prev) => [...prev, ...customExercises]);
     return customExercises.length;
   };
@@ -1424,7 +1433,7 @@ export function useWorkoutData() {
   };
 
   const handleDeleteWorkoutLog = async (logId: string) => {
-    setWorkoutLogs((prev) => prev.filter((l) => l.id !== logId));
+    setWorkoutLogs((prev) => prev.filter((l) => (l.id || String(getLogDate(l).getTime())) !== logId));
   };
 
   const handleDuplicateRoutine = async (routine: RoutineData) => {
@@ -1454,11 +1463,10 @@ export function useWorkoutData() {
   const setAppWeight = (w: number) => {
     setCurrentWeight(w);
     const newLog = { date: new Date().toISOString(), weight: w };
-    setWeightLogs((prev) => {
-      const updated = [...prev, newLog];
-      saveUserData({ currentWeight: w, weightLogs: updated });
-      return updated;
-    });
+    const updated = [...weightLogsRef.current, newLog];
+    weightLogsRef.current = updated;
+    setWeightLogs(updated);
+    saveUserData({ currentWeight: w, weightLogs: updated });
   };
 
   const setAppDashboardStats = (stats: string[]) => {

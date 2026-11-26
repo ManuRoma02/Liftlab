@@ -9,11 +9,14 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 @CapacitorPlugin(name = "LiveWorkoutPlugin")
 public class LiveWorkoutPlugin extends Plugin {
     public static final String PREFS_NAME = "liftlab_live_workout";
     public static final String KEY_PENDING_ACTION = "pending_action";
+    public static final String KEY_PENDING_ACTIONS = "pending_actions";
     public static final String KEY_ACTIVE = "active";
     public static final String KEY_EXERCISE = "exercise_name";
     public static final String KEY_SET_INFO = "set_info";
@@ -34,6 +37,53 @@ public class LiveWorkoutPlugin extends Plugin {
         instance = this;
     }
 
+    @Override
+    protected void handleOnDestroy() {
+        if (instance == this) {
+            instance = null;
+        }
+        super.handleOnDestroy();
+    }
+
+    private static JSONArray readPendingQueue(SharedPreferences prefs) {
+        JSONArray queue = new JSONArray();
+        String legacySingle = prefs.getString(KEY_PENDING_ACTION, null);
+        if (legacySingle != null && !legacySingle.isEmpty()) {
+            queue.put(legacySingle);
+        }
+        String rawArray = prefs.getString(KEY_PENDING_ACTIONS, null);
+        if (rawArray != null && !rawArray.isEmpty()) {
+            try {
+                JSONArray stored = new JSONArray(rawArray);
+                for (int i = 0; i < stored.length(); i++) {
+                    String item = stored.optString(i, null);
+                    if (item != null && !item.isEmpty()) {
+                        queue.put(item);
+                    }
+                }
+            } catch (JSONException ignored) {}
+        }
+        return queue;
+    }
+
+    public static void clearWorkoutState(Context context) {
+        if (context == null) return;
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_ACTIVE)
+                .remove(KEY_EXERCISE)
+                .remove(KEY_SET_INFO)
+                .remove(KEY_REST_SECONDS)
+                .remove(KEY_IS_RESTING)
+                .remove(KEY_REST_END_AT)
+                .remove(KEY_SET_NUMBER)
+                .remove(KEY_TOTAL_SETS)
+                .remove(KEY_DEFAULT_REST)
+                .remove(KEY_TARGET_WEIGHT_REPS)
+                .remove(KEY_IS_REST_FINISHED)
+                .apply();
+    }
+
     public static void handleNativeAction(Context context, String action) {
         if (instance != null) {
             JSObject ret = new JSObject();
@@ -41,10 +91,15 @@ public class LiveWorkoutPlugin extends Plugin {
             ret.put("timestamp", System.currentTimeMillis());
             instance.notifyListeners("notificationAction", ret);
         } else if (context != null) {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .putString(KEY_PENDING_ACTION, action)
-                    .apply();
+            synchronized (LiveWorkoutPlugin.class) {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                JSONArray queue = readPendingQueue(prefs);
+                queue.put(action);
+                prefs.edit()
+                        .remove(KEY_PENDING_ACTION)
+                        .putString(KEY_PENDING_ACTIONS, queue.toString())
+                        .apply();
+            }
         }
 
         LiveWorkoutService service = LiveWorkoutService.getInstance();
@@ -61,14 +116,35 @@ public class LiveWorkoutPlugin extends Plugin {
 
     @PluginMethod
     public void drainPendingActions(PluginCall call) {
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String pending = prefs.getString(KEY_PENDING_ACTION, null);
+        JSONArray queue;
+        synchronized (LiveWorkoutPlugin.class) {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            queue = readPendingQueue(prefs);
+            if (queue.length() > 0) {
+                prefs.edit()
+                        .remove(KEY_PENDING_ACTION)
+                        .remove(KEY_PENDING_ACTIONS)
+                        .apply();
+            }
+        }
         JSObject ret = new JSObject();
-        if (pending != null && !pending.isEmpty()) {
-            prefs.edit().remove(KEY_PENDING_ACTION).apply();
-            ret.put("action", pending);
-            ret.put("timestamp", System.currentTimeMillis());
-            notifyListeners("notificationAction", ret);
+        if (queue.length() > 0) {
+            long now = System.currentTimeMillis();
+            String firstAction = null;
+            for (int i = 0; i < queue.length(); i++) {
+                String action = queue.optString(i, null);
+                if (action == null || action.isEmpty()) continue;
+                if (firstAction == null) firstAction = action;
+                JSObject event = new JSObject();
+                event.put("action", action);
+                event.put("timestamp", now);
+                notifyListeners("notificationAction", event);
+            }
+            if (firstAction != null) {
+                ret.put("action", firstAction);
+                ret.put("actions", queue);
+                ret.put("timestamp", now);
+            }
         }
         call.resolve(ret);
     }
@@ -135,7 +211,7 @@ public class LiveWorkoutPlugin extends Plugin {
         Context context = getContext();
         Intent serviceIntent = new Intent(context, LiveWorkoutService.class);
         try {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
+            clearWorkoutState(context);
             context.stopService(serviceIntent);
             call.resolve();
         } catch (Exception e) {

@@ -146,13 +146,27 @@ export function Settings({
     }
   };
 
+  const progressIntervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current !== null) {
+        window.clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+    };
+  }, []);
+
   const handleDownloadOta = async () => {
     if (!otaUpdate) return;
     setIsDownloadingOta(true);
     setDownloadProgress(12);
     setDownloadTimeLeft(10);
 
-    const interval = window.setInterval(() => {
+    if (progressIntervalRef.current !== null) {
+      window.clearInterval(progressIntervalRef.current);
+    }
+    progressIntervalRef.current = window.setInterval(() => {
       setDownloadProgress((prev) => {
         if (prev >= 90) return 90;
         return prev + Math.floor(Math.random() * 12) + 5;
@@ -168,7 +182,10 @@ export function Settings({
         setOtaReady(true);
       }
     } finally {
-      window.clearInterval(interval);
+      if (progressIntervalRef.current !== null) {
+        window.clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       setIsDownloadingOta(false);
     }
   };

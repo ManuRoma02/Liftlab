@@ -5,7 +5,7 @@
 
 import { readJson, writeJsonAtomic, readJsonArray } from "./storage";
 import { loadExerciseCatalog } from "../data/exercises";
-import { findRoutineCatalogMatch, parseLiftLabRoutineText } from "./routineImport";
+import { findRoutineCatalogMatch, parseLiftLabRoutineText, sanitizeExerciseImage } from "./routineImport";
 import { convertWeight, roundToGymWeight } from "./workoutUtils";
 import type { ExerciseData, RoutineData, WorkoutLog } from "../types/workout";
 
@@ -23,6 +23,12 @@ function canonicalUnit(value: unknown): "KG" | "LBS" | null {
 function notifyApp(name: string, detail: unknown) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+function toSafeParams(params: unknown): Record<string, unknown> {
+  return params && typeof params === "object" && !Array.isArray(params)
+    ? (params as Record<string, unknown>)
+    : {};
 }
 
 // WebMCP (Web Model Context Protocol) Navigator Extension Interface
@@ -83,12 +89,13 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
       },
     },
     handler: async (params) => {
-      const val = Number(params.weight);
+      const safeParams = toSafeParams(params);
+      const val = Number(safeParams.weight);
       if (!Number.isFinite(val) || val <= 0 || val > 1000) {
         return { success: false, error: "Invalid weight value" };
       }
-      const requestedUnit = canonicalUnit(params.unit);
-      if (params.unit != null && params.unit !== "" && !requestedUnit) {
+      const requestedUnit = canonicalUnit(safeParams.unit);
+      if (safeParams.unit != null && safeParams.unit !== "" && !requestedUnit) {
         return { success: false, error: "Invalid unit" };
       }
 
@@ -103,7 +110,7 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
 
       const weightLogs = readJsonArray<{ date: string; weight: number }>("liftlab_weight_logs");
       const entry = { date: new Date().toISOString(), weight };
-      const nextLogs = [...weightLogs, entry];
+      const nextLogs = [...weightLogs, entry].slice(-365);
       const nextGuest = {
         ...guest,
         currentWeight: weight,
@@ -146,9 +153,10 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
       },
     },
     handler: async (params) => {
+      const safeParams = toSafeParams(params);
       const catalog = await loadExerciseCatalog();
-      const q = typeof params.query === "string" ? params.query.toLowerCase().trim() : "";
-      const muscle = typeof params.muscle === "string" ? params.muscle.toLowerCase().trim() : "";
+      const q = typeof safeParams.query === "string" ? safeParams.query.trim().slice(0, 100).toLowerCase() : "";
+      const muscle = typeof safeParams.muscle === "string" ? safeParams.muscle.trim().slice(0, 50).toLowerCase() : "";
 
       const filtered = catalog.filter((ex) => {
         const muscleNames = [ex.targetMuscle, ex.category, ...(ex.muscleFocus || [])]
@@ -212,7 +220,8 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
       },
     },
     handler: async (params) => {
-      const limit = typeof params.limit === "number" && params.limit > 0 ? params.limit : 10;
+      const safeParams = toSafeParams(params);
+      const limit = Math.min(100, Math.max(1, Math.floor(Number(safeParams.limit) || 10)));
       const logs = readJsonArray<WorkoutLog>("liftlab_workout_logs");
       return {
         success: true,
@@ -244,7 +253,8 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
       },
     },
     handler: async (params) => {
-      const code = typeof params.routine_code === "string" ? params.routine_code.trim() : "";
+      const safeParams = toSafeParams(params);
+      const code = typeof safeParams.routine_code === "string" ? safeParams.routine_code.trim() : "";
       if (!code) return { success: false, error: "routine_code is required" };
 
       try {
@@ -268,7 +278,7 @@ export function initWebMcp(): Record<string, McpActionDefinition> {
               sets: [],
               muscleFocus: [exercise.category || "Custom"],
               image:
-                exercise.image ||
+                sanitizeExerciseImage(exercise.image) ||
                 "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=200&h=200",
             });
           }

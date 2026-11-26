@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { X } from "lucide-react";
 import { motion } from "motion/react";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
@@ -21,8 +21,10 @@ export function ImportRoutineModal({
   const [codeText, setCodeText] = useState("");
   const [error, setError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useModalDismiss(true, onClose);
+  useModalFocusTrap(true, dialogRef);
 
   const {
     dragX,
@@ -59,11 +61,12 @@ export function ImportRoutineModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ opacity: scrimOpacity }}
+      style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       className="fixed inset-0 bg-black/75  z-[500] flex items-center justify-center p-4"
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-routine-title"

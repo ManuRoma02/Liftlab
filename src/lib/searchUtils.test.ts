@@ -136,4 +136,14 @@ assert.ok(getExerciseSearchScore("manubri", sampleExercises[4], mockT) > 0, "man
 assert.ok(getExerciseSearchScore("PÀNCA", sampleExercises[0], mockT) > 0, "accented PÀNCA should match Barbell Bench Press");
 assert.ok(getExerciseSearchScore("  squat  ", sampleExercises[1], mockT) > 0, "trimmed query should match");
 
+// 4. Object.prototype keys (e.g., "constructor") must not crash TOKEN_TRANSLATIONS lookup
+assert.doesNotThrow(
+  () => getExerciseSearchScore("constructor", sampleExercises[0], mockT),
+  "searching 'constructor' must not throw on Object.prototype lookup"
+);
+assert.equal(
+  getExerciseSearchScore("constructor", { id: "x", title: "X", category: "", type: "", equipment: "", notes: "", sets: [] }),
+  0
+);
+
 console.log("All searchUtils unit tests passed successfully!");

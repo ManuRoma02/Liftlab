@@ -1,8 +1,8 @@
 {
-  "version": "1.0.39",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.39.zip",
-  "checksum": "58b710222e98bfeeda4b30077495e40ad5ecfcafa068e71bc8a92b65bc4fbfa5",
-  "releaseDate": "2026-11-17T19:19:24.733Z",
-  "notes": "Splash solo con la doppia L. Press a 160ms senza rotazione ne rimbalzo. Completare una serie non balla piu. Reduced motion lascia solo l'opacita.",
-  "bundleSizeMb": "9.35"
+  "version": "1.0.40",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.40.zip",
+  "checksum": "ff82da0cbb683d43c4f02c5869aa4ffa0689cbc2c583d68af0d7dbb4d89e8c93",
+  "releaseDate": "2026-11-26T09:57:24.002Z",
+  "notes": "• Fix doppio splash screen, allenamento live, timer e widget\n• Fix import/condivisione schede, backup, grafici e modali\n• Miglioramenti sicurezza OTA, ricerca e accessibilità",
+  "bundleSizeMb": "10.25"
 }

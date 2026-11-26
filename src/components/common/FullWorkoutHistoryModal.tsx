@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Calendar, Search, X, ChevronDown, ChevronUp, Trash2, Dumbbell } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ConfirmModal } from "./ConfirmModal";
 import { getWorkoutLogDurationMinutes, getLogDate } from "../../lib/workoutUtils";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
@@ -29,8 +29,10 @@ export function FullWorkoutHistoryModal({
   const [search, setSearch] = useState("");
   const [expandedLogIds, setExpandedLogIds] = useState<Record<string, boolean>>({});
   const [pendingDeleteLogId, setPendingDeleteLogId] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useModalDismiss(isOpen, onClose);
+  useModalFocusTrap(isOpen, dialogRef);
 
   const {
     dragX,
@@ -91,11 +93,14 @@ export function FullWorkoutHistoryModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          style={{ opacity: scrimOpacity }}
+          style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
           className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
-          onClick={onClose}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !pendingDeleteLogId) onClose();
+          }}
         >
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={tr("full_workout_history", "Full Workout History")}

@@ -31,7 +31,8 @@ function loadEnv() {
       const eqIdx = trimmed.indexOf("=");
       if (eqIdx !== -1) {
         const key = trimmed.slice(0, eqIdx).trim();
-        const val = trimmed.slice(eqIdx + 1).trim();
+        const rawVal = trimmed.slice(eqIdx + 1).trim();
+        const val = rawVal.replace(/^["']|["']$/g, "").trim();
         if (!process.env[key]) {
           process.env[key] = val;
         }
@@ -79,7 +80,8 @@ for (let i = 0; i < args.length; i++) {
 
 // 1. Read package.json and determine next version
 const packageJsonPath = path.join(rootDir, "package.json");
-const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
+const packageJsonRaw = fs.readFileSync(packageJsonPath, "utf-8");
+const packageJson = JSON.parse(packageJsonRaw);
 const oldVersion = packageJson.version || "1.0.0";
 
 let nextVersion = customVersion;
@@ -97,15 +99,51 @@ if (!nextVersion) {
 console.log(`\n🚀 [LiftLab OTA] Preparing Live Update Release`);
 console.log(`📌 Version transition: v${oldVersion} ➜ v${nextVersion}`);
 
-// 2. Update package.json
-packageJson.version = nextVersion;
-fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + "\n", "utf-8");
-console.log(`✓ Updated package.json version to ${nextVersion}`);
+const zipFileName = `liftlab-v${nextVersion}.zip`;
 
-// 3. Update src/lib/version.ts
+if (isDryRun) {
+  console.log(`🧪 [Dry Run] No files will be modified, built, packaged, or sent.`);
+  console.log(`  - Would bump package.json, src/lib/version.ts, android/app/build.gradle -> v${nextVersion}`);
+  console.log(`  - Would run: npm run build`);
+  console.log(`  - Would write: updates/${zipFileName}, dist-ota/${zipFileName}, update-manifest.json, updates/update-manifest.json`);
+  console.log(`  - Telegram notification: ${sendTelegram || args.includes("--send") ? "enabled" : "disabled"}`);
+  process.exit(0);
+}
+
 const versionTsPath = path.join(rootDir, "src", "lib", "version.ts");
+const versionTsOriginal = fs.existsSync(versionTsPath) ? fs.readFileSync(versionTsPath, "utf-8") : null;
+const gradlePath = path.join(rootDir, "android", "app", "build.gradle");
+const gradleOriginal = fs.existsSync(gradlePath) ? fs.readFileSync(gradlePath, "utf-8") : null;
+
+function restoreVersionFiles() {
+  fs.writeFileSync(packageJsonPath, packageJsonRaw, "utf-8");
+  if (versionTsOriginal !== null) {
+    fs.writeFileSync(versionTsPath, versionTsOriginal, "utf-8");
+  }
+  if (gradleOriginal !== null) {
+    fs.writeFileSync(gradlePath, gradleOriginal, "utf-8");
+  }
+  console.log("↩️  Restored package.json, src/lib/version.ts, and android/app/build.gradle.");
+}
+
+const updatesDir = path.join(rootDir, "updates");
+const distOtaDir = path.join(rootDir, "dist-ota");
+const zipFilePath = path.join(updatesDir, zipFileName);
+const distOtaZipPath = path.join(distOtaDir, zipFileName);
 const nowIso = new Date().toISOString();
-const versionTsContent = `/**
+
+let fileBuffer;
+let sizeMb;
+let sha256;
+
+try {
+  // 2. Update package.json
+  packageJson.version = nextVersion;
+  fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + "\n", "utf-8");
+  console.log(`✓ Updated package.json version to ${nextVersion}`);
+
+  // 3. Update src/lib/version.ts
+  const versionTsContent = `/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -113,93 +151,86 @@ const versionTsContent = `/**
 export const APP_VERSION = "${nextVersion}";
 export const BUILD_TIME = "${nowIso}";
 `;
-fs.writeFileSync(versionTsPath, versionTsContent, "utf-8");
-console.log(`✓ Updated src/lib/version.ts to v${nextVersion}`);
+  fs.writeFileSync(versionTsPath, versionTsContent, "utf-8");
+  console.log(`✓ Updated src/lib/version.ts to v${nextVersion}`);
 
-// 3b. Update android/app/build.gradle (versionCode & versionName)
-const gradlePath = path.join(rootDir, "android", "app", "build.gradle");
-if (fs.existsSync(gradlePath)) {
-  let gradleContent = fs.readFileSync(gradlePath, "utf-8");
-  const semverParts = nextVersion.split(".").map((p) => parseInt(p, 10) || 0);
-  const code = (semverParts[0] || 1) * 10000 + (semverParts[1] || 0) * 100 + (semverParts[2] || 0);
-  gradleContent = gradleContent.replace(/versionCode\s+\d+/, `versionCode ${code}`);
-  gradleContent = gradleContent.replace(/versionName\s+["'][^"']+["']/, `versionName "${nextVersion}"`);
-  fs.writeFileSync(gradlePath, gradleContent, "utf-8");
-  console.log(`✓ Updated android/app/build.gradle to versionCode ${code}, versionName "${nextVersion}"`);
-}
+  // 3b. Update android/app/build.gradle (versionCode & versionName)
+  if (fs.existsSync(gradlePath)) {
+    let gradleContent = gradleOriginal;
+    const semverParts = nextVersion.split(".").map((p) => parseInt(p, 10) || 0);
+    const code = (semverParts[0] || 1) * 10000 + (semverParts[1] || 0) * 100 + (semverParts[2] || 0);
+    gradleContent = gradleContent.replace(/versionCode\s+\d+/, `versionCode ${code}`);
+    gradleContent = gradleContent.replace(/versionName\s+["'][^"']+["']/, `versionName "${nextVersion}"`);
+    fs.writeFileSync(gradlePath, gradleContent, "utf-8");
+    console.log(`✓ Updated android/app/build.gradle to versionCode ${code}, versionName "${nextVersion}"`);
+  }
 
-// 4. Build web production bundle
-console.log(`\n🔨 Compiling production bundle (vite build)...`);
-try {
+  // 4. Build web production bundle
+  console.log(`\n🔨 Compiling production bundle (vite build)...`);
   execSync("npm run build", { stdio: "inherit", cwd: rootDir });
   console.log(`✓ Web bundle compiled successfully into dist/`);
+
+  // 5. Package dist/ into zip
+  fs.mkdirSync(updatesDir, { recursive: true });
+  fs.mkdirSync(distOtaDir, { recursive: true });
+
+  console.log(`\n📦 Creating OTA zip bundle: ${zipFileName}...`);
+
+  async function createZipBundle() {
+    return new Promise((resolve, reject) => {
+      const output = fs.createWriteStream(zipFilePath);
+      const archive = new ZipArchive({ zlib: { level: 9 } });
+
+      output.on("close", () => {
+        // Copy also to dist-ota for archival
+        fs.copyFileSync(zipFilePath, distOtaZipPath);
+        resolve();
+      });
+      output.on("error", (err) => reject(err));
+
+      archive.on("error", (err) => reject(err));
+      archive.pipe(output);
+
+      // Append all contents of dist/ directly at zip root
+      const distPath = path.join(rootDir, "dist");
+      archive.directory(distPath, false);
+      archive.finalize();
+    });
+  }
+
+  await createZipBundle();
+
+  const stats = fs.statSync(zipFilePath);
+  sizeMb = (stats.size / (1024 * 1024)).toFixed(2);
+  console.log(`✓ Bundle archived (${sizeMb} MB) at updates/${zipFileName}`);
+
+  // 6. Calculate SHA-256 Checksum
+  fileBuffer = fs.readFileSync(zipFilePath);
+  sha256 = crypto.createHash("sha256").update(fileBuffer).digest("hex");
+  console.log(`✓ SHA-256 Checksum: ${sha256}`);
+
+  // 7. Update update-manifest.json
+  const manifestPath = path.join(rootDir, "update-manifest.json");
+  const updatesManifestPath = path.join(updatesDir, "update-manifest.json");
+
+  const manifest = {
+    version: nextVersion,
+    url: `https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/${zipFileName}`,
+    checksum: sha256,
+    releaseDate: nowIso,
+    notes: customNotes || `• **Aggiornamento v${nextVersion}**: ottimizzazioni prestazioni e correzioni stabilità.`,
+    bundleSizeMb: sizeMb,
+  };
+
+  const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
+  fs.writeFileSync(manifestPath, manifestJson, "utf-8");
+  fs.writeFileSync(updatesManifestPath, manifestJson, "utf-8");
+  console.log(`✓ Generated update-manifest.json`);
 } catch (err) {
-  console.error("❌ Build failed! Aborting OTA release.");
+  console.error("❌ OTA build or packaging failed! Aborting release.", err instanceof Error ? err.message : err);
+  restoreVersionFiles();
   process.exit(1);
 }
-
-// 5. Package dist/ into zip
-const updatesDir = path.join(rootDir, "updates");
-const distOtaDir = path.join(rootDir, "dist-ota");
-fs.mkdirSync(updatesDir, { recursive: true });
-fs.mkdirSync(distOtaDir, { recursive: true });
-
-const zipFileName = `liftlab-v${nextVersion}.zip`;
-const zipFilePath = path.join(updatesDir, zipFileName);
-const distOtaZipPath = path.join(distOtaDir, zipFileName);
-
-console.log(`\n📦 Creating OTA zip bundle: ${zipFileName}...`);
-
-async function createZipBundle() {
-  return new Promise((resolve, reject) => {
-    const output = fs.createWriteStream(zipFilePath);
-    const archive = new ZipArchive({ zlib: { level: 9 } });
-
-    output.on("close", () => {
-      // Copy also to dist-ota for archival
-      fs.copyFileSync(zipFilePath, distOtaZipPath);
-      resolve();
-    });
-    output.on("error", (err) => reject(err));
-
-    archive.on("error", (err) => reject(err));
-    archive.pipe(output);
-
-    // Append all contents of dist/ directly at zip root
-    const distPath = path.join(rootDir, "dist");
-    archive.directory(distPath, false);
-    archive.finalize();
-  });
-}
-
-await createZipBundle();
-
-const stats = fs.statSync(zipFilePath);
-const sizeMb = (stats.size / (1024 * 1024)).toFixed(2);
-console.log(`✓ Bundle archived (${sizeMb} MB) at updates/${zipFileName}`);
-
-// 6. Calculate SHA-256 Checksum
-const fileBuffer = fs.readFileSync(zipFilePath);
-const sha256 = crypto.createHash("sha256").update(fileBuffer).digest("hex");
-console.log(`✓ SHA-256 Checksum: ${sha256}`);
-
-// 7. Update update-manifest.json
-const manifestPath = path.join(rootDir, "update-manifest.json");
-const updatesManifestPath = path.join(updatesDir, "update-manifest.json");
-
-const manifest = {
-  version: nextVersion,
-  url: `https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/${zipFileName}`,
-  checksum: sha256,
-  releaseDate: nowIso,
-  notes: customNotes || `• **Aggiornamento v${nextVersion}**: ottimizzazioni prestazioni e correzioni stabilità.`,
-  bundleSizeMb: sizeMb,
-};
-
-const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
-fs.writeFileSync(manifestPath, manifestJson, "utf-8");
-fs.writeFileSync(updatesManifestPath, manifestJson, "utf-8");
-console.log(`✓ Generated update-manifest.json`);
 
 // 8. Sync native Capacitor assets so local debug APK also has latest code
 console.log(`\n🔄 Syncing web assets with Capacitor Android...`);
@@ -225,8 +256,10 @@ if (sendTelegram || (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT
   if (BOT_TOKEN && CHAT_ID) {
     try {
       console.log(`\n📲 Sending OTA announcement and bundle to Telegram...`);
+      const escapeTelegramMarkdown = (str) => String(str ?? "").replace(/([_*`\[])/g, "\\$1");
+      const safeNextVersion = escapeTelegramMarkdown(nextVersion);
       const caption = `🚀 *Nuovo Aggiornamento OTA Disponibile!*\n\n` +
-        `📦 *Versione:* \`v${nextVersion}\`\n` +
+        `📦 *Versione:* \`v${safeNextVersion}\`\n` +
         `⚖️ *Dimensione:* \`${sizeMb} MB\`\n` +
         `🔑 *SHA256:* \`${sha256.slice(0, 16)}...\`\n\n` +
         `✨ Apri l'app LiftLab o vai in *Impostazioni ➜ Aggiornamenti In-App* per applicarlo senza reinstallare l'APK!`;

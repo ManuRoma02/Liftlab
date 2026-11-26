@@ -1,5 +1,6 @@
 
 import type { ExerciseData } from '../types/workout';
+import { normalizeSearchText } from '../lib/searchUtils';
 
 export const BASIC_EXERCISES: ExerciseData[] = [
   {
@@ -194,9 +195,14 @@ export const mergeExerciseCatalog = (
   customExercises: ExerciseData[] = [],
 ) => {
   const map = new Map<string, ExerciseData>();
+  const titleToKey = new Map<string, string>();
   [...catalog, ...customExercises].forEach((exercise) => {
-    const key = exercise.id || exercise.title;
+    const normalizedTitle = normalizeSearchText(exercise.title);
+    const key = exercise.id || (normalizedTitle && titleToKey.get(normalizedTitle)) || normalizedTitle || exercise.title;
     map.set(key, exercise);
+    if (normalizedTitle && (!titleToKey.has(normalizedTitle) || exercise.id)) {
+      titleToKey.set(normalizedTitle, key);
+    }
   });
   return Array.from(map.values());
 };
@@ -208,8 +214,8 @@ export function loadExerciseCatalog(): Promise<ExerciseData[]> {
     cachedCatalogPromise = import('./precompiledExercises')
       .then(({ precompiledExercises }) => {
         return mergeExerciseCatalog(
-          BASIC_EXERCISES,
           precompiledExercises as ExerciseData[],
+          BASIC_EXERCISES,
         );
       })
       .catch((err) => {

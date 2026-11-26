@@ -80,14 +80,20 @@ async function sendApk() {
   const fileBuffer = fs.readFileSync(apkPath);
   const blob = new Blob([fileBuffer], { type: "application/vnd.android.package-archive" });
 
-  const captionText = `🏋️‍♂️ *LiftLab v${version}* (Build ${versionCode})
+  const escapeTelegramMarkdown = (str) => String(str ?? "").replace(/([_*`\[])/g, "\\$1");
+  const safeVersion = escapeTelegramMarkdown(version);
+  const safeVersionCode = escapeTelegramMarkdown(versionCode);
+  const safeReleaseNotes = escapeTelegramMarkdown(releaseNotes);
+  const safeApkFileName = escapeTelegramMarkdown(apkFileName);
+
+  const captionText = `🏋️‍♂️ *LiftLab v${safeVersion}* (Build ${safeVersionCode})
 📅 ${new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome" })} | 📦 ${sizeMb} MB
 
 📋 *Novità & Migliorie:*
-${releaseNotes}
+${safeReleaseNotes}
 
 💡 *Consiglio per l'aggiornamento:*
-Scarica e installa questo APK (*${apkFileName}*). Poiché il versionCode è aggiornato a ${versionCode}, Android riconosce l'aggiornamento pulito e azzera eventuali cache obsolete!`;
+Scarica e installa questo APK (*${safeApkFileName}*). Poiché il versionCode è aggiornato a ${safeVersionCode}, Android riconosce l'aggiornamento pulito e azzera eventuali cache obsolete!`;
 
   const formData = new FormData();
   formData.append("chat_id", CHAT_ID);

@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import { APPLE_SPRINGS } from "../../lib/motion";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
 export interface AppleBottomSheetProps {
@@ -52,15 +52,17 @@ export function AppleBottomSheet({
   headerAction,
 }: AppleBottomSheetProps) {
   const dragControls = useDragControls();
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   // Coordinated LIFO keyboard Escape and hardware back dismiss integration
   useModalDismiss(isOpen, onClose);
+  useModalFocusTrap(isOpen, dialogRef);
 
   // Android system horizontal swipe-back gesture to reveal underlying view
   const { dragX, scrimOpacity, swipeStyle, swipeHandlers } = useAndroidSwipeBack({
     onDismiss: onClose,
     enabled: isOpen,
-    edgeOnly: false,
+    edgeOnly: true,
   });
 
   const sheetContent = (
@@ -79,7 +81,7 @@ export function AppleBottomSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ opacity: scrimOpacity }}
+            style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             onPointerDown={hapticPress("light")}
             onClick={onClose}
@@ -89,6 +91,7 @@ export function AppleBottomSheet({
 
           {/* Modal Sheet Container */}
           <motion.div
+            ref={dialogRef}
             key="apple-sheet-container"
             role="dialog"
             aria-modal="true"

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { X, Disc, Plus, Minus } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { calculatePlatesPerSide } from "../../lib/workoutUtils";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { APPLE_SPRINGS } from "../../lib/motion";
-import { useModalDismiss } from "../../lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
 
@@ -64,7 +64,10 @@ export function PlateCalculatorModal({
     }
   }, [isOpen, initialWeight, isLbs]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useModalDismiss(isOpen, onClose);
+  useModalFocusTrap(isOpen, dialogRef);
 
   const {
     dragX,
@@ -103,11 +106,12 @@ export function PlateCalculatorModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          style={{ opacity: scrimOpacity }}
+          style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
           className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
           onClick={onClose}
         >
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={t("plate_calculator") || "Plate Calculator"}
@@ -157,11 +161,13 @@ export function PlateCalculatorModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Target Weight */}
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold text-[#8E8E93]">
+                <label htmlFor="plate-calc-target-weight" className="text-xs font-semibold text-[#8E8E93]">
                   {t("target_weight") || "Target Weight"} ({unit})
                 </label>
                 <div className="flex items-center gap-2 bg-black/40 border border-white/10 rounded-2xl p-1.5 focus-within:border-[#30D158]">
                   <button
+                    type="button"
+                    aria-label={t("decrease_weight") || "Decrease weight"}
                     onClick={() => {
                       triggerHaptic("light");
                       const next = Math.max(0, targetWeight - (isLbs ? 5 : 2.5));
@@ -173,8 +179,10 @@ export function PlateCalculatorModal({
                     <Minus className="w-4 h-4" />
                   </button>
                   <input
+                    id="plate-calc-target-weight"
                     type="text"
                     inputMode="decimal"
+                    aria-label={`${t("target_weight") || "Target Weight"} (${unit})`}
                     value={targetInput}
                     onChange={(e) => {
                       setTargetInput(e.target.value);
@@ -193,6 +201,8 @@ export function PlateCalculatorModal({
                     className="w-full bg-transparent text-center font-black text-lg text-white tabular-nums outline-none"
                   />
                   <button
+                    type="button"
+                    aria-label={t("increase_weight") || "Increase weight"}
                     onClick={() => {
                       triggerHaptic("light");
                       const next = targetWeight + (isLbs ? 5 : 2.5);

@@ -21,11 +21,13 @@ export function AccordionItem({
       className={`bg-[#141417] border border-white/[0.08] rounded-3xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] ${className}`}
     >
       <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => {
           triggerHaptic("light");
           setIsOpen(!isOpen);
         }}
-        className="w-full flex items-center justify-between p-5 transition-colors hover:bg-white/5 active:bg-white/10 text-left focus:outline-none cursor-pointer"
+        className="w-full flex items-center justify-between p-5 transition-colors hover:bg-white/5 active:bg-white/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]/70 focus-visible:ring-inset cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
           {icon}

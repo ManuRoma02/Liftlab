@@ -3,19 +3,39 @@ package com.liftlab.app;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Window;
+import android.webkit.WebView;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+    private volatile boolean keepSplashOnScreen = true;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
-        splashScreen.setKeepOnScreenCondition(() -> false);
+        splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
         registerPlugin(LiveWorkoutPlugin.class);
         super.onCreate(savedInstanceState);
+        if (getBridge() != null) {
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageLoaded(WebView webView) {
+                    keepSplashOnScreen = false;
+                }
+
+                @Override
+                public void onReceivedError(WebView webView) {
+                    keepSplashOnScreen = false;
+                }
+            });
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> keepSplashOnScreen = false, 1500);
         applyEdgeToEdge();
         getWindow().getDecorView().post(this::applyEdgeToEdge);
         if (getBridge() != null && getBridge().getWebView() != null) {
