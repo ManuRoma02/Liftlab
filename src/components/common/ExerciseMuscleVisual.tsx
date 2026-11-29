@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Model, { IExerciseData } from "react-body-highlighter";
 import type { ExerciseData } from "../../types/workout";
+import { useIsNothingTheme } from "../../lib/theme";
 
 export function ExerciseMuscleVisual({
   exercise,
@@ -9,6 +10,7 @@ export function ExerciseMuscleVisual({
   exercise?: ExerciseData;
   className?: string;
 }) {
+  const isNothing = useIsNothingTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const hasExercise = Boolean(exercise);
@@ -38,9 +40,9 @@ export function ExerciseMuscleVisual({
   const title = (exercise.title || "").toLowerCase();
   const muscleFocus = exercise.muscleFocus?.map((m) => m.toLowerCase()) || [];
 
-  // Using standard red for generic highlight
-  const activeColor = "#ca0a0f";
-  const inactiveColor = "#353534";
+  // Using Nothing Signal Red + dark wireframe gray in Nothing mode
+  const activeColor = isNothing ? "#D71921" : "#ca0a0f";
+  const inactiveColor = isNothing ? "#262626" : "#353534";
 
   const getMusclesForCategory = (): string[] => {
     // If specific focus is defined, use it but map to highlighter keys
@@ -209,7 +211,11 @@ export function ExerciseMuscleVisual({
   return (
     <div
       ref={containerRef}
-      className={`${className} flex items-center justify-center p-1 bg-surface-container-high rounded-lg overflow-hidden border border-surface-variant group-hover:border-primary-container transition-all relative`}
+      className={`${className} flex items-center justify-center p-1 ${
+        isNothing
+          ? "bg-[#080808] rounded-lg border border-[#262626] group-hover:border-[#333333]"
+          : "bg-surface-container-high rounded-lg border border-surface-variant group-hover:border-primary-container"
+      } overflow-hidden transition-all relative`}
     >
       {isVisible ? (
         <div className="flex h-full w-full opacity-90 group-hover:opacity-100 transition-opacity">
@@ -241,7 +247,9 @@ export function ExerciseMuscleVisual({
           />
         </div>
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-t from-surface-container-high to-transparent opacity-80 pointer-events-none"></div>
+      {!isNothing && (
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-container-high to-transparent opacity-80 pointer-events-none"></div>
+      )}
     </div>
   );
 }

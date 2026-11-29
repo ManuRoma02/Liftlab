@@ -30,6 +30,9 @@
           if (theme === "nothing") {
             document.documentElement.setAttribute("data-theme", "nothing");
             document.documentElement.classList.add("theme-nothing");
+            document.documentElement.style.backgroundColor = "#000000";
+            var metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute("content", "#000000");
           }
           if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
             document.documentElement.classList.add("capacitor-native");
@@ -60,6 +63,11 @@
       }
       html.capacitor-native .liftlab-splash-wrap {
         display: none;
+      }
+      html[data-theme="nothing"],
+      html[data-theme="nothing"] body,
+      html[data-theme="nothing"] .liftlab-splash-wrap {
+        background-color: #000000 !important;
       }
       .liftlab-splash-badge {
         position: relative;

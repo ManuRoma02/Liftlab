@@ -199,6 +199,14 @@ export function useWorkoutData() {
     return null;
   });
 
+  const [liveRoutineId, setLiveRoutineId] = useState<string | null>(() => {
+    if (localStorage.getItem("liftlab_is_live_active") !== "true") return null;
+    return (
+      localStorage.getItem("liftlab_live_routine_id") ||
+      localStorage.getItem("liftlab_active_routine_id")
+    );
+  });
+
   const [activeExercise, setActiveExercise] = useState<ExerciseData | null>(null);
   const [dashboardStats, setDashboardStats] = useState<string[]>([
     "avg_duration",
@@ -287,6 +295,10 @@ export function useWorkoutData() {
       } else {
         document.documentElement.classList.remove("theme-nothing");
       }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", theme === "nothing" ? "#000000" : "#090A0E");
+      }
     }
   }, [theme]);
 
@@ -373,6 +385,7 @@ export function useWorkoutData() {
     localStorage.removeItem("liftlab_live_started_at");
     localStorage.setItem("liftlab_is_live_active", "false");
     localStorage.removeItem("liftlab_active_routine_id");
+    localStorage.removeItem("liftlab_live_routine_id");
   };
 
   const teardownLiveSession = async () => {
@@ -380,6 +393,7 @@ export function useWorkoutData() {
     setTransientLiveRoutine(null);
     setIsLiveWorkoutActive(false);
     setActiveRoutineId(null);
+    setLiveRoutineId(null);
     const stopped = await stopLiveWorkoutNotification();
     if (!stopped) {
       showToast("Could not stop the live workout notification. It may still appear in the shade.", "error");
@@ -497,6 +511,7 @@ export function useWorkoutData() {
         };
         writeJsonAtomic("liftlab_guest_data", nextUser);
         setUserData(nextUser);
+        applyUserDataToState(nextUser, { skipWeightLogs: true });
       }
 
       if (importedWeightLogs.length > 0) {
@@ -554,13 +569,7 @@ export function useWorkoutData() {
     if (backup.userData) {
       writeJsonAtomic("liftlab_guest_data", backup.userData);
       setUserData(backup.userData);
-      if (backup.userData.unit) setUnit(backup.userData.unit);
-      if (typeof backup.userData.restTimer === "number") setRestTimer(backup.userData.restTimer);
-      if (typeof backup.userData.weeklyGoal === "number") {
-        setWeeklyGoalState(backup.userData.weeklyGoal);
-        localStorage.setItem("liftlab_weekly_goal", String(backup.userData.weeklyGoal));
-      }
-      if (backup.userData.displayName) setUserName(backup.userData.displayName);
+      applyUserDataToState(backup.userData, { skipWeightLogs: Array.isArray(backup.weightLogs) });
     }
     removeJsonAtomic("liftlab_backup_pre_import");
     showToast(t("backup_restored_success") || (language === "it" ? "Snapshot ripristinato" : "Snapshot restored"), "success");
@@ -636,28 +645,31 @@ export function useWorkoutData() {
     writeJsonAtomic("liftlab_custom_exercises", custom);
   }, [exercises]);
 
-  // Sync user settings from offline storage
-  useEffect(() => {
-    if (userData) {
-      if (userData.language) setLanguage(userData.language);
-      if (userData.theme === "nothing" || userData.theme === "default") setTheme(userData.theme);
-      setUnit(userData.unit || "LBS");
-      setRestTimer(typeof userData.restTimer === "number" ? userData.restTimer : 90);
-      setShowRpe(userData.showRpe === true);
+  // Hydrate state from offline userData on initial mount and explicit import/restore only
+  const applyUserDataToState = (
+    data: any | null,
+    options?: { skipWeightLogs?: boolean },
+  ) => {
+    if (data) {
+      if (data.language) setLanguage(data.language);
+      if (data.theme === "nothing" || data.theme === "default") setTheme(data.theme);
+      setUnit(data.unit || "LBS");
+      setRestTimer(typeof data.restTimer === "number" ? data.restTimer : 90);
+      setShowRpe(data.showRpe === true);
       const latestWeightInLogs =
-        userData.weightLogs && userData.weightLogs.length > 0
-          ? userData.weightLogs[userData.weightLogs.length - 1].weight
+        data.weightLogs && data.weightLogs.length > 0
+          ? data.weightLogs[data.weightLogs.length - 1].weight
           : 0;
 
-      const newWeight = userData.currentWeight || latestWeightInLogs || 0;
+      const newWeight = data.currentWeight || latestWeightInLogs || 0;
       if (newWeight !== 0) {
         setCurrentWeight(newWeight);
       }
 
-      if (userData.weightLogs) {
-        setWeightLogs(userData.weightLogs);
+      if (!options?.skipWeightLogs && data.weightLogs) {
+        setWeightLogs(data.weightLogs);
       }
-      const stats = userData.dashboardStats || [];
+      const stats = data.dashboardStats || [];
       if (stats.length === 0)
         setDashboardStats([
           "avg_duration",
@@ -668,15 +680,15 @@ export function useWorkoutData() {
         ]);
       else setDashboardStats(stats);
 
-      if (userData.weeklyGoal) {
-        setWeeklyGoalState(userData.weeklyGoal);
-        localStorage.setItem("liftlab_weekly_goal", String(userData.weeklyGoal));
+      if (data.weeklyGoal) {
+        setWeeklyGoalState(data.weeklyGoal);
+        localStorage.setItem("liftlab_weekly_goal", String(data.weeklyGoal));
       }
-      setUserName(userData.displayName || "User");
+      setUserName(data.displayName || "User");
 
       const localTutorialCompleted =
         localStorage.getItem("liftlab_tutorial_completed") === "true";
-      const userTutorialCompleted = userData.hasCompletedTutorial === true;
+      const userTutorialCompleted = data.hasCompletedTutorial === true;
 
       if (localTutorialCompleted || userTutorialCompleted) {
         setShowTutorial(false);
@@ -688,12 +700,21 @@ export function useWorkoutData() {
         localStorage.getItem("liftlab_tutorial_completed") === "true";
       setShowTutorial(!hasCompleted);
     }
+  };
+
+  const hasHydratedUserDataRef = useRef(false);
+  useEffect(() => {
+    if (hasHydratedUserDataRef.current) return;
+    hasHydratedUserDataRef.current = true;
+    applyUserDataToState(userData);
   }, [userData]);
 
   // Clean ghost live workout on startup if referenced routine no longer exists
   useEffect(() => {
     const isLive = localStorage.getItem("liftlab_is_live_active") === "true";
-    const activeId = localStorage.getItem("liftlab_active_routine_id");
+    const activeId =
+      localStorage.getItem("liftlab_live_routine_id") ||
+      localStorage.getItem("liftlab_active_routine_id");
     const progress = readJson<RoutineData | null>("liftlab_live_progress", null);
 
     if (isLive) {
@@ -704,6 +725,7 @@ export function useWorkoutData() {
       if (!isRoutineMatch && !isTransientMatch && !isEmptyWithProgress) {
         localStorage.setItem("liftlab_is_live_active", "false");
         localStorage.removeItem("liftlab_active_routine_id");
+        localStorage.removeItem("liftlab_live_routine_id");
         removeJsonAtomic("liftlab_live_progress");
         localStorage.removeItem("liftlab_live_elapsed");
         localStorage.removeItem("liftlab_live_rest_timer");
@@ -711,6 +733,7 @@ export function useWorkoutData() {
         setIsLiveWorkoutActive(false);
         stopLiveWorkoutNotification();
         setActiveRoutineId(null);
+        setLiveRoutineId(null);
         if (activeTab === "live_editor") {
           setActiveTab("dashboard");
         }
@@ -800,7 +823,8 @@ export function useWorkoutData() {
     }
 
     // Freestyle / empty workout -> prompt to save as new routine or log only
-    if (activeRoutineId === "empty" || !activeRoutineId || updatedRoutine.id === "empty") {
+    const effectiveLiveRoutineId = liveRoutineId ?? activeRoutineId;
+    if (effectiveLiveRoutineId === "empty" || !effectiveLiveRoutineId || updatedRoutine.id === "empty") {
       setPendingWorkout(updatedRoutine);
       setIsEmptyPromptOpen(true);
       return;
@@ -808,7 +832,7 @@ export function useWorkoutData() {
 
     // Routine-based workout: check if template modified
     const baseRoutine = routines.find(
-      (r) => r.id === activeRoutineId || r.id === updatedRoutine.id,
+      (r) => r.id === effectiveLiveRoutineId || r.id === updatedRoutine.id,
     );
     if (baseRoutine && hasRoutineTemplateChanged(baseRoutine, updatedRoutine)) {
       setPendingLiveWorkoutToFinish(updatedRoutine);
@@ -928,12 +952,43 @@ export function useWorkoutData() {
 
   const activeTabRef = useRef(activeTab);
   const prevTabRef = useRef(prevTab);
+  const isLiveWorkoutActiveRef = useRef(isLiveWorkoutActive);
   const overlayBackHandlerRef = useRef<null | (() => boolean)>(null);
 
   useEffect(() => {
     activeTabRef.current = activeTab;
     prevTabRef.current = prevTab;
-  }, [activeTab, prevTab]);
+    isLiveWorkoutActiveRef.current = isLiveWorkoutActive;
+  }, [activeTab, prevTab, isLiveWorkoutActive]);
+
+  const dismissSubview = (currentTab = activeTabRef.current) => {
+    const safePrev =
+      prevTabRef.current === "live_editor" && !isLiveWorkoutActiveRef.current
+        ? "workout"
+        : prevTabRef.current && prevTabRef.current !== currentTab
+          ? prevTabRef.current
+          : "dashboard";
+    if (currentTab === "routine_editor") {
+      setEditingRoutineDraft(null);
+      removeJsonAtomic("liftlab_routine_edit_draft");
+      setActiveTab("workout");
+      return;
+    }
+    if (currentTab === "workout_summary") {
+      setActiveTab("workout");
+      return;
+    }
+    if (currentTab === "exercise_details") {
+      setActiveExercise(null);
+      setActiveTab(safePrev);
+      return;
+    }
+    if (currentTab === "live_editor") {
+      setActiveTab("workout");
+      return;
+    }
+    setActiveTab(safePrev);
+  };
 
   useEffect(() => {
     overlayBackHandlerRef.current = () => {
@@ -945,15 +1000,6 @@ export function useWorkoutData() {
       if (isReplaceWorkoutConfirmOpen) {
         setIsReplaceWorkoutConfirmOpen(false);
         setPendingStartRoutineId(null);
-        return true;
-      }
-      if (isWeightModalOpen) {
-        setIsWeightModalOpen(false);
-        return true;
-      }
-      if (isEmptyPromptOpen) {
-        setIsEmptyPromptOpen(false);
-        setPendingWorkout(null);
         return true;
       }
       if (showPrivacyPolicy) {
@@ -977,35 +1023,46 @@ export function useWorkoutData() {
     };
   }, [
     isDeleteAccountConfirmOpen,
-    isEmptyPromptOpen,
     isImportBackupConfirmOpen,
     isReplaceWorkoutConfirmOpen,
-    isWeightModalOpen,
     showPrivacyPolicy,
     showTOS,
     showTutorial,
   ]);
 
-  const handleInAppBack = () => {
+  const handleInAppBack = (fromPopState = false) => {
     const current = activeTabRef.current;
-    window.history.pushState({ tab: current }, "", window.location.href);
     const backEvent = new CustomEvent("liftlab:back", { cancelable: true });
     window.dispatchEvent(backEvent);
-    if (backEvent.defaultPrevented) return;
-    if (overlayBackHandlerRef.current?.()) return;
-    if (current === "live_editor") {
-      setActiveTab("workout");
+    if (backEvent.defaultPrevented) {
+      if (fromPopState) {
+        window.history.pushState({ tab: current }, "", window.location.href);
+      }
+      return;
+    }
+    if (overlayBackHandlerRef.current?.()) {
+      if (fromPopState) {
+        window.history.pushState({ tab: current }, "", window.location.href);
+      }
       return;
     }
     const isMainTab = ["dashboard", "library", "workout", "progress"].includes(current);
     if (!isMainTab) {
-      const target = prevTabRef.current && prevTabRef.current !== current ? prevTabRef.current : "dashboard";
-      setActiveTab(target);
+      if (fromPopState) {
+        window.history.pushState({ tab: current }, "", window.location.href);
+      }
+      dismissSubview(current);
       return;
     }
     if (current !== "dashboard") {
+      if (fromPopState) {
+        window.history.pushState({ tab: current }, "", window.location.href);
+      }
       setActiveTab("dashboard");
       return;
+    }
+    if (fromPopState) {
+      window.history.pushState({ tab: current }, "", window.location.href);
     }
     // Minimize app to keep process warm in background without cold restarts
     try {
@@ -1019,14 +1076,11 @@ export function useWorkoutData() {
 
   useEffect(() => {
     window.history.pushState({ tab: activeTabRef.current }, "", window.location.href);
-    const handlePop = () => handleInAppBack();
+    const handlePop = () => handleInAppBack(true);
     window.addEventListener("popstate", handlePop);
     let nativeBack: { remove: () => Promise<void> } | null = null;
-    CapacitorApp.addListener("backButton", ({ canGoBack }) => {
-      handleInAppBack();
-      if (!canGoBack) {
-        window.history.pushState({ tab: activeTabRef.current }, "", window.location.href);
-      }
+    CapacitorApp.addListener("backButton", () => {
+      handleInAppBack(false);
     }).then((listener) => {
       nativeBack = listener;
     });
@@ -1065,7 +1119,9 @@ export function useWorkoutData() {
     localStorage.setItem("liftlab_live_started_at", String(Date.now()));
     localStorage.setItem("liftlab_is_live_active", "true");
     localStorage.setItem("liftlab_active_routine_id", id);
+    localStorage.setItem("liftlab_live_routine_id", id);
     setActiveRoutineId(id);
+    setLiveRoutineId(id);
     setLiveWorkoutKey((prev) => prev + 1);
     setIsLiveWorkoutActive(true);
     const targetRoutine = routines.find((r) => r.id === id);
@@ -1132,7 +1188,9 @@ export function useWorkoutData() {
     localStorage.setItem("liftlab_live_started_at", String(Date.now()));
     localStorage.setItem("liftlab_is_live_active", "true");
     localStorage.setItem("liftlab_active_routine_id", routine.id);
+    localStorage.setItem("liftlab_live_routine_id", routine.id);
     setActiveRoutineId(routine.id);
+    setLiveRoutineId(routine.id);
     setLiveWorkoutKey((prev) => prev + 1);
     setIsLiveWorkoutActive(true);
     const firstEx = routine?.exercises?.[0];
@@ -1425,7 +1483,7 @@ export function useWorkoutData() {
   };
 
   const handleDeleteRoutine = async (id: string) => {
-    if (isLiveWorkoutActive && activeRoutineId === id) {
+    if (isLiveWorkoutActive && (liveRoutineId === id || activeRoutineId === id)) {
       showToast(t("cannot_delete_active_routine") || "Impossibile eliminare una scheda durante un allenamento attivo.", "error");
       return;
     }
@@ -1582,6 +1640,7 @@ export function useWorkoutData() {
     setRoutines,
     activeRoutineId,
     setActiveRoutineId,
+    liveRoutineId,
     activeExercise,
     setActiveExercise,
     dashboardStats,
@@ -1652,6 +1711,7 @@ export function useWorkoutData() {
     handleConfirmReplaceWorkout,
     handleDiscardLiveWorkout,
     navigateTo,
+    dismissSubview,
     handleInAppBack,
     handleStartLiveWorkout,
     handleRepeatLastWorkout,
@@ -1682,6 +1742,7 @@ export function useWorkoutData() {
     setIsUpdateTemplatePromptOpen,
     handleConfirmUpdateTemplate,
     pendingLiveWorkoutToFinish,
+    setPendingLiveWorkoutToFinish,
     editingRoutineDraft,
     setEditingRoutineDraft,
     restartTutorial,

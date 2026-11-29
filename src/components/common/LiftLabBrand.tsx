@@ -1,4 +1,5 @@
 import React from "react";
+import { useIsNothingTheme } from "../../lib/theme";
 
 export interface LiftLabBrandProps {
   variant?: "lockup" | "mark" | "text";
@@ -12,6 +13,7 @@ export interface LiftLabBrandProps {
 /**
  * Pure Vector Master Emblem for LiftLab (Twin 'L' Monogram — Lift & Lab)
  * Renders the iconic interlocking emerald + titanium white "doppia L" with 100% zero-latency vector fidelity.
+ * In Nothing OS mode, renders flat monochrome + Signal Red dot-matrix/wireframe mark.
  */
 export const LiftLabMark: React.FC<{
   sizeClass?: string;
@@ -22,6 +24,39 @@ export const LiftLabMark: React.FC<{
   className = "",
   withBackground = false,
 }) => {
+  const isNothing = useIsNothingTheme();
+
+  if (isNothing) {
+    return (
+      <svg
+        viewBox={withBackground ? "0 0 512 512" : "136 136 240 240"}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={`${sizeClass} shrink-0 select-none ${className}`}
+        aria-hidden="true"
+      >
+        {withBackground && (
+          <>
+            <rect width="512" height="512" rx="96" fill="#111111" />
+            <rect x="2" y="2" width="508" height="508" rx="94" fill="none" stroke="#333333" strokeWidth="4" />
+          </>
+        )}
+        {/* Primary Monochrome 'L' (Lift) */}
+        <path
+          d="M 144 136 H 216 V 296 H 376 V 376 H 144 Z"
+          fill="#FFFFFF"
+        />
+        {/* Signal Red Dot-Matrix Accent 'L' (Lab) */}
+        <path
+          d="M 264 136 H 308 V 204 H 376 V 248 H 264 Z"
+          fill="#D71921"
+        />
+        {/* Precision Telemetry Dot */}
+        <circle cx="352" cy="160" r="14" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+
   // Pure SVG Master (100% vector fidelity, no raster dependencies)
   return (
     <svg
@@ -160,20 +195,27 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
     },
   };
 
+  const isNothing = useIsNothingTheme();
   const currentSize = sizeMap[size] || sizeMap.md;
 
   if (variant === "mark") {
     return (
       <div
         onClick={onClick}
-        className={`inline-flex items-center justify-center ${onClick ? "cursor-pointer active:scale-95 transition-transform" : ""} ${className}`}
+        className={`inline-flex items-center justify-center ${onClick ? (isNothing ? "cursor-pointer active:opacity-75 transition-opacity" : "cursor-pointer active:scale-95 transition-transform") : ""} ${className}`}
       >
         <LiftLabMark sizeClass={currentSize.mark} withBackground={withBackground} />
       </div>
     );
   }
 
-  const wordmarkContent = (
+  const wordmarkContent = isNothing ? (
+    <div className={`flex items-center select-none font-space-mono font-bold uppercase tracking-[0.12em] ${currentSize.text}`}>
+      <span className="text-white">LIFT</span>
+      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1.5" aria-hidden="true" />
+      <span className="text-[#E8E8E8]">LAB</span>
+    </div>
+  ) : (
     <div className={`flex items-baseline select-none font-sans font-black ${currentSize.text}`}>
       <span className="text-white tracking-[0.04em]">LIFT</span>
       <span className="text-[#30D158] ml-1 tracking-[0.04em]">LAB</span>

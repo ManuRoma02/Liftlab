@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { getVolumeComparison, getWorkoutComparisonMetrics, calculateSetVolume } from "../lib/workoutUtils";
 import { triggerHaptic } from "../lib/haptics";
 import { APPLE_SPRINGS } from "../lib/motion";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
 
 export function WorkoutSummaryView({
   logData,
@@ -20,6 +21,7 @@ export function WorkoutSummaryView({
   t: any;
   workoutLogs?: any[];
 }) {
+  const isNothing = useIsNothingTheme();
   const comparisonMetrics = useMemo(
     () => (logData ? getWorkoutComparisonMetrics(logData, workoutLogs, unit) : null),
     [logData, workoutLogs, unit]
@@ -75,38 +77,48 @@ export function WorkoutSummaryView({
         paddingTop: "calc(env(safe-area-inset-top, 0px) + 1rem)",
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)",
       }}
-      className="bg-black text-white min-h-[100dvh] flex flex-col px-4 relative font-sans antialiased overflow-y-auto"
+      className="app-shell bg-black text-white min-h-[100dvh] flex flex-col px-4 relative font-sans antialiased overflow-y-auto"
     >
       {/* Dynamic Background Effects */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.2 }}
-        className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#30D158]/12 via-black to-black pointer-events-none"
-      />
+      {!isNothing && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.22 }}
+          className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#30D158]/12 via-black to-black pointer-events-none"
+        />
+      )}
 
       <div className="flex-grow flex flex-col items-center justify-center max-w-md mx-auto w-full z-10 text-center gap-5 py-8">
-        {/* Apple Fitness Award Badge */}
+        {/* Award Badge */}
         <motion.div
-          initial={{ scale: 0.3, rotate: -20, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={APPLE_SPRINGS.bouncy}
-          className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#30D158] to-[#64D2FF] p-0.5 shadow-[0_0_50px_rgba(48,209,88,0.35)]"
+          initial={isNothing ? { opacity: 0 } : { scale: 0.3, rotate: -20, opacity: 0 }}
+          animate={isNothing ? { opacity: 1 } : { scale: 1, rotate: 0, opacity: 1 }}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.bouncy}
+          className={
+            isNothing
+              ? "w-20 h-20 rounded-2xl bg-[#111111] border border-[#D71921] flex items-center justify-center text-[#D71921]"
+              : "w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#30D158] to-[#64D2FF] p-0.5 shadow-[0_0_50px_rgba(48,209,88,0.35)]"
+          }
         >
-          <div className="w-full h-full bg-[#141417] rounded-[22px] flex items-center justify-center text-[#30D158]">
-            <Trophy className="w-12 h-12 text-[#30D158]" />
-          </div>
+          {isNothing ? (
+            <Trophy className="w-10 h-10 text-[#D71921]" strokeWidth={1.5} />
+          ) : (
+            <div className="w-full h-full bg-[#141417] rounded-[22px] flex items-center justify-center text-[#30D158]">
+              <Trophy className="w-12 h-12 text-[#30D158]" />
+            </div>
+          )}
         </motion.div>
 
         {/* Title */}
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: isNothing ? 6 : 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={APPLE_SPRINGS.criticallyDamped}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.criticallyDamped}
         >
-          <div className="flex items-center justify-center gap-1.5 text-[#30D158] font-bold text-xs uppercase tracking-wider mb-1">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t("workout_completed") || "Workout Completed!"}</span>
+          <div className={isNothing ? "nothing-bracket-label text-[#D71921] flex items-center justify-center gap-1.5 mb-1.5" : "flex items-center justify-center gap-1.5 text-[#30D158] font-bold text-xs uppercase tracking-wider mb-1"}>
+            {!isNothing && <Sparkles className="w-3.5 h-3.5" />}
+            <span>{isNothing ? "[SESSION_COMPLETE]" : (t("workout_completed") || "Workout Completed!")}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
             {logData.routineName || "Custom Workout"}
@@ -116,11 +128,11 @@ export function WorkoutSummaryView({
           </p>
         </motion.div>
 
-        {/* Apple Stat Grid (Duration & Sets) */}
+        {/* Stat Grid (Duration & Sets) */}
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: isNothing ? 6 : 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={APPLE_SPRINGS.criticallyDamped}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.criticallyDamped}
           className="grid grid-cols-2 gap-3 w-full"
         >
           <div className="apple-glass-card rounded-3xl p-5 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
@@ -130,7 +142,7 @@ export function WorkoutSummaryView({
             <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
               {t("duration") || "Time"}
             </span>
-            <p className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
+            <p className={`text-3xl font-extrabold text-white tracking-tight ${isNothing ? "hero-metric" : "tabular-nums"}`}>
               {formatDuration(logData.duration)}
             </p>
           </div>
@@ -142,7 +154,7 @@ export function WorkoutSummaryView({
             <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
               {t("sets") || "Sets"}
             </span>
-            <p className="text-3xl font-extrabold text-white tabular-nums tracking-tight">
+            <p className={`text-3xl font-extrabold text-white tracking-tight ${isNothing ? "hero-metric" : "tabular-nums"}`}>
               {totalSets}
             </p>
           </div>
@@ -166,20 +178,22 @@ export function WorkoutSummaryView({
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center">
+            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
               <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
                 {t("volume_diff") || "Volume Diff"}
               </span>
               <span
                 className={`text-sm font-black tabular-nums ${
-                  comparisonMetrics.volumeDiff >= 0 ? "text-[#30D158]" : "text-[#FF9F0A]"
+                  isNothing
+                    ? comparisonMetrics.volumeDiff >= 0 ? "text-white" : "text-[#D71921]"
+                    : comparisonMetrics.volumeDiff >= 0 ? "text-[#30D158]" : "text-[#FF9F0A]"
                 }`}
               >
                 {comparisonMetrics.volumeDiffFormatted}
               </span>
             </div>
 
-            <div className="bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center">
+            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
               <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
                 {t("total_sets") || "Total Sets"}
               </span>
@@ -191,11 +205,11 @@ export function WorkoutSummaryView({
               </span>
             </div>
 
-            <div className="bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center">
+            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
               <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
                 {t("prs_earned") || "PRs Earned"}
               </span>
-              <span className="text-sm font-black text-[#FFD60A] flex items-center justify-center gap-1 tabular-nums">
+              <span className={`text-sm font-black flex items-center justify-center gap-1 tabular-nums ${isNothing ? "text-[#D71921]" : "text-[#FFD60A]"}`}>
                 <Trophy className="w-3.5 h-3.5" />
                 {comparisonMetrics.prsEarned}
               </span>
@@ -281,7 +295,11 @@ export function WorkoutSummaryView({
             triggerHaptic("success");
             onBack();
           }}
-          className="w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(48,209,88,0.3)] hover:brightness-105 active:scale-95 transition-all cursor-pointer uppercase tracking-wider min-h-[44px]"
+          className={
+            isNothing
+              ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-xs py-4 rounded-full hover:opacity-90 transition-opacity cursor-pointer uppercase tracking-[0.08em] min-h-[44px]"
+              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(48,209,88,0.3)] hover:brightness-105 active:scale-95 transition-all cursor-pointer uppercase tracking-wider min-h-[44px]"
+          }
         >
           {t("finish_workout") || "Finish"}
         </button>

@@ -171,9 +171,6 @@ export function writeJsonAtomic<T>(key: string, value: T, storage?: Storage): bo
     try {
       const s = getSafeStorage(storage);
       s.removeItem(tmpKey);
-      if (serialized !== undefined) {
-        s.removeItem(bakKey);
-      }
     } catch {}
     // Fallback: try direct write if quota permits
     return writeJsonSafe(key, value, storage);

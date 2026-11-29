@@ -128,7 +128,7 @@ const failingStorage = {
 writeJsonAtomic("failing_key", { data: 123 }, failingStorage);
 assert.equal(store.has("failing_key_tmp"), false, "tmp key must be cleaned up on failure");
 
-// B7: Quota pressure removes _bak and _tmp before writeJsonSafe fallback
+// Quota fallback removes _tmp while preserving _bak
 const tightStore = new Map<string, string>();
 const payload1 = JSON.stringify({ data: "A".repeat(80) });
 const payload2 = { data: "B".repeat(80) };
@@ -156,7 +156,7 @@ const tightStorage = {
 assert.equal(writeJsonAtomic("tight_key", payload2, tightStorage), true);
 assert.deepEqual(JSON.parse(tightStore.get("tight_key") || "{}"), payload2);
 assert.equal(tightStore.has("tight_key_tmp"), false, "_tmp must be cleaned up");
-assert.equal(tightStore.has("tight_key_bak"), false, "_bak must be evicted on quota fallback");
+assert.equal(tightStore.has("tight_key_bak"), true, "_bak must be preserved on write failure");
 
 console.log("storage tests passed");
 

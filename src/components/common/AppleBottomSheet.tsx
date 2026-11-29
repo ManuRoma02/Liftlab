@@ -11,6 +11,7 @@ import { APPLE_SPRINGS } from "../../lib/motion";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
+import { NOTHING_TRANSITIONS, useIsNothingTheme } from "../../lib/theme";
 
 export interface AppleBottomSheetProps {
   isOpen: boolean;
@@ -53,6 +54,7 @@ export function AppleBottomSheet({
 }: AppleBottomSheetProps) {
   const dragControls = useDragControls();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const isNothing = useIsNothingTheme();
 
   // Coordinated LIFO keyboard Escape and hardware back dismiss integration
   useModalDismiss(isOpen, onClose);
@@ -99,7 +101,7 @@ export function AppleBottomSheet({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            transition={isNothing ? NOTHING_TRANSITIONS.sheet : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             drag="y"
             dragControls={dragControls}
             dragListener={false}
@@ -115,10 +117,13 @@ export function AppleBottomSheet({
             {...swipeHandlers}
             style={{
               ...swipeStyle,
-              willChange: "transform",
               transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
             }}
-            className={`pointer-events-auto w-full ${maxWidth} ${maxHeight} flex flex-col overflow-hidden bg-[#24252c] border-t border-white/15 shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] rounded-t-[32px] md:rounded-3xl md:border md:border-white/15 md:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] will-change-transform transform-gpu pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:pb-6 relative ${className}`}
+            className={`nothing-bottom-sheet pointer-events-auto w-full ${maxWidth} ${maxHeight} flex flex-col overflow-hidden ${
+              isNothing
+                ? "bg-[#111111] border-t border-[#333333] rounded-t-2xl md:rounded-2xl md:border md:border-[#333333]"
+                : "bg-[#24252c] border-t border-white/15 shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] rounded-t-[32px] md:rounded-3xl md:border md:border-white/15 md:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+            } pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] md:pb-6 relative ${className}`}
           >
             {/* Top Drag Handle Header (Interactive Direct Manipulation Area) */}
             <div
@@ -126,7 +131,13 @@ export function AppleBottomSheet({
               className="w-full shrink-0 select-none cursor-grab active:cursor-grabbing touch-none pt-3 pb-1"
             >
               {showDragHandle && (
-                <div className="w-9 h-1 bg-white/20 rounded-full mx-auto mb-2 md:hidden" />
+                <div
+                  className={
+                    isNothing
+                      ? "w-10 h-0.5 bg-[#333333] mx-auto mb-2 md:hidden"
+                      : "w-9 h-1 bg-white/20 rounded-full mx-auto mb-2 md:hidden"
+                  }
+                />
               )}
 
               {/* Title & Action Bar */}
@@ -134,12 +145,24 @@ export function AppleBottomSheet({
                 <div className="flex items-center justify-between px-6 pt-1 pb-2">
                   <div className="min-w-0 flex-1 pr-3">
                     {title && (
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate">
+                      <h2
+                        className={
+                          isNothing
+                            ? "text-xl sm:text-2xl font-bold text-white tracking-tight truncate"
+                            : "text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate"
+                        }
+                      >
                         {title}
                       </h2>
                     )}
                     {subtitle && (
-                      <p className="text-xs text-[#8E8E93] mt-0.5 truncate">
+                      <p
+                        className={
+                          isNothing
+                            ? "font-space-mono text-[11px] uppercase tracking-[0.06em] text-[#999999] mt-0.5 truncate"
+                            : "text-xs text-[#8E8E93] mt-0.5 truncate"
+                        }
+                      >
                         {subtitle}
                       </p>
                     )}
@@ -153,7 +176,11 @@ export function AppleBottomSheet({
                         onPointerDown={hapticPress("light")}
                         onClick={onClose}
                         aria-label="Close"
-                        className="w-11 h-11 rounded-full bg-white/8 hover:bg-white/15 text-[#8E8E93] hover:text-white flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0"
+                        className={
+                          isNothing
+                            ? "w-11 h-11 rounded-full bg-[#161616] border border-[#333333] hover:border-[#666666] text-[#999999] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            : "w-11 h-11 rounded-full bg-white/8 hover:bg-white/15 text-[#8E8E93] hover:text-white flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0"
+                        }
                       >
                         <X className="w-5 h-5" />
                       </button>

@@ -146,6 +146,7 @@ export function Library({
 
   useEffect(() => {
     const handleBack = (event: Event) => {
+      if (event.defaultPrevented) return;
       if (search || filter !== "All" || selectedMuscle !== "All") {
         event.preventDefault();
         setSearch("");
@@ -205,7 +206,7 @@ export function Library({
                   <div
                     role="listbox"
                     aria-label="Filter exercises by category"
-                    className="absolute left-0 top-full mt-2 w-56 sm:w-64 bg-[#24252c] border border-white/16 rounded-2xl p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl z-50 max-h-72 overflow-y-auto custom-scrollbar flex flex-col gap-0.5"
+                    className="absolute left-0 top-full mt-2 w-56 sm:w-64 bg-[#24252c] border border-white/16 rounded-2xl p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] z-50 max-h-72 overflow-y-auto custom-scrollbar flex flex-col gap-0.5"
                   >
                     {availableCategories.map((cat) => {
                       const isSelected = filter.toLowerCase() === cat.toLowerCase();
@@ -230,7 +231,7 @@ export function Library({
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             {isSelected ? (
-                              <Check className="w-3.5 h-3.5 shrink-0 text-black stroke-[3]" />
+                              <Check className="w-3.5 h-3.5 shrink-0 stroke-[3]" />
                             ) : (
                               <span className="w-3.5 h-3.5 shrink-0" />
                             )}
@@ -239,7 +240,7 @@ export function Library({
                           {count !== undefined && (
                             <span
                               className={`ml-2 text-[10px] tabular-nums px-2 py-0.5 rounded-full shrink-0 font-mono ${
-                                isSelected ? "bg-black/20 text-black font-extrabold" : "bg-white/10 text-[#8E8E93]"
+                                isSelected ? "bg-black/20 font-extrabold" : "bg-white/10 text-[#8E8E93]"
                               }`}
                             >
                               {count}

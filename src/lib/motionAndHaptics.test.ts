@@ -60,19 +60,19 @@ console.log("Running motion & haptics unit tests...");
 
 // --- Motion Springs Tests ---
 assert.equal(APPLE_SPRINGS.criticallyDamped.type, "spring");
-assert.equal(APPLE_SPRINGS.criticallyDamped.duration, 0.32);
+assert.equal(APPLE_SPRINGS.criticallyDamped.duration, 0.20);
 assert.equal(APPLE_SPRINGS.criticallyDamped.bounce, 0);
 
 assert.equal(APPLE_SPRINGS.sheet.type, "spring");
-assert.equal(APPLE_SPRINGS.sheet.duration, 0.32);
+assert.equal(APPLE_SPRINGS.sheet.duration, 0.22);
 assert.equal(APPLE_SPRINGS.sheet.bounce, 0.05);
 
 assert.equal(APPLE_SPRINGS.snappy.type, "spring");
-assert.equal(APPLE_SPRINGS.snappy.duration, 0.22);
+assert.equal(APPLE_SPRINGS.snappy.duration, 0.14);
 assert.equal(APPLE_SPRINGS.snappy.bounce, 0);
 
 assert.equal(APPLE_SPRINGS.bouncy.type, "spring");
-assert.equal(APPLE_SPRINGS.bouncy.duration, 0.4);
+assert.equal(APPLE_SPRINGS.bouncy.duration, 0.25);
 assert.equal(APPLE_SPRINGS.bouncy.bounce, 0.16);
 
 assert.deepEqual(appleSpringDefault, APPLE_SPRINGS.criticallyDamped);
@@ -87,11 +87,11 @@ assert.equal(CARTOON_SPRINGS.pop.type, "spring");
 assert.equal(CARTOON_SPRINGS.wobble.type, "spring");
 assert.equal(CARTOON_SPRINGS.liquid.type, "spring");
 
-assert.equal(CARTOON_KEYFRAMES.pop.duration, 0.42);
-assert.equal(CARTOON_KEYFRAMES.elastic.duration, 0.46);
-assert.equal(CARTOON_KEYFRAMES.wobble.duration, 0.48);
-assert.equal(CARTOON_KEYFRAMES.ripple.duration, 0.48);
-assert.equal(pressTransition.duration, 0.16);
+assert.equal(CARTOON_KEYFRAMES.pop.duration, 0.20);
+assert.equal(CARTOON_KEYFRAMES.elastic.duration, 0.24);
+assert.equal(CARTOON_KEYFRAMES.wobble.duration, 0.24);
+assert.equal(CARTOON_KEYFRAMES.ripple.duration, 0.25);
+assert.equal(pressTransition.duration, 0.10);
 assert.deepEqual(pressTransition.ease, [0.23, 1, 0.32, 1]);
 
 console.log("✓ CARTOON_SPRINGS & CARTOON_KEYFRAMES verified successfully");

@@ -32,6 +32,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import consoleIconImg from "../assets/images/liftlab_console_icon.png";
 
 import { ConfirmModal, useBackDismiss } from "./common/ConfirmModal";
+import { useModalDismiss, useModalFocusTrap } from "../lib/modalStack";
 import { ExerciseMuscleVisual } from "./common/ExerciseMuscleVisual";
 import { ExerciseMedia } from "./common/ExerciseMedia";
 import { ExerciseFilterBar } from "./common/ExerciseFilterBar";
@@ -71,6 +72,47 @@ import { triggerHaptic, hapticPress } from "../lib/haptics";
 import { useAndroidSwipeBack } from "../lib/useAndroidSwipeBack";
 import { appleSpringDefault } from "../lib/motion";
 import { useLiftMotion } from "../lib/useLiftMotion";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
+
+const formatTime = (seconds: number) => {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
+
+const LiveStopwatch = React.memo(function LiveStopwatch({
+  sessionStartedAt,
+  storageKey,
+  elapsedRef,
+  isNothing = false,
+}: {
+  sessionStartedAt: number;
+  storageKey: string;
+  elapsedRef: React.MutableRefObject<number>;
+  isNothing?: boolean;
+}) {
+  const [elapsed, setElapsed] = useState<number>(() =>
+    Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000))
+  );
+
+  useEffect(() => {
+    const tick = () => {
+      const currentElapsed = Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000));
+      setElapsed(currentElapsed);
+      elapsedRef.current = currentElapsed;
+      writeJsonSafe(storageKey, String(currentElapsed));
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [sessionStartedAt, storageKey, elapsedRef]);
+
+  return (
+    <span className={isNothing ? "hero-metric text-3xl font-bold text-white tracking-tight mt-0.5 leading-none" : "text-2xl font-black text-white font-mono tracking-tight tabular-nums mt-0.5"}>
+      {formatTime(elapsed)}
+    </span>
+  );
+});
 
 export function RoutineEditor({
   t,
@@ -116,6 +158,7 @@ export function RoutineEditor({
   onDraftChange?: (draft: RoutineData) => void;
 }) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
   const LIVE_PROGRESS_KEY = "liftlab_live_progress";
   const LIVE_ELAPSED_KEY  = "liftlab_live_elapsed";
   const LIVE_REST_TIMER_KEY = "liftlab_live_rest_timer";
@@ -253,7 +296,7 @@ export function RoutineEditor({
             ? `${targetSet.weight} ${unitLabel}`
             : "";
         const repsText = targetSet.reps ? `${targetSet.reps} ${isTimedExercise(targetEx) ? "secs" : "reps"}` : "";
-        weightRepsInfo = weightText && repsText ? `${weightText} ? ${repsText}` : (weightText || repsText);
+        weightRepsInfo = weightText && repsText ? `${weightText} × ${repsText}` : (weightText || repsText);
         activeSetInfo = `Serie ${setNumber} di ${totalSets}${weightRepsInfo ? ` (${weightRepsInfo})` : ""}`;
       }
     }
@@ -279,10 +322,11 @@ export function RoutineEditor({
   const pushNativeLiveStateRef = useRef(pushNativeLiveState);
   pushNativeLiveStateRef.current = pushNativeLiveState;
 
-  const [elapsed, setElapsed] = useState<number>(() => {
-    if (mode !== "live") return 0;
-    return Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000));
-  });
+  const elapsedRef = useRef<number>(
+    mode === "live" ? Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)) : 0
+  );
+  const getLiveElapsed = () =>
+    mode === "live" ? Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)) : 0;
   const [activeRestLeft, setActiveRestLeft] = useState<number | null>(() => {
     if (mode !== "live") return null;
     return getRestTimerLeft(readJson<any>(LIVE_REST_TIMER_KEY, null));
@@ -325,12 +369,28 @@ export function RoutineEditor({
     return false;
   };
 
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
+
   // Helper to play tone using Web Audio API
   const playTone = (frequency: number, durationMs: number) => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
       if (ctx.state === "suspended") {
-        ctx.resume();
+        void ctx.resume();
       }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -340,12 +400,20 @@ export function RoutineEditor({
       gain.connect(ctx.destination);
       gain.gain.setValueAtTime(0.3, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + durationMs / 1000);
     } catch (e) {}
   };
 
-  const startRestTimer = async (duration: number, nextRoutine?: RoutineData) => {
+  const startRestTimer = async (
+    duration: number,
+    nextRoutine?: RoutineData,
+    isAdjustment: boolean = false,
+  ) => {
     lastBeepSecondRef.current = null;
     const routineToUse = nextRoutine || routineRef.current;
     if (nextRoutine) {
@@ -366,7 +434,7 @@ export function RoutineEditor({
       }
       return;
     }
-    if (activeRestLeft === null || duration > initialRestDuration) {
+    if (!isAdjustment || activeRestLeft === null || duration > initialRestDuration) {
       setInitialRestDuration(duration);
     }
     const state = { duration, startedAt: Date.now() };
@@ -504,22 +572,48 @@ export function RoutineEditor({
     }));
   }, [mode, prevSetsMap]);
 
-  const elapsedRef = useRef(elapsed);
-
   useEffect(() => {
     routineRef.current = routine;
   }, [routine]);
 
-  useEffect(() => {
-    elapsedRef.current = elapsed;
-  }, [elapsed]);
+  const nativeSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastImmediateSyncKeyRef = useRef<string>("");
+  const liveSyncStructureKey = useMemo(() => {
+    if (mode !== "live" || !routine) return "";
+    return (routine.exercises || [])
+      .map(
+        (ex) =>
+          `${ex.id}:${ex.title}:${(ex.sets || [])
+            .map((s) => `${s.id}=${s.completed ? 1 : 0}`)
+            .join(",")}`
+      )
+      .join("|");
+  }, [mode, routine]);
 
-  // Sync exercise/set text with native Foreground Service. Rest seconds are
-  // owned by the native countdown except when rest starts, stops, or resumes.
+  // Sync exercise/set text with native Foreground Service. Immediate on set check
+  // or exercise structure changes; debounced on weight/reps/note text edits.
   useEffect(() => {
     if (mode !== "live" || !routine) return;
-    pushNativeLiveState(routine);
-  }, [mode, routine]);
+    if (nativeSyncTimerRef.current) {
+      clearTimeout(nativeSyncTimerRef.current);
+      nativeSyncTimerRef.current = null;
+    }
+    if (liveSyncStructureKey !== lastImmediateSyncKeyRef.current) {
+      lastImmediateSyncKeyRef.current = liveSyncStructureKey;
+      pushNativeLiveState(routine);
+      return;
+    }
+    nativeSyncTimerRef.current = setTimeout(() => {
+      nativeSyncTimerRef.current = null;
+      pushNativeLiveStateRef.current(routineRef.current);
+    }, 350);
+    return () => {
+      if (nativeSyncTimerRef.current) {
+        clearTimeout(nativeSyncTimerRef.current);
+        nativeSyncTimerRef.current = null;
+      }
+    };
+  }, [mode, routine, liveSyncStructureKey]);
 
   // Handle native notification action button taps
   useEffect(() => {
@@ -660,7 +754,7 @@ export function RoutineEditor({
         }
       } else if (action === "add_30s") {
         const current = readWallClockRestLeft() || 0;
-        startRestTimerRef.current(current + 30);
+        startRestTimerRef.current(current + 30, undefined, true);
       } else if (action === "skip_rest") {
         startRestTimerRef.current(0);
       }
@@ -705,6 +799,7 @@ export function RoutineEditor({
     prevModeRef.current = mode;
 
     if (!idChanged && !modeChanged) return;
+    if (mode === "live" && !modeChanged) return;
     if (!initialRoutine) return;
 
     let rawExercises = initialRoutine.exercises || [];
@@ -871,23 +966,15 @@ export function RoutineEditor({
     };
   }, [mode]);
 
-  // Save elapsed time periodically every 5 seconds
-  useEffect(() => {
-    if (mode !== "live") return;
-    const interval = setInterval(() => {
-      writeJsonSafe(LIVE_ELAPSED_KEY, String(elapsed));
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [mode, elapsed]);
   // ─────────────────────────────────────────────────────────────────────────
 
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isFinishConfirmOpen, setIsFinishConfirmOpen] = useState(false);
-  const [isHeaderFinishVisible, setIsHeaderFinishVisible] = useState(true);
-  const headerFinishButtonRef = useRef<HTMLButtonElement | null>(null);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [warmupModalExercise, setWarmupModalExercise] = useState<ExerciseData | null>(null);
+  const warmupDialogRef = useRef<HTMLDivElement>(null);
+  const exerciseModalDialogRef = useRef<HTMLDivElement>(null);
 
   const [isCustomExerciseOpen, setIsCustomExerciseOpen] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState("");
@@ -904,11 +991,23 @@ export function RoutineEditor({
   const [isPlateCalcOpen, setIsPlateCalcOpen] = useState(false);
   const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
 
-  // Smooth edge swipe back detection
+  // Smooth edge swipe back detection (live_editor only; edit mode is handled by App.tsx subviewSwipe)
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (mode !== "live") return;
+    if (
+      isExerciseModalOpen ||
+      isCustomExerciseOpen ||
+      isPlateCalcOpen ||
+      isReorderModalOpen ||
+      isFinishConfirmOpen ||
+      discardConfirmOpen ||
+      warmupModalExercise
+    ) {
+      return;
+    }
     if (e.touches.length === 1) {
       const touch = e.touches[0];
       // Only detect if swipe started near left edge (<= 44px)
@@ -923,6 +1022,11 @@ export function RoutineEditor({
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (mode !== "live") {
+      touchStartXRef.current = null;
+      touchStartYRef.current = null;
+      return;
+    }
     if (touchStartXRef.current !== null && e.changedTouches.length === 1) {
       const touch = e.changedTouches[0];
       const deltaX = touch.clientX - touchStartXRef.current;
@@ -1010,12 +1114,12 @@ export function RoutineEditor({
     setFilterEquipment("All");
   };
 
-  useBackDismiss(discardConfirmOpen, () => setDiscardConfirmOpen(false));
-  useBackDismiss(isFinishConfirmOpen, () => setIsFinishConfirmOpen(false));
   useBackDismiss(isCustomExerciseOpen, () => setIsCustomExerciseOpen(false));
   useBackDismiss(isExerciseModalOpen, closeExerciseModal);
   useBackDismiss(isEquipmentFilterOpen, () => setIsEquipmentFilterOpen(false));
-  useBackDismiss(isPlateCalcOpen, () => setIsPlateCalcOpen(false));
+  useModalDismiss(Boolean(warmupModalExercise), () => setWarmupModalExercise(null));
+  useModalFocusTrap(Boolean(warmupModalExercise), warmupDialogRef);
+  useModalFocusTrap(isExerciseModalOpen, exerciseModalDialogRef);
 
   const {
     dragX: exerciseModalDragX,
@@ -1041,47 +1145,6 @@ export function RoutineEditor({
     }
   };
 
-  useEffect(() => {
-    if (mode === "live") {
-      const tick = () => {
-        const currentElapsed = Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000));
-        setElapsed(currentElapsed);
-        writeJsonSafe(LIVE_ELAPSED_KEY, String(currentElapsed));
-      };
-      tick();
-      const interval = setInterval(tick, 1000);
-      return () => clearInterval(interval);
-    }
-  }, [mode, sessionStartedAt]);
-
-  useEffect(() => {
-    if (mode !== "live") {
-      setIsHeaderFinishVisible(true);
-      return;
-    }
-    const button = headerFinishButtonRef.current;
-    if (!button) {
-      setIsHeaderFinishVisible(false);
-      return;
-    }
-    let frame = 0;
-    const updateVisibility = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = button.getBoundingClientRect();
-        setIsHeaderFinishVisible(rect.bottom > 0 && rect.top < window.innerHeight);
-      });
-    };
-    updateVisibility();
-    window.addEventListener("scroll", updateVisibility, { passive: true });
-    window.addEventListener("resize", updateVisibility);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateVisibility);
-      window.removeEventListener("resize", updateVisibility);
-    };
-  }, [mode]);
-
   const handleRoutineSave = async () => {
     if (isSaving) return;
     if (mode === "live") {
@@ -1090,11 +1153,11 @@ export function RoutineEditor({
         showToast(t("complete_one_set_first") || "Complete at least one set before finishing.", "error");
         return;
       }
-      // If empty session or modified structure, proceed to onSave which prompts the single Save-as-Routine modal in App
-      if (routineId === "empty" || !routineId || isRoutineModified(routine, initialRoutine)) {
+      // If empty freestyle session, proceed to onSave which prompts the Save-as-Routine modal in App
+      if (routineId === "empty" || !routineId) {
         setIsSaving(true);
         try {
-          await onSave({ ...routine, duration: elapsed });
+          await onSave({ ...routine, duration: getLiveElapsed() });
         } finally {
           setIsSaving(false);
         }
@@ -1112,10 +1175,11 @@ export function RoutineEditor({
       return;
     }
     setIsSaving(true);
-    removeJsonAtomic(LIVE_PROGRESS_KEY);
-    localStorage.removeItem(LIVE_ELAPSED_KEY);
-    localStorage.removeItem(LIVE_REST_TIMER_KEY);
-    localStorage.removeItem(LIVE_STARTED_AT_KEY);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    isDirtyRef.current = false;
     try {
       await onSave(routine);
     } finally {
@@ -1391,12 +1455,6 @@ export function RoutineEditor({
     }
   };
 
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
-
   const totalWorkoutSets = (routine?.exercises ?? []).reduce(
     (sum, ex) => sum + (ex.sets || []).filter((s, idx) => !(idx > 0 && s.technique === "dropset")).length,
     0,
@@ -1450,14 +1508,23 @@ export function RoutineEditor({
       <header className="console-topbar safe-topbar flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop sticky top-0 z-50">
         <div className="flex items-center gap-stack-md">
           <button
-            onClick={onBack}
+            onClick={() => {
+              if (mode === "edit") {
+                if (debounceTimerRef.current) {
+                  clearTimeout(debounceTimerRef.current);
+                  debounceTimerRef.current = null;
+                }
+                isDirtyRef.current = false;
+              }
+              onBack();
+            }}
             aria-label="Go back"
             className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white/5 transition-all active:scale-95 cursor-pointer"
           >
             <ArrowLeft className="w-6 h-6" />
           </button>
           <div className="flex flex-col justify-center min-w-0 max-w-[180px] sm:max-w-xs truncate">
-            {routine.title ? (
+            {routine.name ? (
               <>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-primary truncate flex items-center gap-1.5">
                   {mode === "live" ? (
@@ -1470,7 +1537,7 @@ export function RoutineEditor({
                   )}
                 </span>
                 <span className="text-sm font-semibold text-on-surface truncate">
-                  {routine.title}
+                  {routine.name}
                 </span>
               </>
             ) : (
@@ -1499,7 +1566,6 @@ export function RoutineEditor({
             </button>
           )}
           <motion.button
-            ref={mode === "live" ? headerFinishButtonRef : undefined}
             data-testid={mode === "live" ? "finish-workout-btn" : "save-routine-btn"}
             onClick={handleRoutineSave}
             disabled={isSaving}
@@ -1528,68 +1594,93 @@ export function RoutineEditor({
       <main className="flex-grow p-margin-mobile md:p-margin-desktop max-w-[1280px] mx-auto w-full">
         {/* Routine Header */}
         <div className="mb-stack-lg flex flex-col md:flex-row justify-between items-stretch md:items-start gap-4 premium-panel rounded-2xl p-4 md:p-6 overflow-hidden relative">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-fixed via-secondary to-primary-fixed opacity-80" />
+          {!isNothing && (
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-fixed via-secondary to-primary-fixed opacity-80" />
+          )}
           <div className="flex-1 min-w-0">
             <input
-              className="w-full bg-transparent border-none font-[var(--font-headline-lg)] text-[24px] sm:text-[32px] md:text-[34px] font-black text-primary focus:ring-0 p-0 mb-stack-sm outline-none placeholder:text-on-surface-variant/50 uppercase tracking-wide truncate"
+              className={`w-full bg-transparent border-none ${isNothing ? "font-doto" : "font-[var(--font-headline-lg)]"} text-[24px] sm:text-[32px] md:text-[34px] font-black text-primary focus:ring-0 p-0 mb-stack-sm outline-none placeholder:text-on-surface-variant/50 uppercase tracking-wide truncate`}
               placeholder={t("routine_name")}
               type="text"
               value={routine.name}
               onChange={updateName}
             />
-            <p className="text-on-surface-variant text-[15px] font-semibold">
-              {mode === "live" ? t("workout_in_progress") : t("build_routine")}
+            <p className={isNothing ? "nothing-bracket-label" : "text-on-surface-variant text-[15px] font-semibold"}>
+              {mode === "live"
+                ? isNothing ? "[LIVE_INSTRUMENT_MODE]" : t("workout_in_progress")
+                : isNothing ? "[ROUTINE_BUILDER]" : t("build_routine")}
             </p>
             {mode === "live" && (
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
                 {/* 1. Hero Live Stopwatch */}
-                <div className="bg-black/40 border border-[#30D158]/35 rounded-2xl p-3 flex items-center justify-between shadow-[0_4px_16px_rgba(48,209,88,0.1)]">
+                <div className={isNothing ? "bg-[#080808] border border-[#333333] rounded-xl p-3 flex items-center justify-between" : "bg-black/40 border border-[#30D158]/35 rounded-2xl p-3 flex items-center justify-between shadow-[0_4px_16px_rgba(48,209,88,0.1)]"}>
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#8E8E93] flex items-center gap-1.5">
-                      <Clock className="w-3 h-3 text-[#30D158]" />
-                      {t("time_elapsed") || "Tempo Trascorso"}
+                    <span className={isNothing ? "nothing-bracket-label flex items-center gap-1.5 mb-1" : "text-[9px] font-bold uppercase tracking-widest text-[#8E8E93] flex items-center gap-1.5"}>
+                      <Clock className={`w-3 h-3 ${isNothing ? "text-[#D71921]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
+                      {isNothing ? "[ELAPSED_TIME]" : (t("time_elapsed") || "Tempo Trascorso")}
                     </span>
-                    <span className="text-2xl font-black text-white font-mono tracking-tight tabular-nums mt-0.5">
-                      {formatTime(elapsed)}
-                    </span>
+                    <LiveStopwatch
+                      sessionStartedAt={sessionStartedAt}
+                      storageKey={LIVE_ELAPSED_KEY}
+                      elapsedRef={elapsedRef}
+                      isNothing={isNothing}
+                    />
                   </div>
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#30D158] animate-pulse" />
+                  <span className={`w-2.5 h-2.5 rounded-full ${isNothing ? "bg-[#D71921]" : "bg-[#30D158]"} animate-pulse`} />
                 </div>
 
                 {/* 2. Completed Sets Progress */}
-                <div className="bg-black/40 border border-white/10 rounded-2xl p-3 flex flex-col justify-between">
+                <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col justify-between" : "bg-black/40 border border-white/10 rounded-2xl p-3 flex flex-col justify-between"}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#8E8E93]">
-                      {t("set") || "Serie"}
+                    <span className={isNothing ? "nothing-bracket-label" : "text-[9px] font-bold uppercase tracking-widest text-[#8E8E93]"}>
+                      {isNothing ? "[SET_LOG]" : (t("set") || "Serie")}
                     </span>
-                    <span className="text-xs font-black text-[#30D158]">
+                    <span className={isNothing ? "font-space-mono text-xs font-bold text-[#D71921]" : "text-xs font-black text-[#30D158]"}>
                       {workoutProgress}%
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between mt-0.5">
-                    <span className="text-xl font-black text-white tabular-nums">
+                    <span className={`${isNothing ? "hero-metric text-2xl font-bold" : "text-xl font-black tabular-nums"} text-white`}>
                       {completedWorkoutSets} <span className="text-xs text-[#8E8E93] font-normal">/ {totalWorkoutSets}</span>
                     </span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
-                    <div
-                      className="h-full bg-[#30D158] rounded-full transition-all duration-300"
-                      style={{ width: `${workoutProgress}%` }}
-                    />
-                  </div>
+                  {isNothing ? (
+                    <div className="nothing-led-bar h-2 mt-2">
+                      {Array.from({ length: 10 }).map((_, idx) => {
+                        const threshold = (idx + 1) * 10;
+                        return (
+                          <div
+                            key={idx}
+                            className={`nothing-led-seg ${
+                              workoutProgress >= threshold
+                                ? workoutProgress >= 100 ? "is-red" : "is-filled"
+                                : ""
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
+                      <div
+                        className="h-full bg-[#30D158] rounded-full transition-all duration-300"
+                        style={{ width: `${workoutProgress}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* 3. Rest Timer Status & Steppers */}
-                <div className="bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center justify-between">
+                <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex items-center justify-between" : "bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center justify-between"}>
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#8E8E93]">
-                      {t("rest_timer") || "Recupero"}
+                    <span className={isNothing ? "nothing-bracket-label mb-1" : "text-[9px] font-bold uppercase tracking-widest text-[#8E8E93]"}>
+                      {isNothing ? "[REST_TIMER]" : (t("rest_timer") || "Recupero")}
                     </span>
-                    <span className="text-xl font-black text-white tabular-nums mt-0.5">
+                    <span className={`${isNothing ? "hero-metric text-2xl font-bold" : "text-xl font-black tabular-nums mt-0.5"} text-white`}>
                       {activeRestLeft !== null ? formatTime(activeRestLeft) : `${restTimer}s`}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 bg-black/60 border border-white/10 rounded-full p-0.5">
+                  <div className={isNothing ? "flex items-center gap-1 bg-[#111111] border border-[#333333] rounded-lg p-0.5" : "flex items-center gap-1 bg-black/60 border border-white/10 rounded-full p-0.5"}>
                     <button
                       type="button"
                       onClick={() => {
@@ -1600,7 +1691,7 @@ export function RoutineEditor({
                     >
                       <Minus className="w-3 h-3" />
                     </button>
-                    <span className="font-bold text-xs min-w-6 text-center text-[#30D158] tabular-nums">
+                    <span className={isNothing ? "font-space-mono font-bold text-xs min-w-6 text-center text-white tabular-nums" : "font-bold text-xs min-w-6 text-center text-[#30D158] tabular-nums"}>
                       {restTimer}s
                     </span>
                     <button
@@ -1777,7 +1868,7 @@ export function RoutineEditor({
                                   title={t("view_exercise_details") || "Dettagli esercizio"}
                                 >
                                   <ExerciseMedia exercise={ex} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 backdrop-blur-sm text-[#30D158] font-black text-xs border border-[#30D158]/40 shadow-sm">
+                                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/90 text-[#30D158] font-black text-xs border border-[#30D158]/40 shadow-sm">
                                     {labelLetter}
                                   </span>
                                 </button>
@@ -1792,7 +1883,7 @@ export function RoutineEditor({
                                     </span>
                                     {ex.equipment && (
                                       <>
-                                        <span className="text-white/20">?</span>
+                                        <span className="text-white/20">•</span>
                                         <span className="text-[#8E8E93] text-[10px]">{ex.equipment}</span>
                                       </>
                                     )}
@@ -1961,12 +2052,16 @@ export function RoutineEditor({
                                         <motion.button
                                           type="button"
                                           onClick={() => toggleSetCompletion(ex.id, set.id, set.completed)}
-                                          whileTap={reduce ? undefined : { scale: 0.97 }}
-                                          transition={reduce ? reducedFade : pressTransition}
-                                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer select-none transition-all ${
+                                          whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                                          transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                                          className={`w-8 h-8 ${isNothing ? "rounded-lg" : "rounded-xl"} flex items-center justify-center shrink-0 cursor-pointer select-none transition-all ${
                                             set.completed
-                                              ? "bg-[#30D158] text-black font-extrabold shadow-sm"
-                                              : "bg-white/6 border border-white/10 text-white/80 hover:bg-white/10"
+                                              ? isNothing
+                                                ? "bg-white text-black font-extrabold"
+                                                : "bg-[#30D158] text-black font-extrabold shadow-sm"
+                                              : isNothing
+                                                ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-white"
+                                                : "bg-white/6 border border-white/10 text-white/80 hover:bg-white/10"
                                           }`}
                                         >
                                           {set.completed ? (
@@ -2354,24 +2449,32 @@ export function RoutineEditor({
                                 <div
                                   className={`grid grid-cols-12 gap-2 items-center p-2.5 transition-all duration-150 border gpu-accelerated ${
                                     set.completed
-                                      ? "bg-[#30D158]/10 border-[#30D158]/40 shadow-sm"
-                                      : `bg-black/30 border-white/8 ${isAttachedChild ? "bg-white/[0.02] border-t-[#30D158]/20" : ""}`
+                                      ? isNothing
+                                        ? "bg-[#161616] border-[#D71921]"
+                                        : "bg-[#30D158]/10 border-[#30D158]/40 shadow-sm"
+                                      : isNothing
+                                        ? `bg-[#080808] border-[#262626] ${isAttachedChild ? "border-t-[#333333]" : ""}`
+                                        : `bg-black/30 border-white/8 ${isAttachedChild ? "bg-white/[0.02] border-t-[#30D158]/20" : ""}`
                                   } ${isAttachedChild ? "-mt-2 rounded-t-none rounded-b-2xl border-t-0" : nextIsAttachedChild ? "rounded-t-2xl rounded-b-none" : "rounded-2xl"}`}
                                 >
                                   <div className="col-span-2 flex flex-col items-center justify-center relative">
                                     {isAttachedChild ? (
                                       <div
-                                        className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-2xl flex flex-col items-center justify-center relative transition-all duration-150 select-none ${
+                                        className={`w-10 h-10 min-w-[40px] min-h-[40px] ${isNothing ? "rounded-lg" : "rounded-2xl"} flex flex-col items-center justify-center relative transition-all duration-150 select-none ${
                                           set.completed
-                                            ? "bg-[#30D158]/20 border border-[#30D158]/50 text-[#30D158] shadow-[0_0_12px_rgba(48,209,88,0.25)]"
-                                            : "bg-white/4 border border-dashed border-primary-fixed/30 text-primary-fixed"
+                                            ? isNothing
+                                              ? "bg-white text-black border border-white"
+                                              : "bg-[#30D158]/20 border border-[#30D158]/50 text-[#30D158] shadow-[0_0_12px_rgba(48,209,88,0.25)]"
+                                            : isNothing
+                                              ? "bg-[#161616] border border-dashed border-[#333333] text-[#999999]"
+                                              : "bg-white/4 border border-dashed border-primary-fixed/30 text-primary-fixed"
                                         }`}
                                         title="Drop set collegato alla serie principale"
                                       >
                                         {set.completed ? (
-                                          <Check className="w-4 h-4 text-[#30D158] stroke-[2.5]" />
+                                          <Check className={`w-4 h-4 ${isNothing ? "text-black" : "text-[#30D158]"} stroke-[2.5]`} />
                                         ) : (
-                                          <span className="text-xs font-black text-primary-fixed leading-none">↳</span>
+                                          <span className={`text-xs font-black ${isNothing ? "text-[#999999]" : "text-primary-fixed"} leading-none`}>↳</span>
                                         )}
                                         <span className="text-[7.5px] font-black uppercase tracking-wider leading-none mt-0.5">
                                           DROP
@@ -2381,12 +2484,16 @@ export function RoutineEditor({
                                       <motion.button
                                         type="button"
                                         onClick={() => toggleSetCompletion(ex.id, set.id, set.completed)}
-                                        whileTap={reduce ? undefined : { scale: 0.97 }}
-                                        transition={reduce ? reducedFade : pressTransition}
-                                        className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-2xl flex items-center justify-center relative overflow-hidden shadow-sm cursor-pointer select-none ${
+                                        whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                                        transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                                        className={`w-10 h-10 min-w-[40px] min-h-[40px] ${isNothing ? "rounded-lg" : "rounded-2xl shadow-sm"} flex items-center justify-center relative overflow-hidden cursor-pointer select-none ${
                                           set.completed
-                                            ? "bg-[#30D158] text-black font-extrabold shadow-[0_2px_14px_rgba(48,209,88,0.45)]"
-                                            : "bg-white/6 border border-white/10 text-[#8E8E93] hover:bg-white/10 hover:text-white hover:border-[#30D158]/40"
+                                            ? isNothing
+                                              ? "bg-white text-black font-extrabold"
+                                              : "bg-[#30D158] text-black font-extrabold shadow-[0_2px_14px_rgba(48,209,88,0.45)]"
+                                            : isNothing
+                                              ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-white"
+                                              : "bg-white/6 border border-white/10 text-[#8E8E93] hover:bg-white/10 hover:text-white hover:border-[#30D158]/40"
                                         }`}
                                         aria-label={`Toggle set ${displaySetNumber} completion`}
                                       >
@@ -2701,6 +2808,7 @@ export function RoutineEditor({
                 onClick={() => closeExerciseModal()}
               >
                 <motion.div
+                  ref={exerciseModalDialogRef}
                   role="dialog"
                   aria-modal="true"
                   {...exerciseModalSwipeHandlers}
@@ -2986,76 +3094,92 @@ export function RoutineEditor({
       <AnimatePresence>
         {activeRestLeft !== null && (
           <motion.div
-            initial={{ opacity: 0, y: 32, scale: 0.96 }}
+            initial={isNothing ? { opacity: 0, y: 12 } : { opacity: 0, y: 32, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={appleSpringDefault}
+            exit={isNothing ? { opacity: 0, y: 12 } : { opacity: 0, y: 24, scale: 0.96 }}
+            transition={isNothing ? NOTHING_TRANSITIONS.panel : appleSpringDefault}
             className="fixed bottom-0 left-0 w-full z-[150] px-margin-mobile py-3 pointer-events-auto"
             style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
           >
-            <div className="bg-[#18181b]/95 backdrop-blur-2xl rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex flex-row items-center justify-between gap-2 border border-[#30D158]/40 shadow-[0_16px_40px_rgba(0,0,0,0.85),0_0_20px_rgba(48,209,88,0.18)]">
-              {/* Single-row Left: Compact Circular Ring + Countdown */}
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 flex items-center justify-center relative shrink-0 shadow-sm">
-                  <Clock className="w-4 h-4 absolute text-[#30D158]" />
-                  <svg className="w-8 h-8 -rotate-90">
-                    <circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="2" className="text-white/10" fill="none" />
-                    <circle
-                      cx="16" cy="16" r="13"
-                      stroke="currentColor" strokeWidth="2"
-                      className="text-[#30D158] transition-all duration-1000"
-                      fill="none"
-                      strokeDasharray={81.68}
-                      strokeDashoffset={81.68 - (81.68 * (activeRestLeft || 0)) / (initialRestDuration || 90)}
-                    />
-                  </svg>
+            <div className={isNothing ? "bg-[#111111] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2 border border-[#D71921]" : "bg-[#18181b]/95 backdrop-blur-md rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex flex-row items-center justify-between gap-2 border border-[#30D158]/40 shadow-[0_16px_40px_rgba(0,0,0,0.85),0_0_20px_rgba(48,209,88,0.18)]"}>
+              <div className="flex flex-row items-center justify-between gap-2 w-full">
+                {/* Single-row Left: Compact Circular Ring + Countdown */}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={isNothing ? "w-9 h-9 rounded-lg bg-[#161616] text-[#D71921] border border-[#333333] flex items-center justify-center relative shrink-0" : "w-9 h-9 rounded-xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 flex items-center justify-center relative shrink-0 shadow-sm"}>
+                    <Clock className={`w-4 h-4 absolute ${isNothing ? "text-[#D71921]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
+                    <svg className="w-8 h-8 -rotate-90">
+                      <circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="2" className={isNothing ? "text-[#222222]" : "text-white/10"} fill="none" />
+                      <circle
+                        cx="16" cy="16" r="13"
+                        stroke="currentColor" strokeWidth="2"
+                        className={`${isNothing ? "text-[#D71921]" : "text-[#30D158]"} transition-all duration-1000`}
+                        fill="none"
+                        strokeDasharray={81.68}
+                        strokeDashoffset={81.68 - (81.68 * (activeRestLeft || 0)) / (initialRestDuration || 90)}
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className={isNothing ? "nothing-bracket-label text-[#D71921] leading-none mb-0.5" : "text-[9px] font-black uppercase tracking-wider text-[#30D158] leading-none"}>
+                      {isNothing ? "[REST_TIMER]" : (t("rest_timer") || "Recupero")}
+                    </span>
+                    <span className={`${isNothing ? "hero-metric text-2xl font-bold" : "text-lg sm:text-xl font-black tabular-nums font-mono"} tracking-tight text-white leading-tight`}>
+                      {formatTime(activeRestLeft)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-[#30D158] leading-none">
-                    {t("rest_timer") || "Recupero"}
-                  </span>
-                  <span className="text-lg sm:text-xl font-black tracking-tight tabular-nums text-white leading-tight font-mono">
-                    {formatTime(activeRestLeft)}
-                  </span>
-                </div>
-              </div>
 
-              {/* Single-row Right: Compact Controls */}
-              <div className="flex items-center gap-1.5 font-bold text-xs shrink-0">
-                <motion.button
-                  whileTap={reduce ? undefined : { scale: 0.97 }}
-                  transition={reduce ? reducedFade : pressTransition}
-                  onClick={() => {
-                    triggerHaptic("light");
-                    startRestTimer(Math.max(0, activeRestLeft - 15));
-                  }}
-                  className="h-8 px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-all text-[11px] font-bold cursor-pointer border border-white/10"
-                >
-                  -15s
-                </motion.button>
-                <motion.button
-                  whileTap={reduce ? undefined : { scale: 0.97 }}
-                  transition={reduce ? reducedFade : pressTransition}
-                  onClick={() => {
-                    triggerHaptic("light");
-                    startRestTimer(activeRestLeft + 30);
-                  }}
-                  className="h-8 px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-all text-[11px] font-bold cursor-pointer border border-white/10"
-                >
-                  +30s
-                </motion.button>
-                <motion.button
-                  whileTap={reduce ? undefined : { scale: 0.97 }}
-                  transition={reduce ? reducedFade : pressTransition}
-                  onClick={() => {
-                    triggerHaptic("medium");
-                    startRestTimer(0);
-                  }}
-                  className="h-8 px-3 bg-[#30D158] text-black font-black rounded-lg flex items-center gap-1 transition-all text-[11px] cursor-pointer shadow-[0_2px_10px_rgba(48,209,88,0.35)]"
-                >
-                  <span>Salta</span>
-                </motion.button>
+                {/* Single-row Right: Compact Controls */}
+                <div className="flex items-center gap-1.5 font-bold text-xs shrink-0">
+                  <motion.button
+                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      startRestTimer(Math.max(0, activeRestLeft - 15), undefined, true);
+                    }}
+                    className={isNothing ? "h-8 px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333]" : "h-8 px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-all text-[11px] font-bold cursor-pointer border border-white/10"}
+                  >
+                    -15s
+                  </motion.button>
+                  <motion.button
+                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      startRestTimer(activeRestLeft + 30, undefined, true);
+                    }}
+                    className={isNothing ? "h-8 px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333]" : "h-8 px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-all text-[11px] font-bold cursor-pointer border border-white/10"}
+                  >
+                    +30s
+                  </motion.button>
+                  <motion.button
+                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                    onClick={() => {
+                      triggerHaptic("medium");
+                      startRestTimer(0);
+                    }}
+                    className={isNothing ? "h-8 px-3 bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold rounded-full flex items-center gap-1 text-[11px] cursor-pointer" : "h-8 px-3 bg-[#30D158] text-black font-black rounded-lg flex items-center gap-1 transition-all text-[11px] cursor-pointer shadow-[0_2px_10px_rgba(48,209,88,0.35)]"}
+                  >
+                    <span>Salta</span>
+                  </motion.button>
+                </div>
               </div>
+              {isNothing && (
+                <div className="nothing-led-bar h-1.5">
+                  {Array.from({ length: 16 }).map((_, idx) => {
+                    const pct = Math.max(0, Math.min(1, (activeRestLeft || 0) / (initialRestDuration || 90)));
+                    const filledCount = Math.round(pct * 16);
+                    return (
+                      <div
+                        key={idx}
+                        className={`nothing-led-seg ${idx < filledCount ? "is-red" : ""}`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -3107,13 +3231,15 @@ export function RoutineEditor({
               onClick={() => setWarmupModalExercise(null)}
             >
               <motion.div
+                ref={warmupDialogRef}
+                role="dialog"
+                aria-modal="true"
                 initial={{ opacity: 0, scale: 0.94, y: 15 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.94, y: 15 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                style={{ willChange: "transform", transform: "translateZ(0)" }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-[#1C1C1E] border border-white/12 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-6 space-y-4 will-change-transform transform-gpu"
+                className="bg-[#1C1C1E] border border-white/12 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-6 space-y-4"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
@@ -3162,7 +3288,7 @@ export function RoutineEditor({
                     {previewSets.map((s, sIdx) => (
                       <div key={sIdx} className="flex justify-between items-center text-white/90 bg-white/5 px-2.5 py-1.5 rounded-xl">
                         <span className="text-[#8E8E93] text-[11px] font-sans">Set {sIdx + 1} ({s.percent}%)</span>
-                        <span className="font-bold">{s.weight} {unit} ? {s.reps} reps</span>
+                        <span className="font-bold">{s.weight} {unit} × {s.reps} reps</span>
                       </div>
                     ))}
                   </div>
@@ -3195,55 +3321,55 @@ export function RoutineEditor({
       document.body
     )}
       {/* Confirm Finish Workout Modal */}
-      {isFinishConfirmOpen && (
-        <ConfirmModal
-          title={t("finish_workout") || "Finish Workout"}
-          message={
-            isRoutineModified(routine, initialRoutine)
-              ? (t("update_template_confirm") || "Do you want to update the original routine template with these changes?")
-              : (t("finish_workout_confirm") || "Finish and save this workout?")
-          }
-          confirmLabel={t("save_and_finish") || "Termina e Salva"}
-          cancelLabel={t("keep_workout_btn") || "Continua Sessione"}
-          icon="finish"
-          onConfirm={async () => {
-            setIsFinishConfirmOpen(false);
-            const completedRoutine = buildCompletedWorkoutLog(routine);
-            if (completedRoutine.exercises.length === 0) {
-              showToast(t("complete_one_set_first") || "Complete at least one set before finishing.", "error");
-              return;
-            }
-            setIsSaving(true);
-            try {
-              await onSave({ ...routine, duration: elapsed });
-            } finally {
-              setIsSaving(false);
-            }
-          }}
-          onCancel={() => setIsFinishConfirmOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isFinishConfirmOpen && (
+          <ConfirmModal
+            title={t("finish_workout") || "Finish Workout"}
+            message={t("finish_workout_confirm") || "Finish and save this workout?"}
+            confirmLabel={t("save_and_finish") || "Termina e Salva"}
+            cancelLabel={t("keep_workout_btn") || "Continua Sessione"}
+            icon="finish"
+            onConfirm={async () => {
+              setIsFinishConfirmOpen(false);
+              const completedRoutine = buildCompletedWorkoutLog(routine);
+              if (completedRoutine.exercises.length === 0) {
+                showToast(t("complete_one_set_first") || "Complete at least one set before finishing.", "error");
+                return;
+              }
+              setIsSaving(true);
+              try {
+                await onSave({ ...routine, duration: getLiveElapsed() });
+              } finally {
+                setIsSaving(false);
+              }
+            }}
+            onCancel={() => setIsFinishConfirmOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
-      {discardConfirmOpen && (
-        <ConfirmModal
-          title={t("exit_workout") || "Abbandona allenamento"}
-          message={(t("discard_workout_confirm") || "Sei sicuro di voler eliminare questo allenamento? I progressi andranno persi.").replace("{name}", userName || "amico")}
-          confirmLabel={t("discard_workout_confirm_btn") || "Elimina allenamento"}
-          cancelLabel={t("keep_workout_btn") || "Continua allenamento"}
-          destructive
-          onConfirm={() => {
-            setDiscardConfirmOpen(false);
-            removeJsonAtomic(LIVE_PROGRESS_KEY);
-            localStorage.removeItem(LIVE_ELAPSED_KEY);
-            localStorage.removeItem(LIVE_REST_TIMER_KEY);
-            localStorage.removeItem(LIVE_STARTED_AT_KEY);
-            startRestTimer(0);
-            stopLiveWorkoutNotification();
-            onDiscard?.();
-          }}
-          onCancel={() => setDiscardConfirmOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {discardConfirmOpen && (
+          <ConfirmModal
+            title={t("exit_workout") || "Abbandona allenamento"}
+            message={(t("discard_workout_confirm") || "Sei sicuro di voler eliminare questo allenamento? I progressi andranno persi.").replace("{name}", userName || "amico")}
+            confirmLabel={t("discard_workout_confirm_btn") || "Elimina allenamento"}
+            cancelLabel={t("keep_workout_btn") || "Continua allenamento"}
+            destructive
+            onConfirm={() => {
+              setDiscardConfirmOpen(false);
+              removeJsonAtomic(LIVE_PROGRESS_KEY);
+              localStorage.removeItem(LIVE_ELAPSED_KEY);
+              localStorage.removeItem(LIVE_REST_TIMER_KEY);
+              localStorage.removeItem(LIVE_STARTED_AT_KEY);
+              startRestTimer(0);
+              stopLiveWorkoutNotification();
+              onDiscard?.();
+            }}
+            onCancel={() => setDiscardConfirmOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

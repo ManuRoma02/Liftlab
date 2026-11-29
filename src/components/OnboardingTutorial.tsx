@@ -4,6 +4,7 @@ import { X, Dumbbell, Scale, Target, Check, ChevronRight } from "lucide-react";
 import { triggerHaptic } from "../lib/haptics";
 import { parseGymNumber } from "../lib/workoutUtils";
 import { LiftLabMark } from "./common/LiftLabBrand";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
 
 interface OnboardingProps {
   onFinish: (setupData?: { unit?: "KG" | "LBS"; weight?: number; weeklyGoal?: number }) => void;
@@ -80,6 +81,7 @@ export function OnboardingTutorial({
   onFinish,
   language = "en",
 }: OnboardingProps) {
+  const isNothing = useIsNothingTheme();
   const [step, setStep] = useState(0);
   const [selectedUnit, setSelectedUnit] = useState<"KG" | "LBS">(
     language === "en" ? "LBS" : "KG"
@@ -102,14 +104,22 @@ export function OnboardingTutorial({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="onboarding-title"
-      className="fixed inset-0 bg-black/90 z-[200] flex items-center justify-center p-4 md:p-6 animate-in fade-in duration-200"
+      className="fixed inset-0 bg-black/85 z-[200] flex items-center justify-center p-4 md:p-6 animate-in fade-in duration-200"
     >
-      <div className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col gap-6 relative overflow-hidden will-change-transform transform-gpu">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-title"
+        className={
+          isNothing
+            ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-md p-6 sm:p-8 flex flex-col gap-6 relative overflow-hidden"
+            : "bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col gap-6 relative overflow-hidden will-change-transform transform-gpu"
+        }
+      >
         {/* Subtle glow effect */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-[#30D158]/10 blur-[80px] rounded-full pointer-events-none" />
+        {!isNothing && (
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-[radial-gradient(circle_at_50%_0%,rgba(48,209,88,0.14),transparent_70%)] pointer-events-none" />
+        )}
 
         {/* Skip Button */}
         <button
@@ -132,10 +142,10 @@ export function OnboardingTutorial({
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -8 }}
-              transition={{ duration: 0.2 }}
+              transition={isNothing ? NOTHING_TRANSITIONS.micro : { duration: 0.2 }}
               className="flex flex-col items-center text-center gap-4 relative z-10 pt-2"
             >
-              <LiftLabMark sizeClass="w-16 h-16" withBackground={false} className="rounded-2xl shadow-xl mb-2" />
+              <LiftLabMark sizeClass="w-16 h-16" withBackground={false} className={isNothing ? "mb-2" : "rounded-2xl shadow-xl mb-2"} />
 
               <h2 id="onboarding-title" className="text-2xl font-black text-white tracking-tight">
                 {i18n.step1Title}

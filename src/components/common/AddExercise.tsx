@@ -58,11 +58,11 @@ export function AddExercise({
   };
 
   return (
-    <div className="bg-black text-white min-h-[100dvh] pb-24 flex flex-col font-sans antialiased">
-      {/* iOS Top Navigation Bar with Safe Area Inset */}
+    <div className="app-shell bg-black text-white min-h-[100dvh] pb-24 flex flex-col font-sans antialiased">
+      {/* Top Navigation Bar with Safe Area Inset */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        className="sticky top-0 w-full z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))]"
+        className="console-topbar sticky top-0 w-full z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))]"
       >
         <button
           type="button"

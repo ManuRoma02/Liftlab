@@ -29,6 +29,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { APPLE_SPRINGS } from "../lib/motion";
 import { useLiftMotion } from "../lib/useLiftMotion";
 import type { AppTheme } from "../types/workout";
+import { APP_VERSION } from "../lib/version";
 import { OtaNotesView } from "./common/OtaNotesView";
 import { LiftLabBrand, LiftLabMark } from "./common/LiftLabBrand";
 import {
@@ -195,19 +196,29 @@ export function Settings({
     await reloadOtaApp();
   };
 
+  const isNothing = theme === "nothing";
+
   return (
-    <div className="bg-black text-white min-h-[100dvh] antialiased flex flex-col w-full pb-24">
-      {/* iOS Top Navigation Bar with Safe Area Inset */}
+    <div className="app-shell bg-black text-white min-h-[100dvh] antialiased flex flex-col w-full pb-24">
+      {/* Top Navigation Bar with Safe Area Inset */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+        className={
+          isNothing
+            ? "sticky top-0 z-40 bg-black border-b border-[#262626] min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+            : "sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+        }
       >
         <button
           onClick={() => {
             triggerHaptic("light");
             onBack();
           }}
-          className="min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-[#30D158] font-medium text-base hover:opacity-80 active:opacity-60 transition-opacity cursor-pointer"
+          className={
+            isNothing
+              ? "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-white font-space-mono uppercase text-xs tracking-[0.06em] hover:opacity-75 transition-opacity cursor-pointer"
+              : "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-[#30D158] font-medium text-base hover:opacity-80 active:opacity-60 transition-opacity cursor-pointer"
+          }
           aria-label={t("go_back") || "Go back"}
         >
           <ChevronLeft className="w-5 h-5 -ml-1.5" />
@@ -273,15 +284,15 @@ export function Settings({
                       triggerHaptic("selection");
                       setTheme("default");
                     }}
-                    className={`relative p-3.5 rounded-2xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-all cursor-pointer ${
                       theme !== "nothing"
                         ? "bg-[#1f2026] border-[#30D158] shadow-[0_0_20px_rgba(48,209,88,0.18)]"
-                        : "bg-black/30 border-white/10 hover:border-white/20 opacity-70"
+                        : "bg-[#080808] border-[#262626] hover:border-[#333333] opacity-75"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#30D158] shadow-[0_0_8px_rgba(48,209,88,0.6)]" />
+                        <span className={`w-3.5 h-3.5 rounded-full bg-[#30D158] ${isNothing ? "" : "shadow-[0_0_8px_rgba(48,209,88,0.6)]"}`} />
                         <span className="text-xs font-bold text-white tracking-tight">LiftLab Classic</span>
                       </div>
                       <span className="text-[9.5px] uppercase font-mono px-2 py-0.5 rounded-full bg-white/10 text-[#8E8E93]">
@@ -305,15 +316,15 @@ export function Settings({
                       triggerHaptic("selection");
                       setTheme("nothing");
                     }}
-                    className={`relative p-3.5 rounded-2xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-all cursor-pointer ${
                       theme === "nothing"
-                        ? "bg-[#111111] border-[#D71921] shadow-[0_0_20px_rgba(215,25,33,0.22)]"
+                        ? "bg-[#111111] border-[#D71921]"
                         : "bg-black/30 border-white/10 hover:border-white/20 opacity-70"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#D71921] shadow-[0_0_8px_rgba(215,25,33,0.8)]" />
+                        <span className="w-3.5 h-3.5 rounded-full bg-[#D71921]" />
                         <span className="text-xs font-bold text-white font-mono tracking-wider">[ NOTHING OS ]</span>
                       </div>
                       <span className="text-[9.5px] uppercase font-mono px-2 py-0.5 rounded-full bg-[#D71921]/15 text-[#D71921] border border-[#D71921]/30 font-bold">
@@ -350,7 +361,7 @@ export function Settings({
                   </div>
                 </div>
 
-                <div className="flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0">
+                <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
                   {[
                     { code: "en", label: "EN" },
                     { code: "it", label: "IT" },
@@ -362,10 +373,14 @@ export function Settings({
                         triggerHaptic("light");
                         setLanguage(code);
                       }}
-                      className={`px-3 py-1.5 rounded-full font-bold text-xs uppercase transition-all cursor-pointer ${
-                        language === code
-                          ? "bg-[#30D158] text-black shadow-sm"
-                          : "text-[#8E8E93] hover:text-white"
+                      className={`px-3 py-1.5 font-bold text-xs uppercase transition-all cursor-pointer ${
+                        isNothing
+                          ? `rounded-md font-space-mono ${
+                              language === code ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                            }`
+                          : `rounded-full ${
+                              language === code ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                            }`
                       }`}
                     >
                       {label}
@@ -391,16 +406,20 @@ export function Settings({
                 </div>
               </div>
 
-              <div className="flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0">
+              <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
                 <button
                   onClick={() => {
                     triggerHaptic("light");
                     setUnit("KG");
                   }}
-                  className={`px-3.5 py-1.5 rounded-full font-bold text-xs transition-all uppercase cursor-pointer ${
-                    unit.toUpperCase() === "KG"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                  className={`px-3.5 py-1.5 font-bold text-xs transition-all uppercase cursor-pointer ${
+                    isNothing
+                      ? `rounded-md font-space-mono ${
+                          unit.toUpperCase() === "KG" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                        }`
+                      : `rounded-full ${
+                          unit.toUpperCase() === "KG" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                        }`
                   }`}
                 >
                   KG
@@ -410,10 +429,14 @@ export function Settings({
                     triggerHaptic("light");
                     setUnit("LBS");
                   }}
-                  className={`px-3.5 py-1.5 rounded-full font-bold text-xs transition-all uppercase cursor-pointer ${
-                    unit.toUpperCase() === "LBS"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                  className={`px-3.5 py-1.5 font-bold text-xs transition-all uppercase cursor-pointer ${
+                    isNothing
+                      ? `rounded-md font-space-mono ${
+                          unit.toUpperCase() === "LBS" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                        }`
+                      : `rounded-full ${
+                          unit.toUpperCase() === "LBS" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                        }`
                   }`}
                 >
                   LBS
@@ -555,16 +578,20 @@ export function Settings({
                 </div>
               </div>
 
-              <div className="flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0">
+              <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
                 <button
                   onClick={() => {
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("epley");
                   }}
-                  className={`px-3 py-1.5 rounded-full font-bold text-xs transition-all cursor-pointer ${
-                    oneRepMaxFormula === "epley"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                  className={`px-3 py-1.5 font-bold text-xs transition-all cursor-pointer ${
+                    isNothing
+                      ? `rounded-md font-space-mono uppercase ${
+                          oneRepMaxFormula === "epley" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                        }`
+                      : `rounded-full ${
+                          oneRepMaxFormula === "epley" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                        }`
                   }`}
                 >
                   Epley
@@ -574,10 +601,14 @@ export function Settings({
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("brzycki");
                   }}
-                  className={`px-3 py-1.5 rounded-full font-bold text-xs transition-all cursor-pointer ${
-                    oneRepMaxFormula === "brzycki"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                  className={`px-3 py-1.5 font-bold text-xs transition-all cursor-pointer ${
+                    isNothing
+                      ? `rounded-md font-space-mono uppercase ${
+                          oneRepMaxFormula === "brzycki" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                        }`
+                      : `rounded-full ${
+                          oneRepMaxFormula === "brzycki" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                        }`
                   }`}
                 >
                   Brzycki
@@ -856,25 +887,47 @@ export function Settings({
                             </span>
                           </div>
                           {/* Determinate progress track */}
-                          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden relative">
-                            <motion.div
-                              className="h-full bg-gradient-to-r from-[#30D158] to-[#64D2FF] rounded-full shadow-[0_0_8px_rgba(48,209,88,0.5)]"
-                              style={{ width: `${downloadProgress}%` }}
-                              transition={{ ease: "easeOut", duration: 0.25 }}
-                            />
-                          </div>
+                          {isNothing ? (
+                            <div className="nothing-led-bar h-2.5">
+                              {Array.from({ length: 12 }).map((_, idx) => {
+                                const threshold = ((idx + 1) / 12) * 100;
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`nothing-led-seg ${downloadProgress >= threshold ? "is-red" : ""}`}
+                                  />
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden relative">
+                              <motion.div
+                                className="w-full h-full bg-gradient-to-r from-[#30D158] to-[#64D2FF] rounded-full shadow-[0_0_8px_rgba(48,209,88,0.5)]"
+                                style={{ transformOrigin: "left" }}
+                                initial={false}
+                                animate={{ scaleX: Math.max(0, Math.min(1, downloadProgress / 100)) }}
+                                transition={{ ease: "easeOut", duration: 0.16 }}
+                              />
+                            </div>
+                          )}
                           <div className="flex items-center justify-between text-[11px] text-[#8E8E93]">
                             <span>Tempo stimato: ~{downloadTimeLeft}s</span>
-                            <span className="text-[#30D158] font-medium">Download in corso</span>
+                            <span className={isNothing ? "font-space-mono uppercase text-[10px] text-[#D71921]" : "text-[#30D158] font-medium"}>
+                              {isNothing ? "[DOWNLOADING]" : "Download in corso"}
+                            </span>
                           </div>
                         </div>
                       ) : (
                         <motion.button
                           type="button"
-                          whileTap={reduce ? undefined : { scale: 0.97 }}
+                          whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
                           transition={reduce ? reducedFade : pressTransition}
                           onClick={handleDownloadOta}
-                          className="bg-[#30D158] text-black font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.3)]"
+                          className={
+                            isNothing
+                              ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-2 cursor-pointer"
+                              : "bg-[#30D158] text-black font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.3)]"
+                          }
                         >
                           <CloudDownload className="w-4 h-4" />
                           <span>{t("ota_download_install") || "Scarica e Installa"}</span>
@@ -883,10 +936,14 @@ export function Settings({
                     ) : (
                       <motion.button
                         type="button"
-                        whileTap={reduce ? undefined : { scale: 0.97 }}
+                        whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
                         transition={reduce ? reducedFade : pressTransition}
                         onClick={handleRestartApp}
-                        className="bg-[#0A84FF] text-white font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(10,132,255,0.3)]"
+                        className={
+                          isNothing
+                            ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-2 cursor-pointer"
+                            : "bg-[#0A84FF] text-white font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(10,132,255,0.3)]"
+                        }
                       >
                         <RefreshCw className="w-4 h-4" />
                         <span>{t("ota_restart_now") || "Riavvia Ora"}</span>
@@ -972,10 +1029,10 @@ export function Settings({
         <div className="flex flex-col items-center justify-center pt-6 pb-12 gap-2 text-center select-none">
           <LiftLabBrand variant="lockup" size="md" withBackground={false} />
           <p className="text-xs text-[#8E8E93] font-medium mt-1">
-            LiftLab v{otaStatus?.currentVersion || "1.0.7"} &bull; 100% Offline & Private
+            LiftLab v{otaStatus?.version || APP_VERSION} &bull; 100% Offline & Private
           </p>
-          <p className="text-[11px] text-[#8E8E93]/60">
-            Designed with Apple Human Interface Guidelines
+          <p className={isNothing ? "font-space-mono text-[10px] uppercase tracking-[0.08em] text-[#666666]" : "text-[11px] text-[#8E8E93]/60"}>
+            {isNothing ? "NOTHING OS // INDUSTRIAL DESIGN SYSTEM" : "Designed with Apple Human Interface Guidelines"}
           </p>
         </div>
       </main>

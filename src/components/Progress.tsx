@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   TrendingUp,
@@ -57,6 +57,8 @@ import {
 } from "../lib/workoutUtils";
 import { ACHIEVEMENTS, type Achievement } from "../lib/achievements";
 import { writeJsonAtomic } from "../lib/storage";
+import { useModalDismiss, useModalFocusTrap } from "../lib/modalStack";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
 
 export function Progress({
   t,
@@ -81,7 +83,18 @@ export function Progress({
   onDeleteWorkoutLog?: (logId: string) => void;
   oneRepMaxFormula?: "epley" | "brzycki";
 }) {
-  // Navigation: 3 clean iOS sections (Panoramica, Grafici, Storico)
+  const isNothing = useIsNothingTheme();
+  const nothingTooltipStyle = {
+    backgroundColor: "#111111",
+    border: "1px solid #333333",
+    borderRadius: "8px",
+    color: "#FFFFFF",
+    boxShadow: "none",
+    fontFamily: '"Space Mono", monospace',
+    fontSize: "11px",
+    padding: "8px 12px",
+  };
+  // Navigation: 3 clean sections (Panoramica, Grafici, Storico)
   const [activeSection, setActiveSection] = useState<"overview" | "charts" | "history">("overview");
 
   // Timeframe filter (for Charts tab)
@@ -99,6 +112,25 @@ export function Progress({
   const [pickerTarget, setPickerTarget] = useState<"best" | "strength" | `record-${number}`>("best");
   const [liftSearch, setLiftSearch] = useState("");
   const [liftCategory, setLiftCategory] = useState("All");
+  const liftPickerDialogRef = useRef<HTMLDivElement>(null);
+
+  const openLiftPicker = (target: "best" | "strength" | `record-${number}`) => {
+    setPickerTarget(target);
+    setPickerLimit(50);
+    setLiftSearch("");
+    setLiftCategory("All");
+    setIsLiftPickerOpen(true);
+  };
+
+  const closeLiftPicker = () => {
+    setIsLiftPickerOpen(false);
+    setLiftSearch("");
+    setLiftCategory("All");
+    setPickerLimit(50);
+  };
+
+  useModalDismiss(isLiftPickerOpen, closeLiftPicker);
+  useModalFocusTrap(isLiftPickerOpen, liftPickerDialogRef);
 
   // History search
   const [historySearch, setHistorySearch] = useState("");
@@ -106,6 +138,7 @@ export function Progress({
   // Modals & Celebrations
   const [isAchievementsOpen, setIsAchievementsOpen] = useState(false);
   const [unlockedCelebration, setUnlockedCelebration] = useState<Achievement | null>(null);
+  const celebrationDialogRef = useRef<HTMLDivElement>(null);
   const [pendingDeleteLogId, setPendingDeleteLogId] = useState<string | null>(null);
   const [recordExerciseIds, setRecordExerciseIds] = useState<string[]>(() => {
     const saved = localStorage.getItem("liftlab_pr_exercise_slots");
@@ -124,6 +157,7 @@ export function Progress({
   // Hardware back button handler
   useEffect(() => {
     const handleBack = (event: Event) => {
+      if (event.defaultPrevented) return;
       if (pendingDeleteLogId) {
         event.preventDefault();
         setPendingDeleteLogId(null);
@@ -137,16 +171,11 @@ export function Progress({
       if (isAchievementsOpen) {
         event.preventDefault();
         setIsAchievementsOpen(false);
-        return;
       }
-      if (!isLiftPickerOpen) return;
-      event.preventDefault();
-      setIsLiftPickerOpen(false);
-      setLiftSearch("");
     };
     window.addEventListener("liftlab:back", handleBack);
     return () => window.removeEventListener("liftlab:back", handleBack);
-  }, [isLiftPickerOpen, pendingDeleteLogId, isFullHistoryOpen, isAchievementsOpen]);
+  }, [pendingDeleteLogId, isFullHistoryOpen, isAchievementsOpen]);
 
   // Achievements calculation
   const unlockedAchievements = useMemo(() => {
@@ -197,6 +226,9 @@ export function Progress({
     }
     setUnlockedCelebration(null);
   };
+
+  useModalDismiss(Boolean(unlockedCelebration), handleClaimCelebration);
+  useModalFocusTrap(Boolean(unlockedCelebration), celebrationDialogRef);
 
   const safeExercises = exercises || [];
 
@@ -495,8 +527,8 @@ export function Progress({
         }
       />
 
-      {/* iOS Segmented Control (Panoramica, Grafici, Storico) */}
-      <div className="w-full bg-[#18191e]/90 p-1.5 rounded-2xl border border-white/10 backdrop-blur-2xl shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+      {/* Segmented Control (Panoramica, Grafici, Storico) */}
+      <div className={isNothing ? "w-full bg-[#080808] p-1 rounded-lg border border-[#262626]" : "w-full bg-[#18191e] p-1.5 rounded-2xl border border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.4)]"}>
         <div className="grid grid-cols-3 gap-1">
           {[
             { id: "overview" as const, label: "Panoramica", icon: BarChart2 },
@@ -513,21 +545,29 @@ export function Progress({
                   triggerHaptic("selection");
                   setActiveSection(tab.id);
                 }}
-                className={`relative py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`relative py-2.5 px-3 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.06em] text-[11px]" : "rounded-xl text-xs sm:text-sm"} font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   isActive
-                    ? "text-black shadow-md font-extrabold"
-                    : "text-[#8E8E93] hover:text-white"
+                    ? isNothing
+                      ? "text-white font-bold"
+                      : "text-black shadow-md font-extrabold"
+                    : isNothing
+                      ? "text-[#999999] hover:text-white"
+                      : "text-[#8E8E93] hover:text-white"
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="progressMainTab"
-                    transition={appleSpringDefault}
-                    className="absolute inset-0 bg-[#30D158] rounded-xl shadow-[0_2px_12px_rgba(48,209,88,0.35)]"
+                    transition={isNothing ? NOTHING_TRANSITIONS.micro : appleSpringDefault}
+                    className={
+                      isNothing
+                        ? "absolute inset-0 bg-[#D71921] rounded-md"
+                        : "absolute inset-0 bg-[#30D158] rounded-xl shadow-[0_2px_12px_rgba(48,209,88,0.35)]"
+                    }
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
-                  <IconComp className="w-4 h-4" />
+                  <IconComp className="w-4 h-4" strokeWidth={isNothing ? 1.5 : 2} />
                   <span>{tab.label}</span>
                 </span>
               </button>
@@ -551,8 +591,7 @@ export function Progress({
             <div
               onClick={() => {
                 triggerHaptic("light");
-                setPickerTarget("best");
-                setIsLiftPickerOpen(true);
+                openLiftPicker("best");
               }}
               className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
             >
@@ -683,8 +722,7 @@ export function Progress({
                   type="button"
                   onClick={() => {
                     triggerHaptic("light");
-                    setPickerTarget(`record-${index}`);
-                    setIsLiftPickerOpen(true);
+                    openLiftPicker(`record-${index}`);
                   }}
                   className="bg-black/40 border border-white/6 hover:border-white/20 rounded-2xl p-4 flex flex-col justify-between gap-3 text-left transition-all active:scale-[0.98] cursor-pointer group shadow-sm"
                 >
@@ -848,7 +886,7 @@ export function Progress({
         >
           {/* Sub-Segmented Control: Select Metric to Analyze */}
           <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto p-1.5 bg-[#18191e] rounded-2xl border border-white/10 shadow-sm">
+            <div className={isNothing ? "grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full sm:w-auto p-1 bg-[#080808] rounded-lg border border-[#262626]" : "grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto p-1.5 bg-[#18191e] rounded-2xl border border-white/10 shadow-sm"}>
               {[
                 { id: "strength" as const, label: "Forza & 1RM", icon: Dumbbell },
                 { id: "volume" as const, label: "Volume Sessione", icon: Zap },
@@ -865,19 +903,21 @@ export function Progress({
                       triggerHaptic("selection");
                       setActiveChartMetric(m.id);
                     }}
-                    className={`relative px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
-                      isSelected ? "text-black" : "text-[#8E8E93] hover:text-white"
+                    className={`relative px-3 py-2.5 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.05em] text-[10px]" : "rounded-xl text-xs"} font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
+                      isSelected
+                        ? isNothing ? "text-white" : "text-black"
+                        : isNothing ? "text-[#999999] hover:text-white" : "text-[#8E8E93] hover:text-white"
                     }`}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="activeChartMetricPill"
-                        transition={appleSpringDefault}
-                        className="absolute inset-0 bg-[#30D158] rounded-xl shadow-sm"
+                        transition={isNothing ? NOTHING_TRANSITIONS.micro : appleSpringDefault}
+                        className={isNothing ? "absolute inset-0 bg-[#D71921] rounded-md" : "absolute inset-0 bg-[#30D158] rounded-xl shadow-sm"}
                       />
                     )}
                     <span className="relative z-10 flex items-center gap-1.5">
-                      <IconComp className="w-3.5 h-3.5" />
+                      <IconComp className="w-3.5 h-3.5" strokeWidth={isNothing ? 1.5 : 2} />
                       <span>{m.label}</span>
                     </span>
                   </button>
@@ -886,7 +926,7 @@ export function Progress({
             </div>
 
             {/* Timeframe Filter (30D, 90D, 1Y, ALL) */}
-            <div className="flex self-end sm:self-auto p-1 bg-white/6 backdrop-blur-xl rounded-2xl border border-white/10">
+            <div className="flex self-end sm:self-auto p-1 bg-[#1c1d24] rounded-2xl border border-white/10">
               {[
                 { id: "30D" as const, label: "30G" },
                 { id: "90D" as const, label: "90G" },
@@ -955,7 +995,7 @@ export function Progress({
               {activeChartMetric === "strength" && (
                 <div className="flex flex-wrap items-center gap-2.5">
                   {/* Curve Toggle (Max, 1RM, Both) */}
-                  <div className="flex p-0.5 bg-black/50 rounded-xl border border-white/10 text-xs">
+                  <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs" : "flex p-0.5 bg-black/50 rounded-xl border border-white/10 text-xs"}>
                     {(["max", "1rm", "both"] as const).map((m) => (
                       <button
                         key={m}
@@ -964,10 +1004,14 @@ export function Progress({
                           triggerHaptic("light");
                           setChartCurveType(m);
                         }}
-                        className={`px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
-                          chartCurveType === m
-                            ? "bg-[#30D158] text-black shadow-sm font-extrabold"
-                            : "text-[#8E8E93] hover:text-white"
+                        className={`px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                          isNothing
+                            ? `rounded-md font-space-mono ${
+                                chartCurveType === m ? "bg-[#D71921] text-white" : "text-[#999999] hover:text-white"
+                              }`
+                            : `rounded-lg ${
+                                chartCurveType === m ? "bg-[#30D158] text-black shadow-sm font-extrabold" : "text-[#8E8E93] hover:text-white"
+                              }`
                         }`}
                       >
                         {m === "max" ? "Max" : m === "1rm" ? "1RM" : "Entrambi"}
@@ -980,8 +1024,7 @@ export function Progress({
                     type="button"
                     onClick={() => {
                       triggerHaptic("light");
-                      setPickerTarget("strength");
-                      setIsLiftPickerOpen(true);
+                      openLiftPicker("strength");
                     }}
                     className="flex items-center gap-2 px-3.5 py-1.5 border border-white/10 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors text-xs font-semibold cursor-pointer"
                   >
@@ -1141,38 +1184,59 @@ export function Progress({
                   ) : (
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                       <AreaChart data={progressData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="colorMaxWeight" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#30D158" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#30D158" stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="color1RMGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#0A84FF" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2E" vertical={false} />
-                        <XAxis dataKey="name" stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} />
+                        {!isNothing && (
+                          <defs>
+                            <linearGradient id="colorMaxWeight" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#30D158" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#30D158" stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id="color1RMGradient" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#0A84FF" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                        )}
+                        <CartesianGrid
+                          strokeDasharray={isNothing ? undefined : "3 3"}
+                          stroke={isNothing ? "#222222" : "#2C2C2E"}
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="name"
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
                         <RechartsTooltip
-                          contentStyle={{
-                            backgroundColor: "#1C1C1E",
-                            borderColor: "rgba(255,255,255,0.12)",
-                            borderRadius: "16px",
-                            color: "#FFFFFF",
-                            boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
-                            padding: "8px 12px",
-                          }}
+                          contentStyle={
+                            isNothing
+                              ? nothingTooltipStyle
+                              : {
+                                  backgroundColor: "#1C1C1E",
+                                  borderColor: "rgba(255,255,255,0.12)",
+                                  borderRadius: "16px",
+                                  color: "#FFFFFF",
+                                  boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+                                  padding: "8px 12px",
+                                }
+                          }
                         />
                         {(chartCurveType === "max" || chartCurveType === "both") && (
                           <Area
                             type="monotone"
                             dataKey="liftWeight"
                             name="Carico Massimo"
-                            stroke="#30D158"
-                            strokeWidth={2.5}
-                            fillOpacity={1}
-                            fill="url(#colorMaxWeight)"
+                            stroke={isNothing ? "#D71921" : "#30D158"}
+                            strokeWidth={isNothing ? 2 : 2.5}
+                            fillOpacity={isNothing ? 0 : 1}
+                            fill={isNothing ? "none" : "url(#colorMaxWeight)"}
                             connectNulls
                           />
                         )}
@@ -1181,10 +1245,11 @@ export function Progress({
                             type="monotone"
                             dataKey="estimated1RM"
                             name="1RM Stimato"
-                            stroke="#0A84FF"
-                            strokeWidth={2.5}
-                            fillOpacity={1}
-                            fill="url(#color1RMGradient)"
+                            stroke={isNothing ? "#FFFFFF" : "#0A84FF"}
+                            strokeWidth={isNothing ? 1.5 : 2.5}
+                            strokeDasharray={isNothing ? "4 4" : undefined}
+                            fillOpacity={isNothing ? 0 : 1}
+                            fill={isNothing ? "none" : "url(#color1RMGradient)"}
                             connectNulls
                           />
                         )}
@@ -1205,20 +1270,45 @@ export function Progress({
                   ) : (
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                       <BarChart data={volumeData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2E" vertical={false} />
-                        <XAxis dataKey="name" stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <RechartsTooltip
-                          contentStyle={{
-                            backgroundColor: "#1C1C1E",
-                            borderColor: "rgba(255,255,255,0.12)",
-                            borderRadius: "16px",
-                            color: "#FFFFFF",
-                          }}
-                          cursor={{ fill: "rgba(255,255,255,0.05)" }}
-                          itemStyle={{ color: "#BF5AF2" }}
+                        <CartesianGrid
+                          strokeDasharray={isNothing ? undefined : "3 3"}
+                          stroke={isNothing ? "#222222" : "#2C2C2E"}
+                          vertical={false}
                         />
-                        <Bar dataKey="volume" name="Volume Sessione" fill="#BF5AF2" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                        <XAxis
+                          dataKey="name"
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <RechartsTooltip
+                          contentStyle={
+                            isNothing
+                              ? nothingTooltipStyle
+                              : {
+                                  backgroundColor: "#1C1C1E",
+                                  borderColor: "rgba(255,255,255,0.12)",
+                                  borderRadius: "16px",
+                                  color: "#FFFFFF",
+                                }
+                          }
+                          cursor={{ fill: isNothing ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.05)" }}
+                          itemStyle={{ color: isNothing ? "#FFFFFF" : "#BF5AF2" }}
+                        />
+                        <Bar
+                          dataKey="volume"
+                          name="Volume Sessione"
+                          fill={isNothing ? "#FFFFFF" : "#BF5AF2"}
+                          radius={isNothing ? [0, 0, 0, 0] : [6, 6, 0, 0]}
+                          maxBarSize={38}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
@@ -1241,19 +1331,23 @@ export function Progress({
                       .sort((a, b) => b.volume - a.volume)
                       .map((item, idx) => {
                         const percent = maxVol > 0 ? (item.volume / maxVol) * 100 : 0;
-                        const colors = ["#30D158", "#0A84FF", "#BF5AF2", "#FF9F0A", "#FF453A", "#64D2FF"];
+                        const colors = isNothing
+                          ? ["#D71921", "#FFFFFF", "#CCCCCC", "#999999", "#777777", "#555555"]
+                          : ["#30D158", "#0A84FF", "#BF5AF2", "#FF9F0A", "#FF453A", "#64D2FF"];
                         const barColor = colors[idx % colors.length];
                         return (
                           <div key={item.name} className="flex flex-col gap-1.5">
                             <div className="flex justify-between text-xs font-semibold">
-                              <span className="text-white font-bold">{t(item.name.toLowerCase()) || item.name}</span>
+                              <span className={isNothing ? "font-space-mono uppercase text-[11px] text-[#E8E8E8]" : "text-white font-bold"}>
+                                {t(item.name.toLowerCase()) || item.name}
+                              </span>
                               <span className="font-extrabold tabular-nums" style={{ color: barColor }}>
                                 {item.volume >= 1000 ? `${(item.volume / 1000).toFixed(1)}k` : item.volume} {unit.toLowerCase()}
                               </span>
                             </div>
-                            <div className="w-full h-2.5 bg-white/6 rounded-full overflow-hidden">
+                            <div className={`w-full h-2.5 ${isNothing ? "bg-[#222222] rounded-none" : "bg-white/6 rounded-full"} overflow-hidden`}>
                               <div
-                                className="h-full rounded-full transition-all duration-500"
+                                className={`h-full ${isNothing ? "rounded-none" : "rounded-full"} transition-all duration-500`}
                                 style={{ width: `${percent}%`, backgroundColor: barColor }}
                               />
                             </div>
@@ -1277,7 +1371,7 @@ export function Progress({
                           triggerHaptic("light");
                           onUpdateWeight();
                         }}
-                        className="mt-3 px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:brightness-105 transition-all"
+                        className={isNothing ? "mt-3 px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs" : "mt-3 px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:brightness-105 transition-all"}
                       >
                         Registra il tuo peso iniziale
                       </button>
@@ -1285,25 +1379,55 @@ export function Progress({
                   ) : (
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                       <AreaChart data={weightDataForChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="weightGradientPill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#FF9F0A" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#FF9F0A" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2E" vertical={false} />
-                        <XAxis dataKey="name" stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis stroke="#8E8E93" tick={{ fill: "#8E8E93", fontSize: 11 }} axisLine={false} tickLine={false} domain={["dataMin - 3", "dataMax + 3"]} />
-                        <RechartsTooltip
-                          contentStyle={{
-                            backgroundColor: "#1C1C1E",
-                            borderColor: "rgba(255,255,255,0.12)",
-                            borderRadius: "16px",
-                            color: "#FFFFFF",
-                          }}
-                          itemStyle={{ color: "#FF9F0A" }}
+                        {!isNothing && (
+                          <defs>
+                            <linearGradient id="weightGradientPill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#FF9F0A" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#FF9F0A" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                        )}
+                        <CartesianGrid
+                          strokeDasharray={isNothing ? undefined : "3 3"}
+                          stroke={isNothing ? "#222222" : "#2C2C2E"}
+                          vertical={false}
                         />
-                        <Area type="monotone" dataKey="weight" name="Peso Corporeo" stroke="#FF9F0A" strokeWidth={2.5} fillOpacity={1} fill="url(#weightGradientPill)" />
+                        <XAxis
+                          dataKey="name"
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          stroke={isNothing ? "#666666" : "#8E8E93"}
+                          tick={{ fill: isNothing ? "#999999" : "#8E8E93", fontSize: 11, fontFamily: isNothing ? '"Space Mono", monospace' : undefined }}
+                          axisLine={false}
+                          tickLine={false}
+                          domain={["dataMin - 3", "dataMax + 3"]}
+                        />
+                        <RechartsTooltip
+                          contentStyle={
+                            isNothing
+                              ? nothingTooltipStyle
+                              : {
+                                  backgroundColor: "#1C1C1E",
+                                  borderColor: "rgba(255,255,255,0.12)",
+                                  borderRadius: "16px",
+                                  color: "#FFFFFF",
+                                }
+                          }
+                          itemStyle={{ color: isNothing ? "#D71921" : "#FF9F0A" }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="weight"
+                          name="Peso Corporeo"
+                          stroke={isNothing ? "#D71921" : "#FF9F0A"}
+                          strokeWidth={isNothing ? 2 : 2.5}
+                          fillOpacity={isNothing ? 0 : 1}
+                          fill={isNothing ? "none" : "url(#weightGradientPill)"}
+                        />
                       </AreaChart>
                     </ResponsiveContainer>
                   )}
@@ -1480,7 +1604,7 @@ export function Progress({
                         )}
                         <motion.div
                           animate={{ rotate: isExpanded ? 180 : 0 }}
-                          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                          transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
                           className="p-1 text-[#8E8E93]"
                         >
                           <ChevronDown className="w-5 h-5 text-white" />
@@ -1492,28 +1616,18 @@ export function Progress({
                       {isExpanded && validExercises.length > 0 && (
                         <motion.div
                           key={`expanded-${logId}`}
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{
-                            height: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
-                            opacity: { duration: 0.22, ease: "easeOut" },
-                          }}
-                          className="overflow-hidden border-t border-white/5 bg-black/30"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.14, ease: "easeOut" }}
+                          className="border-t border-white/5 bg-black/30"
                         >
                           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             {validExercises.map((ex: any, exIdx: number) => {
                               const setsToRender = ex.completedSets.length > 0 ? ex.completedSets : (ex.sets || []);
                               return (
-                                <motion.div
+                                <div
                                   key={exIdx}
-                                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                                  transition={{
-                                    duration: 0.22,
-                                    delay: Math.min(exIdx * 0.03, 0.2),
-                                    ease: [0.16, 1, 0.3, 1],
-                                  }}
                                   className="bg-white/5 p-3 rounded-xl border border-white/6 text-xs hover:border-white/12 transition-colors"
                                 >
                                   <p className="font-bold text-white truncate mb-1.5">
@@ -1530,7 +1644,7 @@ export function Progress({
                                       </span>
                                     ))}
                                   </div>
-                                </motion.div>
+                                </div>
                               );
                             })}
                           </div>
@@ -1571,19 +1685,21 @@ export function Progress({
       )}
 
       {/* Delete confirmation modal */}
-      {pendingDeleteLogId && onDeleteWorkoutLog && (
-        <ConfirmModal
-          message={t("delete_log_confirm") || "Eliminare questa sessione dallo storico?"}
-          confirmLabel={t("delete_log_btn") || "Elimina Sessione"}
-          cancelLabel={t("cancel") || "Annulla"}
-          destructive
-          onConfirm={() => {
-            onDeleteWorkoutLog(pendingDeleteLogId);
-            setPendingDeleteLogId(null);
-          }}
-          onCancel={() => setPendingDeleteLogId(null)}
-        />
-      )}
+      <AnimatePresence>
+        {pendingDeleteLogId && onDeleteWorkoutLog && (
+          <ConfirmModal
+            message={t("delete_log_confirm") || "Eliminare questa sessione dallo storico?"}
+            confirmLabel={t("delete_log_btn") || "Elimina Sessione"}
+            cancelLabel={t("cancel") || "Annulla"}
+            destructive
+            onConfirm={() => {
+              onDeleteWorkoutLog(pendingDeleteLogId);
+              setPendingDeleteLogId(null);
+            }}
+            onCancel={() => setPendingDeleteLogId(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Achievements Modal */}
       <AchievementsModal
@@ -1595,223 +1711,252 @@ export function Progress({
       />
 
       {/* Lift Picker Modal */}
-      {isLiftPickerOpen && (
-        <div className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4">
+      <AnimatePresence>
+        {isLiftPickerOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            style={{ willChange: "transform", transform: "translateZ(0)" }}
-            className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-lg flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] max-h-[85vh] overflow-hidden will-change-transform transform-gpu"
+            key="lift-picker-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => {
+              triggerHaptic("light");
+              closeLiftPicker();
+            }}
+            className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
           >
-            <div className="p-5 border-b border-white/10 flex flex-col gap-3.5 bg-[#24252c]">
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-lg text-white tracking-tight">
-                  {pickerTarget.startsWith("record-") ? "Scegli Esercizio Record" : "Seleziona Esercizio"}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setIsLiftPickerOpen(false);
-                    setLiftSearch("");
-                    setLiftCategory("All");
-                  }}
-                  aria-label="Chiudi selettore"
-                  className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
-                >
-                  <div className="w-8 h-8 bg-white/10 hover:bg-white/15 rounded-full flex items-center justify-center">
-                    <X className="w-4 h-4" />
-                  </div>
-                </button>
-              </div>
-
-              <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
-                <input
-                  type="text"
-                  placeholder="Cerca esercizio..."
-                  className="w-full bg-black/40 border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-all"
-                  value={liftSearch}
-                  onChange={(e) => setLiftSearch(e.target.value)}
-                  autoFocus
-                />
-                {liftSearch && (
+            <motion.div
+              ref={liftPickerDialogRef}
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-lg flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] max-h-[85vh] overflow-hidden"
+            >
+              <div className="p-5 border-b border-white/10 flex flex-col gap-3.5 bg-[#24252c]">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-lg text-white tracking-tight">
+                    {pickerTarget.startsWith("record-")
+                      ? (t("choose_record_exercise") || "Choose Record Exercise")
+                      : (t("select_exercise") || "Select Exercise")}
+                  </h3>
                   <button
                     type="button"
                     onClick={() => {
                       triggerHaptic("light");
-                      setLiftSearch("");
+                      closeLiftPicker();
                     }}
-                    aria-label="Cancella ricerca"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors"
+                    aria-label={t("close_picker") || "Close picker"}
+                    className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <div className="w-8 h-8 bg-white/10 hover:bg-white/15 rounded-full flex items-center justify-center">
+                      <X className="w-4 h-4" />
+                    </div>
                   </button>
-                )}
-              </div>
+                </div>
 
-              <ExerciseFilterBar
-                selectedCategory={liftCategory}
-                onSelectCategory={setLiftCategory}
-                counts={pickerCategoryCounts}
-                t={t}
-              />
-            </div>
-
-            <div className="p-3.5 overflow-y-auto custom-scrollbar">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-2">
-                {filteredPickerExercises.slice(0, pickerLimit).map((ex) => {
-                  const isSelected =
-                    (pickerTarget === "best"
-                      ? bestLiftExId
-                      : pickerTarget.startsWith("record-")
-                      ? recordExerciseIds[Number(pickerTarget.replace("record-", ""))]
-                      : strengthLiftExId) === ex.id;
-                  return (
-                    <button
-                      key={ex.id}
-                      onClick={() => {
-                        triggerHaptic("light");
-                        if (pickerTarget === "best") {
-                          setBestLiftExId(ex.id);
-                        } else if (pickerTarget.startsWith("record-")) {
-                          const index = Number(pickerTarget.replace("record-", ""));
-                          setRecordExerciseIds((prev) => {
-                            const next = [...prev];
-                            next[index] = ex.id;
-                            const saved = next.slice(0, 3);
-                            writeJsonAtomic("liftlab_pr_exercise_slots", saved);
-                            return saved;
-                          });
-                        } else {
-                          setStrengthLiftExId(ex.id);
-                        }
-                        setIsLiftPickerOpen(false);
-                        setLiftSearch("");
-                        setLiftCategory("All");
-                      }}
-                      className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left relative group overflow-hidden ${
-                        isSelected
-                          ? "border-[#30D158] bg-[#30D158]/10 ring-1 ring-[#30D158]"
-                          : "border-white/6 hover:border-white/20 bg-black/40"
-                      }`}
-                    >
-                      <ExerciseMuscleVisual
-                        exercise={ex}
-                        className="w-10 h-10 shrink-0 opacity-80 group-hover:opacity-100"
-                      />
-                      <div className="flex flex-col flex-1 min-w-0 pr-6">
-                        <span
-                          className={`font-bold text-sm truncate transition-colors ${
-                            isSelected ? "text-[#30D158]" : "text-white"
-                          }`}
-                        >
-                          {t(ex.title)}
-                        </span>
-                        <span className="text-[10px] text-[#8E8E93] uppercase tracking-wider truncate">
-                          {ex.category}
-                        </span>
-                      </div>
-                      {isSelected && (
-                        <div className="absolute top-3 right-3">
-                          <CheckCircle2 className="w-4 h-4 text-[#30D158]" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {filteredPickerExercises.length > pickerLimit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setPickerLimit((prev) => prev + 50);
-                  }}
-                  className="w-full py-2.5 mb-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-bold text-white uppercase tracking-wider transition-all cursor-pointer"
-                >
-                  {t("load_more") || "Carica altri"} ({filteredPickerExercises.length - pickerLimit})
-                </button>
-              )}
-              {filteredPickerExercises.length === 0 && (
-                <div className="py-16 text-center flex flex-col items-center gap-3">
-                  <Search className="w-10 h-10 text-[#8E8E93] opacity-30" />
-                  <p className="text-[#8E8E93] text-sm">
-                    {liftSearch
-                      ? `Nessun esercizio trovato per "${liftSearch}"`
-                      : "Nessun esercizio in questa categoria"}
-                  </p>
-                  {(liftSearch || liftCategory !== "All") && (
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
+                  <input
+                    type="text"
+                    placeholder={t("search_exercise_placeholder") || "Search exercise..."}
+                    className="w-full bg-black/40 border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-all"
+                    value={liftSearch}
+                    onChange={(e) => setLiftSearch(e.target.value)}
+                    autoFocus
+                  />
+                  {liftSearch && (
                     <button
                       type="button"
                       onClick={() => {
                         triggerHaptic("light");
                         setLiftSearch("");
-                        setLiftCategory("All");
                       }}
-                      className="text-xs text-[#30D158] hover:underline pt-1"
+                      aria-label={t("clear_search") || "Clear search"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors"
                     >
-                      Reimposta filtri
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
-              )}
-            </div>
+
+                <ExerciseFilterBar
+                  selectedCategory={liftCategory}
+                  onSelectCategory={setLiftCategory}
+                  counts={pickerCategoryCounts}
+                  t={t}
+                />
+              </div>
+
+              <div className="p-3.5 overflow-y-auto custom-scrollbar">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-2">
+                  {filteredPickerExercises.slice(0, pickerLimit).map((ex) => {
+                    const isSelected =
+                      (pickerTarget === "best"
+                        ? bestLiftExId
+                        : pickerTarget.startsWith("record-")
+                        ? recordExerciseIds[Number(pickerTarget.replace("record-", ""))]
+                        : strengthLiftExId) === ex.id;
+                    return (
+                      <button
+                        key={ex.id}
+                        onClick={() => {
+                          triggerHaptic("light");
+                          if (pickerTarget === "best") {
+                            setBestLiftExId(ex.id);
+                          } else if (pickerTarget.startsWith("record-")) {
+                            const index = Number(pickerTarget.replace("record-", ""));
+                            setRecordExerciseIds((prev) => {
+                              const next = [...prev];
+                              next[index] = ex.id;
+                              const saved = next.slice(0, 3);
+                              writeJsonAtomic("liftlab_pr_exercise_slots", saved);
+                              return saved;
+                            });
+                          } else {
+                            setStrengthLiftExId(ex.id);
+                          }
+                          closeLiftPicker();
+                        }}
+                        className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left relative group overflow-hidden ${
+                          isSelected
+                            ? "border-[#30D158] bg-[#30D158]/10 ring-1 ring-[#30D158]"
+                            : "border-white/6 hover:border-white/20 bg-black/40"
+                        }`}
+                      >
+                        <ExerciseMuscleVisual
+                          exercise={ex}
+                          className="w-10 h-10 shrink-0 opacity-80 group-hover:opacity-100"
+                        />
+                        <div className="flex flex-col flex-1 min-w-0 pr-6">
+                          <span
+                            className={`font-bold text-sm truncate transition-colors ${
+                              isSelected ? "text-[#30D158]" : "text-white"
+                            }`}
+                          >
+                            {t(ex.title)}
+                          </span>
+                          <span className="text-[10px] text-[#8E8E93] uppercase tracking-wider truncate">
+                            {ex.category}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <div className="absolute top-3 right-3">
+                            <CheckCircle2 className="w-4 h-4 text-[#30D158]" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {filteredPickerExercises.length > pickerLimit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      setPickerLimit((prev) => prev + 50);
+                    }}
+                    className="w-full py-2.5 mb-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-bold text-white uppercase tracking-wider transition-all cursor-pointer"
+                  >
+                    {t("load_more") || "Carica altri"} ({filteredPickerExercises.length - pickerLimit})
+                  </button>
+                )}
+                {filteredPickerExercises.length === 0 && (
+                  <div className="py-16 text-center flex flex-col items-center gap-3">
+                    <Search className="w-10 h-10 text-[#8E8E93] opacity-30" />
+                    <p className="text-[#8E8E93] text-sm">
+                      {liftSearch
+                        ? (t("no_exercises_found_for") || 'No exercises found for "{query}"').replace("{query}", liftSearch)
+                        : (t("no_exercises_in_category") || "No exercises in this category")}
+                    </p>
+                    {(liftSearch || liftCategory !== "All") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setLiftSearch("");
+                          setLiftCategory("All");
+                        }}
+                        className="text-xs text-[#30D158] hover:underline pt-1"
+                      >
+                        {t("reset_filters") || "Reset filters"}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
           </motion.div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Unlocked Achievement Celebration Dialog - Compact Apple HIG Modal */}
       <AnimatePresence>
         {unlockedCelebration && (
-          <div className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/80 touch-none select-none">
+          <motion.div
+            key="celebration-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={handleClaimCelebration}
+            className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/80 touch-none select-none"
+          >
             <motion.div
-              initial={{ scale: 0.88, opacity: 0, y: 12 }}
+              ref={celebrationDialogRef}
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              initial={isNothing ? { opacity: 0, y: 8 } : { scale: 0.88, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.88, opacity: 0, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              style={{ willChange: "transform", transform: "translateZ(0)" }}
-              className="bg-[#24252c] border border-white/16 rounded-3xl p-5 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] will-change-transform transform-gpu"
+              exit={isNothing ? { opacity: 0, y: 8 } : { scale: 0.88, opacity: 0, y: 12 }}
+              transition={isNothing ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={
+                isNothing
+                  ? "bg-[#111111] border border-[#333333] rounded-2xl p-5 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center"
+                  : "bg-[#24252c] border border-white/16 rounded-3xl p-5 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+              }
             >
               <div className="relative mb-3">
-                {[...Array(6)].map((_, i) => (
+                {!isNothing && [...Array(6)].map((_, i) => (
                   <motion.div
                     key={i}
-                    className="absolute w-1.5 h-1.5 rounded-full bg-[#30D158] blur-[0.5px]"
-                    initial={{ x: (i - 3) * 20, y: 0, opacity: 0.8, scale: 0.5 }}
+                    className="absolute w-1.5 h-1.5 rounded-full bg-[#30D158]"
+                    initial={{ x: 0, y: 0, opacity: 1, scale: 0.6 }}
                     animate={{
-                      y: [-8, -28, -8],
-                      x: [(i - 3) * 20, (i - 3) * 24 + (i % 2 === 0 ? 8 : -8), (i - 3) * 20],
-                      opacity: [0.3, 0.9, 0.3],
-                      scale: [0.6, 1.1, 0.6],
+                      y: -24 - (i % 2) * 10,
+                      x: (i - 2.5) * 18,
+                      opacity: 0,
+                      scale: 1,
                     }}
                     transition={{
-                      duration: 2 + (i % 3) * 0.4,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                      delay: i * 0.15,
+                      duration: 0.45,
+                      ease: "easeOut",
+                      delay: i * 0.03,
                     }}
                   />
                 ))}
-                <div className="p-3 rounded-2xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/35 shadow-[0_0_20px_rgba(48,209,88,0.3)]">
+                <div className={isNothing ? "p-3 rounded-lg bg-[#161616] text-white border border-[#D71921]" : "p-3 rounded-2xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/35 shadow-[0_0_20px_rgba(48,209,88,0.3)]"}>
                   {React.createElement(unlockedCelebration.icon || Trophy, {
-                    className: "w-8 h-8 text-[#30D158]",
+                    className: isNothing ? "w-7 h-7 text-[#D71921]" : "w-8 h-8 text-[#30D158]",
+                    strokeWidth: isNothing ? 1.5 : 2,
                   })}
                 </div>
               </div>
 
-              <span className="text-[10px] font-black tracking-widest text-[#30D158] uppercase mb-0.5">
-                {t("achievement_unlocked") || "TRAGUARDO SBLOCCATO!"}
+              <span className={isNothing ? "font-space-mono text-[10px] font-bold tracking-[0.08em] text-[#D71921] uppercase mb-1" : "text-[10px] font-black tracking-widest text-[#30D158] uppercase mb-0.5"}>
+                {isNothing ? "[ACHIEVEMENT_UNLOCKED]" : (t("achievement_unlocked") || "TRAGUARDO SBLOCCATO!")}
               </span>
 
-              <h3 className="text-base sm:text-lg font-black text-white mb-1 tracking-tight">
+              <h3 className={isNothing ? "font-doto text-lg font-bold text-white mb-1 uppercase tracking-[0.03em]" : "text-base sm:text-lg font-black text-white mb-1 tracking-tight"}>
                 {unlockedCelebration.title}
               </h3>
 
               {unlockedCelebration.level && (
-                <span className="inline-block px-2.5 py-0.5 mb-2 text-[9px] font-bold uppercase tracking-wider rounded-full bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30">
+                <span className={isNothing ? "inline-block px-2 py-0.5 mb-2 text-[9px] font-space-mono font-bold uppercase tracking-[0.08em] rounded border border-[#333333] bg-[#161616] text-[#E8E8E8]" : "inline-block px-2.5 py-0.5 mb-2 text-[9px] font-bold uppercase tracking-wider rounded-full bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30"}>
                   {unlockedCelebration.level}
                 </span>
               )}
@@ -1825,12 +1970,16 @@ export function Progress({
                   triggerHaptic("success");
                   handleClaimCelebration();
                 }}
-                className="w-full py-3 bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold rounded-full uppercase tracking-wider text-xs transition-all shadow-[0_6px_16px_rgba(48,209,88,0.25)] cursor-pointer min-h-[44px]"
+                className={
+                  isNothing
+                    ? "w-full py-3 bg-[#D71921] text-white font-space-mono font-bold rounded-full uppercase tracking-[0.06em] text-xs cursor-pointer min-h-[44px]"
+                    : "w-full py-3 bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold rounded-full uppercase tracking-wider text-xs transition-all shadow-[0_6px_16px_rgba(48,209,88,0.25)] cursor-pointer min-h-[44px]"
+                }
               >
-                Fantastico!
+                {t("awesome_btn") || "Awesome!"}
               </button>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </main>

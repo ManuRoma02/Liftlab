@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useRef, useCallback, useEffect, type TouchEvent } from "react";
+import { useState, useRef, useCallback, useEffect, type CSSProperties, type TouchEvent } from "react";
 import { triggerHaptic } from "./haptics";
 
 export interface AndroidSwipeBackOptions {
@@ -24,6 +24,7 @@ export function useAndroidSwipeBack({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isDismissing, setIsDismissing] = useState(false);
+  const [isSnappingBack, setIsSnappingBack] = useState(false);
 
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
@@ -32,12 +33,17 @@ export function useAndroidSwipeBack({
   const dragXRef = useRef(0);
   const isDismissingRef = useRef(false);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapBackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onDismissRef = useRef(onDismiss);
 
-  const clearDismissTimer = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (dismissTimerRef.current !== null) {
       clearTimeout(dismissTimerRef.current);
       dismissTimerRef.current = null;
+    }
+    if (snapBackTimerRef.current !== null) {
+      clearTimeout(snapBackTimerRef.current);
+      snapBackTimerRef.current = null;
     }
   }, []);
 
@@ -47,7 +53,7 @@ export function useAndroidSwipeBack({
 
   useEffect(() => {
     if (!enabled) {
-      clearDismissTimer();
+      clearTimers();
       startXRef.current = null;
       startYRef.current = null;
       isHorizontalSwipeRef.current = false;
@@ -55,15 +61,16 @@ export function useAndroidSwipeBack({
       dragXRef.current = 0;
       setIsDismissing(false);
       setIsDragging(false);
+      setIsSnappingBack(false);
       setDragX(0);
     }
-  }, [enabled, clearDismissTimer]);
+  }, [enabled, clearTimers]);
 
   useEffect(() => {
     return () => {
-      clearDismissTimer();
+      clearTimers();
     };
-  }, [clearDismissTimer]);
+  }, [clearTimers]);
 
   const onTouchStart = useCallback(
     (e: TouchEvent) => {
@@ -93,11 +100,16 @@ export function useAndroidSwipeBack({
         return;
       }
 
+      if (snapBackTimerRef.current !== null) {
+        clearTimeout(snapBackTimerRef.current);
+        snapBackTimerRef.current = null;
+        setIsSnappingBack(false);
+      }
+
       startXRef.current = touch.clientX;
       startYRef.current = touch.clientY;
       startTimeRef.current = Date.now();
       isHorizontalSwipeRef.current = false;
-      setIsDragging(false);
     },
     [enabled, edgeOnly, edgeWidth]
   );
@@ -120,7 +132,7 @@ export function useAndroidSwipeBack({
         return;
       }
 
-      // Detect horizontal dominance
+      // Detect horizontal dominance before updating React state
       if (!isHorizontalSwipeRef.current) {
         if (deltaX > 8 && deltaX > deltaY * 1.2) {
           isHorizontalSwipeRef.current = true;
@@ -130,19 +142,34 @@ export function useAndroidSwipeBack({
           startXRef.current = null;
           startYRef.current = null;
           return;
+        } else {
+          return;
         }
       }
 
-      if (isHorizontalSwipeRef.current) {
-        // Apply slight resistance for fluid native feel
-        const resistance = deltaX > 200 ? 200 + (deltaX - 200) * 0.6 : deltaX;
-        const next = Math.max(0, resistance);
-        dragXRef.current = next;
-        setDragX(next);
-      }
+      // Apply slight resistance for fluid native feel; skip sub-pixel jitter
+      const resistance = deltaX > 200 ? 200 + (deltaX - 200) * 0.6 : deltaX;
+      const next = Math.round(Math.max(0, resistance));
+      if (Math.abs(next - dragXRef.current) < 1) return;
+      dragXRef.current = next;
+      setDragX(next);
     },
     []
   );
+
+  const triggerSnapBack = useCallback(() => {
+    if (dragXRef.current <= 0) return;
+    if (snapBackTimerRef.current !== null) {
+      clearTimeout(snapBackTimerRef.current);
+    }
+    setIsSnappingBack(true);
+    dragXRef.current = 0;
+    setDragX(0);
+    snapBackTimerRef.current = setTimeout(() => {
+      snapBackTimerRef.current = null;
+      setIsSnappingBack(false);
+    }, 200);
+  }, []);
 
   const onTouchEnd = useCallback(
     (e: TouchEvent) => {
@@ -155,11 +182,14 @@ export function useAndroidSwipeBack({
 
       startXRef.current = null;
       startYRef.current = null;
-      setIsDragging(false);
+      if (isHorizontalSwipeRef.current) {
+        setIsDragging(false);
+      }
 
       if (isHorizontalSwipeRef.current && (deltaX >= threshold || velocityX >= 350)) {
         // Trigger dismiss animation
-        clearDismissTimer();
+        clearTimers();
+        setIsSnappingBack(false);
         isDismissingRef.current = true;
         setIsDismissing(true);
         const exitTarget = typeof window !== "undefined" ? window.innerWidth : 600;
@@ -173,36 +203,37 @@ export function useAndroidSwipeBack({
           setIsDismissing(false);
           dragXRef.current = 0;
           setDragX(0);
-        }, 220);
+        }, 190);
       } else {
-        // Snap back to 0
-        dragXRef.current = 0;
-        setDragX(0);
+        triggerSnapBack();
       }
       isHorizontalSwipeRef.current = false;
     },
-    [clearDismissTimer, threshold]
+    [clearTimers, threshold, triggerSnapBack]
   );
 
   const onTouchCancel = useCallback(() => {
     startXRef.current = null;
     startYRef.current = null;
+    if (isHorizontalSwipeRef.current) {
+      setIsDragging(false);
+    }
     isHorizontalSwipeRef.current = false;
-    setIsDragging(false);
-    dragXRef.current = 0;
-    setDragX(0);
-  }, []);
+    triggerSnapBack();
+  }, [triggerSnapBack]);
 
   // Opacity of backdrop scrim fading as window is dragged away
   const scrimOpacity = Math.max(0, 1 - (dragX / 300) * 0.7);
+  const isSwipeActive = isDragging || dragX > 0 || isDismissing || isSnappingBack;
 
-  // Style applied to the sliding window/card
-  const swipeStyle = {
+  // Style applied to the sliding window/card — never emit CSS transition at rest so Framer Motion owns transform
+  const swipeStyle: CSSProperties = {
     transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
-    transition: isDragging
-      ? "none"
-      : "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)",
-    willChange: "transform",
+    transition:
+      !isDragging && (isDismissing || isSnappingBack)
+        ? "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
+        : undefined,
+    willChange: isSwipeActive ? "transform" : undefined,
     boxShadow: dragX > 0 ? "-16px 0 40px rgba(0, 0, 0, 0.65)" : undefined,
   };
 

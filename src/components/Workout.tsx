@@ -36,6 +36,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { triggerHaptic } from "../lib/haptics";
 import { appleSpringDefault } from "../lib/motion";
 import { useLiftMotion } from "../lib/useLiftMotion";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
 
 function formatRelativeDays(timestamp: number, t: (k: string) => string): string {
   const now = Date.now();
@@ -86,6 +87,7 @@ export function Workout({
   onLoadStarterRoutines?: () => void;
 }) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
     const [sortBy, setSortBy] = useState<RoutineSortOption>(() => {
     try {
       return (localStorage.getItem("liftlab_routines_sort") as RoutineSortOption) || "today";
@@ -137,6 +139,15 @@ export function Workout({
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const longPressTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const toggleRoutineSelection = (id: string) => {
     triggerHaptic("selection");
@@ -229,6 +240,7 @@ export function Workout({
 
   useEffect(() => {
     const handleBack = (event: Event) => {
+      if (event.defaultPrevented) return;
       if (sharingRoutinesList) {
         event.preventDefault();
         setSharingRoutinesList(null);
@@ -496,8 +508,8 @@ export function Workout({
             return (
               <motion.article
                 key={routine.id}
-                whileHover={isSelectionMode ? undefined : { scale: 1.01 }}
-                transition={appleSpringDefault}
+                whileHover={isSelectionMode || isNothing ? undefined : { scale: 1.01 }}
+                transition={isNothing ? NOTHING_TRANSITIONS.micro : appleSpringDefault}
                 onTouchStart={(e) => handleTouchStart(routine.id, e)}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -511,16 +523,26 @@ export function Workout({
                     toggleRoutineSelection(routine.id);
                   }
                 }}
-                className={`rounded-3xl flex flex-col justify-between p-5 transition-all duration-200 relative group select-none ${
-                  isSelectionMode
-                    ? isSelected
-                      ? "border-2 border-[#30D158] bg-[#30D158]/10 ring-2 ring-[#30D158]/30 shadow-[0_8px_32px_rgba(48,209,88,0.25)] cursor-pointer"
-                      : "apple-glass-card hover:border-white/30 cursor-pointer"
-                    : isToday
-                    ? "border-2 border-[#30D158] ring-1 ring-[#30D158]/60 shadow-[0_8px_32px_rgba(48,209,88,0.25)] bg-gradient-to-br from-[#1b261e]/95 via-[#15171a]/98 to-[#111214]"
-                    : "apple-glass-card hover:border-white/20 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
-                } ${isMenuActive ? "z-40" : "z-10"} ${
-                  activeRoutineId === routine.id && !isSelectionMode ? "ring-2 ring-[#30D158]" : ""
+                className={`${isNothing ? "rounded-2xl" : "rounded-3xl"} flex flex-col justify-between p-5 transition-all duration-200 relative group select-none ${
+                  isNothing
+                    ? isSelectionMode
+                      ? isSelected
+                        ? "border border-[#D71921] bg-[#161616] cursor-pointer"
+                        : "bg-[#111111] border border-[#262626] hover:border-[#333333] cursor-pointer"
+                      : isToday
+                        ? "bg-[#111111] border border-[#D71921]"
+                        : activeRoutineId === routine.id
+                          ? "bg-[#111111] border border-white"
+                          : "bg-[#111111] border border-[#262626] hover:border-[#333333]"
+                    : isSelectionMode
+                      ? isSelected
+                        ? "border-2 border-[#30D158] bg-[#30D158]/10 ring-2 ring-[#30D158]/30 shadow-[0_8px_32px_rgba(48,209,88,0.25)] cursor-pointer"
+                        : "apple-glass-card hover:border-white/30 cursor-pointer"
+                      : isToday
+                        ? "border-2 border-[#30D158] ring-1 ring-[#30D158]/60 shadow-[0_8px_32px_rgba(48,209,88,0.25)] bg-gradient-to-br from-[#1b261e]/95 via-[#15171a]/98 to-[#111214]"
+                        : "apple-glass-card hover:border-white/20 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                } ${isMenuActive ? "z-[60]" : "z-10"} ${
+                  !isNothing && activeRoutineId === routine.id && !isSelectionMode ? "ring-2 ring-[#30D158]" : ""
                 }`}
               >
               <div className="flex flex-col gap-3">
@@ -531,20 +553,30 @@ export function Workout({
                       <h3 className="text-base font-bold text-white tracking-tight truncate">
                         {routine.name || "Unnamed Routine"}
                       </h3>
+                      {isNothing && activeRoutineId === routine.id && !isToday && (
+                        <span className="font-space-mono text-[9px] uppercase tracking-[0.08em] px-2 py-0.5 border border-white text-white rounded shrink-0">
+                          [ACTIVE]
+                        </span>
+                      )}
+                      {isNothing && routine.favorite && (
+                        <span className="font-space-mono text-[9px] uppercase tracking-[0.08em] px-2 py-0.5 border border-[#333333] text-[#E8E8E8] rounded shrink-0">
+                          [FAV]
+                        </span>
+                      )}
                       {routine.scheduledDay != null && (
                         isToday ? (
-                          <span className="bg-[#30D158] text-black border border-[#30D158] rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm shrink-0">
-                            <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse shrink-0" />
-                            {t("today") || "OGGI"} • {scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}
+                          <span className={isNothing ? "bg-[#D71921] text-white border border-[#D71921] rounded px-2 py-0.5 text-[9px] font-space-mono font-bold uppercase tracking-[0.08em] flex items-center gap-1 shrink-0" : "bg-[#30D158] text-black border border-[#30D158] rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm shrink-0"}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${isNothing ? "bg-white" : "bg-black"} animate-pulse shrink-0`} />
+                            {isNothing ? `[TODAY // ${scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}]` : `${t("today") || "OGGI"} • ${scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}`}
                           </span>
                         ) : (
-                          <span className="bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 rounded-lg px-2 py-0.5 text-[9px] font-bold uppercase shrink-0">
-                            {scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}
+                          <span className={isNothing ? "bg-[#161616] text-[#999999] border border-[#333333] rounded px-2 py-0.5 text-[9px] font-space-mono uppercase shrink-0" : "bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 rounded-lg px-2 py-0.5 text-[9px] font-bold uppercase shrink-0"}>
+                            {isNothing ? `[${scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}]` : scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}
                           </span>
                         )
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-[#8E8E93] font-medium flex-wrap">
+                    <div className={`flex items-center gap-1.5 text-xs ${isNothing ? "font-space-mono text-[#999999]" : "text-[#8E8E93] font-medium"} flex-wrap`}>
                       <span>{routine.duration} min</span>
                       <span className="text-white/20">•</span>
                       <span>
@@ -555,7 +587,7 @@ export function Workout({
                       {lastDoneTime > 0 && (
                         <>
                           <span className="text-white/20">•</span>
-                          <span className="text-emerald-400 font-semibold">
+                          <span className={isNothing ? "text-[#E8E8E8]" : "text-emerald-400 font-semibold"}>
                             {formatRelativeDays(lastDoneTime, t)}
                           </span>
                         </>
@@ -621,7 +653,7 @@ export function Workout({
                               setActiveMenuId(null);
                             }}
                           />
-                          <div className="absolute right-0 top-full mt-1 w-48 bg-[#24252c] border border-white/16 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl z-[1000] overflow-hidden py-1.5">
+                          <div className="absolute right-0 top-full mt-1 w-48 bg-[#24252c] border border-white/16 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] z-[1000] overflow-hidden py-1.5">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -678,34 +710,44 @@ export function Workout({
               ) : (
                 <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/5">
                   <motion.button
-                    whileTap={reduce ? undefined : { scale: 0.97 }}
-                    transition={reduce ? reducedFade : pressTransition}
+                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerHaptic("light");
                       onSelectRoutine(routine.id);
                       navigateTo("routine_editor");
                     }}
-                    className="min-h-[44px] border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-2 rounded-full transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    className={
+                      isNothing
+                        ? "min-h-[44px] border border-[#333333] bg-transparent hover:border-[#666666] text-[#E8E8E8] font-space-mono uppercase tracking-[0.06em] text-xs font-bold py-2 rounded-full transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                        : "min-h-[44px] border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-2 rounded-full transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    }
                   >
-                    <Pencil className="w-3.5 h-3.5 text-[#8E8E93]" />
+                    <Pencil className="w-3.5 h-3.5 text-[#8E8E93]" strokeWidth={isNothing ? 1.5 : 2} />
                     <span>{t("edit") || "Modifica"}</span>
                   </motion.button>
                   <motion.button
-                    whileTap={reduce ? undefined : { scale: 0.97 }}
-                    transition={reduce ? reducedFade : pressTransition}
+                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
+                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerHaptic("medium");
                       onStartLiveWorkout(routine.id);
                     }}
-                    className={`min-h-[44px] text-black text-xs font-bold py-2 rounded-full hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                      isToday
-                        ? "bg-[#30D158] font-black shadow-[0_4px_18px_rgba(48,209,88,0.45)] scale-[1.02]"
-                        : "bg-[#30D158] shadow-[0_4px_14px_rgba(48,209,88,0.25)]"
-                    }`}
+                    className={
+                      isNothing
+                        ? `min-h-[44px] font-space-mono uppercase tracking-[0.06em] text-xs font-bold py-2 rounded-full transition-opacity hover:opacity-90 cursor-pointer flex items-center justify-center gap-1.5 ${
+                            isToday ? "bg-[#D71921] text-white" : "bg-white text-black"
+                          }`
+                        : `min-h-[44px] text-black text-xs font-bold py-2 rounded-full hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            isToday
+                              ? "bg-[#30D158] font-black shadow-[0_4px_18px_rgba(48,209,88,0.45)] scale-[1.02]"
+                              : "bg-[#30D158] shadow-[0_4px_14px_rgba(48,209,88,0.25)]"
+                          }`
+                    }
                   >
-                    <Play className="w-3.5 h-3.5 fill-black" />
+                    <Play className={`w-3.5 h-3.5 ${isNothing ? (isToday ? "fill-white" : "fill-black") : "fill-black"}`} />
                     <span>{isToday ? (t("start_today_routine") || "Avvia Oggi") : (t("start") || "Inizia")}</span>
                   </motion.button>
                 </div>
@@ -717,28 +759,32 @@ export function Workout({
       </div>
 
       {/* Bulk Delete Confirmation Modal */}
-      {isBulkDeleteConfirmOpen && (
-        <ConfirmModal
-          title="Elimina Schede"
-          message={`Eliminare le ${selectedRoutineIds.size} schede selezionate?`}
-          confirmLabel={`Elimina ${selectedRoutineIds.size} Schede`}
-          cancelLabel={t("cancel") || "Annulla"}
-          destructive
-          onConfirm={handleConfirmBulkDelete}
-          onCancel={() => setIsBulkDeleteConfirmOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isBulkDeleteConfirmOpen && (
+          <ConfirmModal
+            title="Elimina Schede"
+            message={`Eliminare le ${selectedRoutineIds.size} schede selezionate?`}
+            confirmLabel={`Elimina ${selectedRoutineIds.size} Schede`}
+            cancelLabel={t("cancel") || "Annulla"}
+            destructive
+            onConfirm={handleConfirmBulkDelete}
+            onCancel={() => setIsBulkDeleteConfirmOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Multi-routine Share Modal */}
-      {sharingRoutinesList && (
-        <React.Suspense fallback={null}>
-          <ShareRoutineModal
-            routines={sharingRoutinesList}
-            onClose={() => setSharingRoutinesList(null)}
-            t={t}
-          />
-        </React.Suspense>
-      )}
+      <React.Suspense fallback={null}>
+        <AnimatePresence>
+          {sharingRoutinesList && (
+            <ShareRoutineModal
+              routines={sharingRoutinesList}
+              onClose={() => setSharingRoutinesList(null)}
+              t={t}
+            />
+          )}
+        </AnimatePresence>
+      </React.Suspense>
 
       {/* Floating Multi-Selection Action Bar (Top Header) */}
       <AnimatePresence>
@@ -751,7 +797,7 @@ export function Workout({
             className="fixed top-0 left-0 right-0 z-[160] px-3 sm:px-4 pointer-events-auto"
             style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}
           >
-            <div className="max-w-[640px] mx-auto bg-[#18181b]/95 backdrop-blur-2xl rounded-3xl p-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2.5 border border-white/16 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_25px_rgba(48,209,88,0.15)]">
+            <div className="max-w-[640px] mx-auto bg-[#18181b]/95 backdrop-blur-md rounded-3xl p-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2.5 border border-white/16 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_25px_rgba(48,209,88,0.15)]">
               {/* Left: Close & Count */}
               <div className="flex items-center gap-2">
                 <button
@@ -813,17 +859,19 @@ export function Workout({
         )}
       </AnimatePresence>
 
-      {routineToDelete && (
-        <ConfirmModal
-          title={t("delete_routine_btn") || "Elimina Scheda"}
-          message={`Eliminare "${routines.find(r => r.id === routineToDelete)?.name?.trim() || "questa scheda"}"?`}
-          confirmLabel={t("delete_routine_btn") || "Elimina Scheda"}
-          cancelLabel={t("cancel") || "Annulla"}
-          destructive
-          onConfirm={() => { onDeleteRoutine(routineToDelete); setRoutineToDelete(null); }}
-          onCancel={() => setRoutineToDelete(null)}
-        />
-      )}
+      <AnimatePresence>
+        {routineToDelete && (
+          <ConfirmModal
+            title={t("delete_routine_btn") || "Elimina Scheda"}
+            message={`Eliminare "${routines.find(r => r.id === routineToDelete)?.name?.trim() || "questa scheda"}"?`}
+            confirmLabel={t("delete_routine_btn") || "Elimina Scheda"}
+            cancelLabel={t("cancel") || "Annulla"}
+            destructive
+            onConfirm={() => { onDeleteRoutine(routineToDelete); setRoutineToDelete(null); }}
+            onCancel={() => setRoutineToDelete(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Apple HIG Action Sheet for Routine Import */}
       <AppleBottomSheet

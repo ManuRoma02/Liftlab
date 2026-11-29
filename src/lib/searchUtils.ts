@@ -164,7 +164,7 @@ export const fuzzyScore = (query: string, target: string): number => {
   return qi === q.length ? 20 : 0;
 };
 
-export const getExerciseSearchScore = (
+export let getExerciseSearchScore = (
   query: string,
   ex: ExerciseData,
   t?: (key: string) => string
@@ -226,3 +226,18 @@ export const getExerciseSearchScore = (
 
   return 0;
 };
+
+// >>> fast-anything: src.lib.searchUtils.getExerciseSearchScore >>>
+// Uses the verified Rust port. FAST_ANYTHING_DISABLE=1 runs the JavaScript above instead.
+// Undo with:  fast-anything disable src.lib.searchUtils.getExerciseSearchScore
+if (
+  typeof process !== "undefined" &&
+  typeof process.getBuiltinModule === "function" &&
+  !process.env?.FAST_ANYTHING_DISABLE
+) {
+  try {
+    getExerciseSearchScore = process.getBuiltinModule("node:module").createRequire(import.meta.url)("../../.fast/lib/fa_src_lib_searchutils_getexercisesearchscore.node").getExerciseSearchScore;
+  } catch {}
+}
+// fast-anything declared getExerciseSearchScore with let instead of const above; disable puts the const back.
+// <<< fast-anything: src.lib.searchUtils.getExerciseSearchScore <<<

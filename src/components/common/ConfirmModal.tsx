@@ -76,13 +76,12 @@ export function ConfirmModal({
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }}
-          transition={reduce ? reducedFade : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          transition={reduce ? reducedFade : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           style={{
             ...swipeStyle,
-            willChange: "transform",
             transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
-          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-4 relative overflow-hidden will-change-transform transform-gpu select-none"
+          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
         >
           {/* iOS Alert Icon */}
           <div

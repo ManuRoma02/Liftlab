@@ -11,39 +11,39 @@
  */
 export const APPLE_SPRINGS = {
   /**
-   * Critically damped default: damping: 1.0, duration 0.32s, bounce 0 (zero overshoot).
+   * Critically damped default: damping: 1.0, duration 0.20s, bounce 0 (zero overshoot).
    * Used for layout transitions, modal reveals, and cards.
    */
   criticallyDamped: {
     type: "spring" as const,
-    duration: 0.32,
+    duration: 0.20,
     bounce: 0,
   },
   /**
-   * Sheet drag and dismiss: duration 0.32s, bounce 0.05.
+   * Sheet drag and dismiss: duration 0.22s, bounce 0.05.
    * Used for iOS bottom sheets, slide-overs, and drag-to-dismiss gestures.
    */
   sheet: {
     type: "spring" as const,
-    duration: 0.32,
+    duration: 0.22,
     bounce: 0.05,
   },
   /**
-   * Snappy micro-interaction: damping: 1.0, duration 0.22s, bounce 0.
+   * Snappy micro-interaction: damping: 1.0, duration 0.14s, bounce 0.
    * Used for toggles, steppers, segmented controls, and button presses.
    */
   snappy: {
     type: "spring" as const,
-    duration: 0.22,
+    duration: 0.14,
     bounce: 0,
   },
   /**
-   * Bouncy celebration / badge reveal: duration 0.4s, bounce 0.16.
+   * Bouncy celebration / badge reveal: duration 0.25s, bounce 0.16.
    * Used for trophies, achievement badges, and celebratory reveals.
    */
   bouncy: {
     type: "spring" as const,
-    duration: 0.4,
+    duration: 0.25,
     bounce: 0.16,
   },
 } as const;
@@ -116,31 +116,31 @@ export const cartoonSpringLiquid = CARTOON_SPRINGS.liquid;
  */
 export const CARTOON_KEYFRAMES = {
   /**
-   * Elastic snap for checkmarks, badges, and toggle pops (420ms).
+   * Elastic snap for checkmarks, badges, and toggle pops (200ms).
    */
   pop: {
-    duration: 0.42,
+    duration: 0.20,
     ease: [0.34, 1.56, 0.64, 1] as const,
   },
   /**
-   * Full elastic bounce for completed set buttons and celebrate events (460ms).
+   * Full elastic bounce for completed set buttons and celebrate events (240ms).
    */
   elastic: {
-    duration: 0.46,
+    duration: 0.24,
     ease: [0.34, 1.6, 0.64, 1] as const,
   },
   /**
-   * Playful cartoon wobble for stars, favorites, and trophies (480ms).
+   * Playful cartoon wobble for stars, favorites, and trophies (240ms).
    */
   wobble: {
-    duration: 0.48,
+    duration: 0.24,
     ease: [0.34, 1.45, 0.64, 1] as const,
   },
   /**
-   * Expanding celebration ripple ring (480ms).
+   * Expanding celebration ripple ring (250ms).
    */
   ripple: {
-    duration: 0.48,
+    duration: 0.25,
     ease: "easeOut" as const,
   },
 } as const;
@@ -178,11 +178,11 @@ export const appleTabVariants = {
   initial: { opacity: 0.88 },
   animate: {
     opacity: 1,
-    transition: { duration: 0.12, ease: "easeOut" },
+    transition: { duration: 0.10, ease: "easeOut" },
   },
   exit: {
     opacity: 0.88,
-    transition: { duration: 0.08, ease: "easeIn" },
+    transition: { duration: 0.06, ease: "easeIn" },
   },
 };
 
@@ -195,7 +195,7 @@ export const directionalTabVariants = {
     opacity: 1,
     x: 0,
     transition: {
-      duration: 0.12,
+      duration: 0.10,
       ease: [0.25, 1, 0.5, 1],
     },
   },
@@ -203,7 +203,7 @@ export const directionalTabVariants = {
     opacity: 0,
     x: direction > 0 ? -12 : direction < 0 ? 12 : 0,
     transition: {
-      duration: 0.08,
+      duration: 0.06,
       ease: [0.25, 1, 0.5, 1],
     },
   }),
@@ -211,15 +211,15 @@ export const directionalTabVariants = {
 
 export const cartoonTabVariants = directionalTabVariants;
 
-/** Press feedback. 160ms strong ease-out. Scale target is 0.97. */
+/** Press feedback. 100ms strong ease-out. Scale target is 0.97. */
 export const pressTransition = {
-  duration: 0.16,
+  duration: 0.10,
   ease: [0.23, 1, 0.32, 1] as const,
 };
 
 /** Reduced motion: opacity only, no travel. */
 export const reducedFade = {
-  duration: 0.2,
+  duration: 0.12,
   ease: [0.23, 1, 0.32, 1] as const,
 };
 

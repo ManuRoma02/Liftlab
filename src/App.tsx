@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useRef, useState, useEffect, type ReactNode } from "react";
+import React, { useRef, useState, useEffect, useCallback, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dumbbell, LayoutDashboard, Database, Scale, Save, LineChart as LucideLineChart, Sparkles, X } from "lucide-react";
 import { useWorkoutData } from "./hooks/useWorkoutData";
@@ -37,9 +37,10 @@ import { OtaNotesView } from "./components/common/OtaNotesView";
 import { LiftLabMark } from "./components/common/LiftLabBrand";
 import { AnimatePresence, motion } from "motion/react";
 import { triggerHaptic, hapticPress } from "./lib/haptics";
-import { useModalDismiss } from "./lib/modalStack";
+import { useModalDismiss, useModalFocusTrap } from "./lib/modalStack";
 import { appleSpringDefault, appleSpringSheet, APPLE_SPRINGS, cartoonTabVariants, reducedTabVariants } from "./lib/motion";
 import { useLiftMotion } from "./lib/useLiftMotion";
+import { NOTHING_EASE, NOTHING_TAB_VARIANTS, NOTHING_TRANSITIONS } from "./lib/theme";
 
 export default function App() {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
@@ -61,6 +62,7 @@ export default function App() {
     routines,
     activeRoutineId,
     setActiveRoutineId,
+    liveRoutineId,
     activeExercise,
     setActiveExercise,
     dashboardStats,
@@ -72,8 +74,11 @@ export default function App() {
     language,
     unit,
     isEmptyPromptOpen,
+    setIsEmptyPromptOpen,
     isUpdateTemplatePromptOpen,
+    setIsUpdateTemplatePromptOpen,
     handleConfirmUpdateTemplate,
+    setPendingLiveWorkoutToFinish,
     editingRoutineDraft,
     setEditingRoutineDraft,
     userName,
@@ -88,6 +93,7 @@ export default function App() {
     isReplaceWorkoutConfirmOpen,
     setIsReplaceWorkoutConfirmOpen,
     pendingWorkout,
+    setPendingWorkout,
     transientLiveRoutine,
     workoutLogs,
     exerciseRestPresets,
@@ -115,6 +121,7 @@ export default function App() {
     handleConfirmReplaceWorkout,
     handleDiscardLiveWorkout,
     navigateTo,
+    dismissSubview,
     handleStartLiveWorkout,
     handleRepeatLastWorkout,
     handleToggleFavoriteRoutine,
@@ -146,7 +153,9 @@ export default function App() {
 
   const isMainTab = ["dashboard", "library", "workout", "progress"].includes(activeTab);
   const SUBVIEW_TABS = ["exercise_details", "routine_editor", "workout_summary", "settings", "add_exercise"] as const;
-  const isSubview = SUBVIEW_TABS.includes(activeTab as any);
+  const isSubview =
+    SUBVIEW_TABS.includes(activeTab as any) &&
+    (activeTab !== "exercise_details" || Boolean(activeExercise));
   const effectiveTab = isMainTab
     ? activeTab
     : ["dashboard", "library", "workout", "progress"].includes(prevTab)
@@ -156,23 +165,33 @@ export default function App() {
 
   const safePrevTab = prevTab === "live_editor" && !isLiveWorkoutActive ? "workout" : prevTab;
   const handleDismissSubview = () => {
-    if (activeTab === "routine_editor") {
-      setEditingRoutineDraft(null);
-      removeJsonAtomic("liftlab_routine_edit_draft");
-      setActiveTab("workout");
-      return;
-    }
-    if (activeTab === "workout_summary") {
-      setActiveTab("workout");
-      return;
-    }
-    if (activeTab === "exercise_details") {
-      setActiveExercise(null);
-      setActiveTab(safePrevTab);
-      return;
-    }
-    setActiveTab(safePrevTab);
+    dismissSubview(activeTab);
   };
+
+  useEffect(() => {
+    if (activeTab === "exercise_details" && !activeExercise) {
+      setActiveTab(safePrevTab);
+    }
+  }, [activeTab, activeExercise, safePrevTab, setActiveTab]);
+
+  const weightDialogRef = useRef<HTMLDivElement>(null);
+  const emptyPromptDialogRef = useRef<HTMLDivElement>(null);
+  const updateTemplateDialogRef = useRef<HTMLDivElement>(null);
+
+  useModalDismiss(isWeightModalOpen, () => setIsWeightModalOpen(false));
+  useModalFocusTrap(isWeightModalOpen, weightDialogRef);
+  useModalDismiss(isEmptyPromptOpen, () => {
+    if (isConfirming) return;
+    setIsEmptyPromptOpen(false);
+    setPendingWorkout(null);
+  });
+  useModalFocusTrap(isEmptyPromptOpen, emptyPromptDialogRef);
+  useModalDismiss(isUpdateTemplatePromptOpen, () => {
+    if (isConfirming) return;
+    setIsUpdateTemplatePromptOpen(false);
+    setPendingLiveWorkoutToFinish(null);
+  });
+  useModalFocusTrap(isUpdateTemplatePromptOpen, updateTemplateDialogRef);
 
   const subviewSwipe = useAndroidSwipeBack({
     onDismiss: handleDismissSubview,
@@ -193,22 +212,22 @@ export default function App() {
     ? Math.min(1, subviewSwipe.dragX / (window.innerWidth * 0.75))
     : 0;
 
+  const handleOpenWeightModal = useCallback(() => {
+    setWeightInput(currentWeight > 0 ? currentWeight.toString() : "");
+    setIsWeightModalOpen(true);
+  }, [currentWeight, setWeightInput, setIsWeightModalOpen]);
+
   const mainContentStyle: React.CSSProperties = isSubview
     ? {
         transform: `scale(${0.94 + subviewBackProgress * 0.06}) translateX(${-24 + subviewBackProgress * 24}px)`,
         transformOrigin: "center center",
         opacity: 0.7 + subviewBackProgress * 0.3,
-        filter: `brightness(${0.75 + subviewBackProgress * 0.25})`,
-        transition: subviewSwipe.isDragging ? "none" : "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s, filter 0.24s",
-        willChange: "transform, opacity, filter",
+        transition: subviewSwipe.isDragging ? "none" : "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s",
+        willChange: "transform, opacity",
         pointerEvents: "none",
         userSelect: "none",
       }
-    : {
-        transform: "none",
-        opacity: 1,
-        transition: "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s",
-      };
+    : {};
   const MAIN_NAV_TABS = ["dashboard", "library", "workout", "progress"] as const;
   const [tabDirection, setTabDirection] = useState<number>(0);
   const prevNavTabRef = useRef<string>(effectiveTab);
@@ -417,13 +436,32 @@ export default function App() {
           Skip to main content
         </a>
         <div id="main-content" tabIndex={-1} style={mainContentStyle}>
+        {theme === "nothing" && (
+          <header className="lg:hidden max-w-6xl mx-auto px-4 pt-2 pb-3 mb-1 flex items-center justify-between border-b border-[#262626]">
+            <div className="flex items-center gap-2">
+              <LiftLabMark sizeClass="w-5 h-5" withBackground={false} />
+              <span className="font-space-mono text-[11px] font-bold uppercase tracking-[0.14em] text-white flex items-center">
+                LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1.5" aria-hidden="true" />LAB
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#262626] bg-[#111111]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${isLiveWorkoutActive ? "bg-[#D71921] animate-pulse" : "bg-[#E8E8E8]"}`}
+                aria-hidden="true"
+              />
+              <span className={`font-space-mono text-[10px] font-bold uppercase tracking-[0.08em] ${isLiveWorkoutActive ? "text-[#D71921]" : "text-[#999999]"}`}>
+                {isLiveWorkoutActive ? "[LIVE]" : "[SYSTEM // READY]"}
+              </span>
+            </div>
+          </header>
+        )}
         {/* Main Content Area */}
         <div className="w-full touch-pan-y" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          <AnimatePresence initial={false} custom={tabDirection} mode="wait">
+          <AnimatePresence initial={false} custom={tabDirection} mode="popLayout">
             <motion.div
               key={effectiveTab}
               custom={tabDirection}
-              variants={reduce ? reducedTabVariants : cartoonTabVariants}
+              variants={reduce ? reducedTabVariants : theme === "nothing" ? NOTHING_TAB_VARIANTS : cartoonTabVariants}
               initial="initial"
               animate="animate"
               exit="exit"
@@ -442,10 +480,7 @@ export default function App() {
                 routines={routines}
                 currentWeight={currentWeight}
                 setCurrentWeight={setAppWeight}
-                onUpdateWeight={() => {
-                  setWeightInput(currentWeight > 0 ? currentWeight.toString() : "");
-                  setIsWeightModalOpen(true);
-                }}
+                onUpdateWeight={handleOpenWeightModal}
                 dashboardStats={dashboardStats}
                 setDashboardStats={setAppDashboardStats}
                 exercises={exercises}
@@ -512,43 +547,47 @@ export default function App() {
         </AnimatePresence>
 
         <React.Suspense fallback={null}>
-          {sharingRoutine && (
-            <ShareRoutineModal
-              routine={sharingRoutine}
-              onClose={() => setSharingRoutine(null)}
-              t={t}
-            />
-          )}
-          {isImportCodeOpen && (
-            <ImportRoutineModal
-              exercises={exercises}
-              onClose={() => setIsImportCodeOpen(false)}
-              t={t}
-              onImport={async (text) => {
-                const parsedRoutines = parseLiftLabRoutineText(text, exercises) as RoutineData[];
-                if (parsedRoutines.length === 0) {
-                  throw new Error(t("no_routines_found") || "Nessuna routine trovata nel codice.");
-                }
-                let totalCustomCreated = 0;
-                const importedNames: string[] = [];
-                for (const parsedRoutine of parsedRoutines) {
-                  const customCreated = await createMissingImportedExercises(parsedRoutine);
-                  totalCustomCreated += customCreated;
-                  const importedRoutine = fillImportedRoutineWeights(parsedRoutine);
-                  await handleSaveRoutine(importedRoutine, false);
-                  setActiveRoutineId(importedRoutine.id);
-                  importedNames.push(importedRoutine.name);
-                }
-                const namesStr = importedNames.map((n) => `"${n}"`).join(", ");
-                showToast(
-                  totalCustomCreated > 0
-                    ? `${t("routine_imported") || "Scheda importata"}: ${namesStr} (+${totalCustomCreated})`
-                    : `${t("routine_imported") || "Scheda importata"}: ${namesStr}`,
-                  "success",
-                );
-              }}
-            />
-          )}
+          <AnimatePresence>
+            {sharingRoutine && (
+              <ShareRoutineModal
+                routine={sharingRoutine}
+                onClose={() => setSharingRoutine(null)}
+                t={t}
+              />
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {isImportCodeOpen && (
+              <ImportRoutineModal
+                exercises={exercises}
+                onClose={() => setIsImportCodeOpen(false)}
+                t={t}
+                onImport={async (text) => {
+                  const parsedRoutines = parseLiftLabRoutineText(text, exercises) as RoutineData[];
+                  if (parsedRoutines.length === 0) {
+                    throw new Error(t("no_routines_found") || "Nessuna routine trovata nel codice.");
+                  }
+                  let totalCustomCreated = 0;
+                  const importedNames: string[] = [];
+                  for (const parsedRoutine of parsedRoutines) {
+                    const customCreated = await createMissingImportedExercises(parsedRoutine);
+                    totalCustomCreated += customCreated;
+                    const importedRoutine = fillImportedRoutineWeights(parsedRoutine);
+                    await handleSaveRoutine(importedRoutine, false);
+                    setActiveRoutineId(importedRoutine.id);
+                    importedNames.push(importedRoutine.name);
+                  }
+                  const namesStr = importedNames.map((n) => `"${n}"`).join(", ");
+                  showToast(
+                    totalCustomCreated > 0
+                      ? `${t("routine_imported") || "Scheda importata"}: ${namesStr} (+${totalCustomCreated})`
+                      : `${t("routine_imported") || "Scheda importata"}: ${namesStr}`,
+                    "success",
+                  );
+                }}
+              />
+            )}
+          </AnimatePresence>
         </React.Suspense>
 
 
@@ -570,30 +609,34 @@ export default function App() {
                   className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
                   onClick={() => setIsWeightModalOpen(false)}
                 >
-                  <motion.div
+              <motion.div
+                    ref={weightDialogRef}
                     key="weight-modal-dialog"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="weight-dialog-title"
                     {...weightSwipe.swipeHandlers}
-                    initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                    initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.94, y: 12 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
+                    transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                     style={{
                       ...weightSwipe.swipeStyle,
-                      willChange: "transform",
-                      transform: weightSwipe.dragX > 0 ? `translateX(${weightSwipe.dragX}px)` : "translateZ(0)",
+                      transform: weightSwipe.dragX > 0 ? `translateX(${weightSwipe.dragX}px)` : undefined,
                     }}
-                    className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden relative will-change-transform transform-gpu select-none"
+                    className={
+                      theme === "nothing"
+                        ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm flex flex-col overflow-hidden relative select-none"
+                        : "bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden relative select-none"
+                    }
                     onClick={(e) => e.stopPropagation()}
                     data-mcp-action="log-weight"
                     data-mcp-description="Record daily morning body weight in kg or lbs"
                     data-mcp-params='{"required": ["weight"], "optional": ["unit"]}'
                   >
                     <div className="p-7 flex flex-col items-center text-center">
-                      <div className="w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center mb-5 border border-[#30D158]/25 text-[#30D158]">
-                        <Scale className="w-7 h-7" />
+                      <div className={theme === "nothing" ? "w-12 h-12 bg-[#161616] rounded-lg flex items-center justify-center mb-5 border border-[#333333] text-white" : "w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center mb-5 border border-[#30D158]/25 text-[#30D158]"}>
+                        <Scale className="w-6 h-6" strokeWidth={theme === "nothing" ? 1.5 : 2} />
                       </div>
 
                       <h2 id="weight-dialog-title" className="text-xl font-bold text-white tracking-tight mb-1">
@@ -616,7 +659,7 @@ export default function App() {
                           data-mcp-description="Body weight numeric value"
                           value={weightInput}
                           onChange={(e) => setWeightInput(e.target.value)}
-                          className="w-full bg-transparent text-center text-6xl font-extrabold text-white tracking-tight tabular-nums focus:outline-none placeholder:text-neutral-700"
+                          className={`w-full bg-transparent text-center text-6xl font-extrabold text-white tracking-tight focus:outline-none placeholder:text-neutral-700 ${theme === "nothing" ? "hero-metric" : "tabular-nums"}`}
                           placeholder="00.0"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -633,7 +676,7 @@ export default function App() {
                       <div className="grid grid-cols-2 gap-3 w-full">
                         <button
                           onClick={() => setIsWeightModalOpen(false)}
-                          className="min-h-[44px] py-3 px-5 rounded-full bg-white/10 hover:bg-white/15 text-white active:scale-95 transition-all font-semibold text-sm flex items-center justify-center cursor-pointer"
+                          className={theme === "nothing" ? "min-h-[44px] py-3 px-5 rounded-full bg-transparent border border-[#333333] hover:border-[#666666] text-[#E8E8E8] font-space-mono uppercase text-xs tracking-[0.06em] flex items-center justify-center cursor-pointer" : "min-h-[44px] py-3 px-5 rounded-full bg-white/10 hover:bg-white/15 text-white active:scale-95 transition-all font-semibold text-sm flex items-center justify-center cursor-pointer"}
                         >
                           {t("cancel") || "Skip"}
                         </button>
@@ -643,14 +686,14 @@ export default function App() {
                             handleUpdateWeight();
                           }}
                           disabled={!Number.isFinite(Number(weightInput)) || Number(weightInput) <= 0 || Number(weightInput) > 1000}
-                          className="min-h-[44px] py-3 px-5 bg-[#30D158] text-black rounded-full font-bold text-sm tracking-tight hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center cursor-pointer"
+                          className={theme === "nothing" ? "min-h-[44px] py-3 px-5 bg-[#D71921] text-white rounded-full font-space-mono uppercase text-xs font-bold tracking-[0.06em] hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer" : "min-h-[44px] py-3 px-5 bg-[#30D158] text-black rounded-full font-bold text-sm tracking-tight hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center cursor-pointer"}
                         >
                           {t("save") || "Save"}
                         </button>
                       </div>
                     </div>
 
-                    <div className="bg-[#1c1d24] px-6 py-3 border-t border-white/8 flex justify-center">
+                    <div className={theme === "nothing" ? "bg-[#080808] px-6 py-3 border-t border-[#262626] flex justify-center" : "bg-[#1c1d24] px-6 py-3 border-t border-white/8 flex justify-center"}>
                       <p className="text-[11px] text-[#8E8E93] font-medium tracking-wide">
                         {currentWeight > 0 ? `Current: ${currentWeight} ${unit}` : "No weight logged yet"}
                       </p>
@@ -677,10 +720,19 @@ export default function App() {
             className="apple-floating-dock pointer-events-auto w-full max-w-[390px] sm:max-w-md h-[64px] px-2 py-1.5 rounded-[28px] sm:rounded-full flex items-center justify-around gap-1 lg:max-w-none lg:w-full lg:h-full lg:rounded-none lg:flex-col lg:justify-center lg:gap-3 lg:px-3 lg:py-4 gpu-accelerated"
           >
             <div className="absolute top-6 hidden flex-col items-center gap-2 lg:flex" aria-hidden="true">
-              <LiftLabMark sizeClass="w-11 h-11" withBackground={false} className="rounded-2xl shadow-md" />
-              <span className={`text-[9px] font-bold uppercase tracking-[0.15em] ${theme === "nothing" ? "font-mono text-white/90" : "text-[#8E8E93]"}`}>
-                {theme === "nothing" ? "LIFT ● LAB" : "LiftLab"}
+              <LiftLabMark sizeClass="w-11 h-11" withBackground={false} className={theme === "nothing" ? "" : "rounded-2xl shadow-md"} />
+              <span className={`text-[9px] font-bold uppercase tracking-[0.15em] flex items-center ${theme === "nothing" ? "font-space-mono text-white" : "text-[#8E8E93]"}`}>
+                {theme === "nothing" ? (
+                  <>LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1" />LAB</>
+                ) : (
+                  "LiftLab"
+                )}
               </span>
+              {theme === "nothing" && (
+                <span className={`font-space-mono text-[8px] uppercase tracking-[0.08em] px-1.5 py-0.5 border border-[#262626] rounded ${isLiveWorkoutActive ? "text-[#D71921] border-[#D71921]/40" : "text-[#666666]"}`}>
+                  {isLiveWorkoutActive ? "[LIVE]" : "[READY]"}
+                </span>
+              )}
             </div>
 
             {[
@@ -708,30 +760,34 @@ export default function App() {
                         layoutId="apple-nav-active-pill"
                         className={
                           theme === "nothing"
-                            ? "absolute inset-1 rounded-full bg-white/[0.08] border border-white/20 shadow-none"
+                            ? "absolute inset-1 rounded-full bg-[#161616] border border-[#333333] shadow-none"
                             : "absolute inset-1 rounded-2xl sm:rounded-full bg-[#30D158]/14 border border-[#30D158]/35 shadow-[0_0_12px_rgba(48,209,88,0.2)]"
                         }
-                        transition={{
-                          type: "spring",
-                          stiffness: 450,
-                          damping: 32,
-                        }}
+                        transition={
+                          theme === "nothing"
+                            ? NOTHING_TRANSITIONS.micro
+                            : {
+                                type: "spring",
+                                stiffness: 450,
+                                damping: 32,
+                              }
+                        }
                       />
                     </>
                   )}
                   <motion.div
-                    whileTap={reduce ? undefined : { scale: 0.98 }}
-                    transition={reduce ? reducedFade : pressTransition}
+                    whileTap={reduce || theme === "nothing" ? undefined : { scale: 0.98 }}
+                    transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.micro : pressTransition}
                     className="relative z-10 flex flex-col items-center justify-center pointer-events-none"
                   >
                     <motion.div
                       animate={{ scale: 1 }}
-                      transition={reduce ? reducedFade : pressTransition}
+                      transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.micro : pressTransition}
                     >
                       <Icon
                         className={`w-5 h-5 transition-colors duration-200 ${
                           theme === "nothing"
-                            ? isActive ? "text-white" : "text-[#777777]"
+                            ? isActive ? "text-white" : "text-[#666666]"
                             : isActive ? "text-[#30D158]" : "text-[#8E8E93] group-hover:text-white"
                         }`}
                         fill={theme === "nothing" ? "none" : (isActive ? "currentColor" : "none")}
@@ -741,14 +797,14 @@ export default function App() {
                     <span
                       className={`text-[10px] sm:text-[10.5px] mt-1 transition-colors duration-150 ${
                         theme === "nothing"
-                          ? `font-mono uppercase tracking-[0.08em] ${isActive ? "font-bold text-white" : "text-[#777777]"}`
+                          ? `font-space-mono uppercase tracking-[0.08em] ${isActive ? "font-bold text-white" : "text-[#666666]"}`
                           : `tracking-tight ${isActive ? "font-bold text-[#30D158]" : "font-medium text-[#8E8E93]"}`
                       }`}
                     >
                       {tab.label}
                     </span>
                     {theme === "nothing" && isActive && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#D71921] mt-0.5 shadow-[0_0_6px_rgba(215,25,33,0.8)]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#D71921] mt-0.5" />
                     )}
                   </motion.div>
                 </button>
@@ -925,7 +981,7 @@ export default function App() {
             animate={reduce ? { opacity: 1 } : { y: 0, opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { y: -12, opacity: 0, scale: 0.96 }}
             transition={reduce ? reducedFade : APPLE_SPRINGS.criticallyDamped}
-            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-3.5 bg-[#24252c]/95 backdrop-blur-2xl border border-[#30D158]/50 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] rounded-2xl flex items-center justify-between gap-3 text-white"
+            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-3.5 bg-[#24252c]/95 backdrop-blur-md border border-[#30D158]/50 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] rounded-2xl flex items-center justify-between gap-3 text-white"
             style={{ marginTop: "env(safe-area-inset-top, 0px)" }}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -967,41 +1023,44 @@ export default function App() {
         )}
       </AnimatePresence>
       <div style={{ display: activeTab === "live_editor" ? "block" : "none" }}>
-        {isLiveWorkoutActive && (
-          <div key={`live_${liveWorkoutKey}`}>
-            <React.Suspense fallback={null}>
-              <RoutineEditor
-                mode="live"
-                unit={unit}
-                t={t}
-                exercises={exercises}
-                initialRoutine={
-                  transientLiveRoutine && activeRoutineId === transientLiveRoutine.id
-                    ? transientLiveRoutine
-                    : activeRoutineId
-                      ? routines.find((x) => x.id === activeRoutineId)
-                      : undefined
-                }
-                routineId={activeRoutineId || undefined}
-                onBack={() => setActiveTab("workout")}
-                onDiscard={() => {
-                  void handleDiscardLiveWorkout();
-                }}
-                onSave={(updated) => handleSaveRoutine(updated, true)}
-                onAddCustomExercise={handleAddExercise}
-                restTimer={restTimer}
-                setRestTimer={setAppRestTimer}
-                onOpenDetail={handleOpenExerciseDetails}
-                userName={userName}
-                workoutLogs={workoutLogs}
-                savedExerciseNotes={savedExerciseNotes}
-                exerciseRestPresets={exerciseRestPresets}
-                onSaveExerciseRestPreset={handleSaveExerciseRestPreset}
-                showRpe={showRpe}
-              />
-            </React.Suspense>
-          </div>
-        )}
+        {isLiveWorkoutActive && (() => {
+          const liveTargetRoutineId = liveRoutineId ?? activeRoutineId;
+          return (
+            <div key={`live_${liveWorkoutKey}`}>
+              <React.Suspense fallback={null}>
+                <RoutineEditor
+                  mode="live"
+                  unit={unit}
+                  t={t}
+                  exercises={exercises}
+                  initialRoutine={
+                    transientLiveRoutine && liveTargetRoutineId === transientLiveRoutine.id
+                      ? transientLiveRoutine
+                      : liveTargetRoutineId
+                        ? routines.find((x) => x.id === liveTargetRoutineId)
+                        : undefined
+                  }
+                  routineId={liveTargetRoutineId || undefined}
+                  onBack={() => setActiveTab("workout")}
+                  onDiscard={() => {
+                    void handleDiscardLiveWorkout();
+                  }}
+                  onSave={(updated) => handleSaveRoutine(updated, true)}
+                  onAddCustomExercise={handleAddExercise}
+                  restTimer={restTimer}
+                  setRestTimer={setAppRestTimer}
+                  onOpenDetail={handleOpenExerciseDetails}
+                  userName={userName}
+                  workoutLogs={workoutLogs}
+                  savedExerciseNotes={savedExerciseNotes}
+                  exerciseRestPresets={exerciseRestPresets}
+                  onSaveExerciseRestPreset={handleSaveExerciseRestPreset}
+                  showRpe={showRpe}
+                />
+              </React.Suspense>
+            </div>
+          );
+        })()}
       </div>
 
       <div style={{ display: activeTab !== "live_editor" ? "block" : "none" }}>{renderAppContent()}</div>
@@ -1020,7 +1079,7 @@ export default function App() {
               setActiveTab("live_editor");
             }}
             aria-label="Return to active workout"
-            className="fixed bottom-20 right-4 z-[100] bg-[#24252c]/95 backdrop-blur-2xl border border-[#30D158]/50 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2.5 transition-all cursor-pointer group lg:bottom-6 lg:right-6"
+            className="fixed bottom-20 right-4 z-[100] bg-[#24252c]/95 backdrop-blur-md border border-[#30D158]/50 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2.5 transition-all cursor-pointer group lg:bottom-6 lg:right-6"
           >
             <div className="relative flex items-center justify-center">
               <span className="w-2.5 h-2.5 rounded-full bg-[#30D158]"></span>
@@ -1050,15 +1109,15 @@ export default function App() {
             className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
           >
             <motion.div
+              ref={emptyPromptDialogRef}
               key="save-routine-card"
               role="dialog"
               aria-modal="true"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              style={{ willChange: "transform", transform: "translateZ(0)" }}
-              className="bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)] will-change-transform transform-gpu"
+              exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
+              transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={theme === "nothing" ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm overflow-hidden" : "bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
             >
               <div className="p-7 text-center">
                 <div className="w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center text-[#30D158] mx-auto mb-4 border border-[#30D158]/25 shadow-[0_0_24px_rgba(48,209,88,0.2)]">
@@ -1127,15 +1186,15 @@ export default function App() {
             className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
           >
             <motion.div
+              ref={updateTemplateDialogRef}
               key="update-template-card"
               role="dialog"
               aria-modal="true"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              style={{ willChange: "transform", transform: "translateZ(0)" }}
-              className="bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)] will-change-transform transform-gpu"
+              exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
+              transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={theme === "nothing" ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm overflow-hidden" : "bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
             >
               <div className="p-7 text-center">
                 <div className="w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center text-[#30D158] mx-auto mb-4 border border-[#30D158]/25 shadow-[0_0_24px_rgba(48,209,88,0.2)]">

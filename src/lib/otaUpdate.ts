@@ -150,6 +150,10 @@ export function setOtaAutoCheckEnabled(enabled: boolean): void {
   } catch {}
 }
 
+let initOtaPromise: Promise<void> | null = null;
+let autoCheckTimerId: number | null = null;
+let autoCheckInFlight = false;
+
 /**
  * Initialize OTA subsystem.
  * Must be called early on app boot so CapacitorUpdater marks the active bundle as healthy.
@@ -157,91 +161,123 @@ export function setOtaAutoCheckEnabled(enabled: boolean): void {
  */
 export async function initOta(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
+  if (initOtaPromise) return initOtaPromise;
 
-  try {
-    // Guard: if the factory APK version is newer than a previously cached bundle, reset to factory
-    // before notifyAppReady() confirms the stale OTA bundle.
+  initOtaPromise = (async () => {
     try {
-      const current = await getCurrentOtaVersion();
-      if (!current.isBuiltin && isVersionNewer(current.nativeVersion, current.version)) {
-        console.log(`[OTA] Factory APK v${current.nativeVersion} is newer than cached bundle v${current.version}. Purging old bundle cache...`);
-        await CapacitorUpdater.reset();
-        await CapacitorUpdater.reload();
-        return;
-      }
-    } catch (e) {
-      console.warn("[OTA] Builtin version vs cached bundle check:", e);
-    }
-
-    // Notify native updater that web context is healthy.
-    // If this is not called within appReadyTimeout, CapacitorUpdater rolls back.
-    await CapacitorUpdater.notifyAppReady();
-    console.log("[OTA] notifyAppReady() confirmed active bundle.");
-
-    // Check if an update bundle was already staged on previous session
-    try {
-      const nextBundle = await CapacitorUpdater.getNextBundle();
-      if (nextBundle && nextBundle.version) {
+      // Guard: if the factory APK version is newer than a previously cached bundle, reset to factory
+      // before notifyAppReady() confirms the stale OTA bundle.
+      try {
         const current = await getCurrentOtaVersion();
-        if (isVersionNewer(nextBundle.version, current.version)) {
-          console.log(`[OTA] Detected queued update bundle v${nextBundle.version}.`);
-          emitOtaEvent({
-            state: "ready",
-            currentVersion: current.version,
-            manifest: {
-              version: nextBundle.version,
-              url: (nextBundle as any).link || "",
-              checksum: nextBundle.checksum || "",
-              notes: (nextBundle as any).comment || "• **Aggiornamento pronto**: tocca Riavvia per applicare le novità.",
-            },
-          });
+        if (!current.isBuiltin && isVersionNewer(current.nativeVersion, current.version)) {
+          console.log(`[OTA] Factory APK v${current.nativeVersion} is newer than cached bundle v${current.version}. Purging old bundle cache...`);
+          await CapacitorUpdater.reset();
+          await CapacitorUpdater.reload();
           return;
         }
+      } catch (e) {
+        console.warn("[OTA] Builtin version vs cached bundle check:", e);
       }
-    } catch {}
 
-    // If auto-check is enabled, run a background check a few seconds after startup
-    if (isOtaAutoCheckEnabled()) {
-      window.setTimeout(async () => {
-        try {
-          const checkRes = await checkForOtaUpdate({ silent: true });
-          if (checkRes.available && checkRes.manifest) {
+      // Notify native updater that web context is healthy.
+      // If this is not called within appReadyTimeout, CapacitorUpdater rolls back.
+      await CapacitorUpdater.notifyAppReady();
+      console.log("[OTA] notifyAppReady() confirmed active bundle.");
+
+      // Check if an update bundle was already staged on previous session
+      try {
+        const nextBundle = await CapacitorUpdater.getNextBundle();
+        if (nextBundle && nextBundle.version) {
+          const current = await getCurrentOtaVersion();
+          if (isVersionNewer(nextBundle.version, current.version)) {
+            console.log(`[OTA] Detected queued update bundle v${nextBundle.version}.`);
             emitOtaEvent({
-              state: "available",
-              manifest: checkRes.manifest,
-              currentVersion: checkRes.currentVersion,
+              state: "ready",
+              currentVersion: current.version,
+              manifest: {
+                version: nextBundle.version,
+                url: (nextBundle as any).link || "",
+                checksum: nextBundle.checksum || "",
+                notes: (nextBundle as any).comment || "• **Aggiornamento pronto**: tocca Riavvia per applicare le novità.",
+              },
             });
+            return;
+          }
+        }
+      } catch {}
 
-            // Pre-download silently in background and stage for next restart
-            console.log(`[OTA] Pre-downloading update v${checkRes.manifest.version} in background...`);
-            emitOtaEvent({
-              state: "downloading",
-              manifest: checkRes.manifest,
-              currentVersion: checkRes.currentVersion,
-            });
-
-            const downloadRes = await downloadAndApplyOta(checkRes.manifest, {
-              reloadImmediately: false,
-              silent: true,
-            });
-
-            if (downloadRes.success) {
-              console.log(`[OTA] Live update v${checkRes.manifest.version} staged for next launch.`);
+      // If auto-check is enabled, run a background check a few seconds after startup
+      if (isOtaAutoCheckEnabled()) {
+        if (autoCheckTimerId !== null) {
+          window.clearTimeout?.(autoCheckTimerId);
+        }
+        autoCheckTimerId = window.setTimeout(async () => {
+          autoCheckTimerId = null;
+          if (autoCheckInFlight) return;
+          autoCheckInFlight = true;
+          try {
+            const checkRes = await checkForOtaUpdate({ silent: true });
+            if (checkRes.available && checkRes.manifest) {
               emitOtaEvent({
-                state: "ready",
+                state: "available",
                 manifest: checkRes.manifest,
                 currentVersion: checkRes.currentVersion,
               });
+
+              // Pre-download silently in background and stage for next restart
+              console.log(`[OTA] Pre-downloading update v${checkRes.manifest.version} in background...`);
+              emitOtaEvent({
+                state: "downloading",
+                manifest: checkRes.manifest,
+                currentVersion: checkRes.currentVersion,
+              });
+
+              const downloadRes = await downloadAndApplyOta(checkRes.manifest, {
+                reloadImmediately: false,
+                silent: true,
+              });
+
+              if (downloadRes.success) {
+                console.log(`[OTA] Live update v${checkRes.manifest.version} staged for next launch.`);
+                emitOtaEvent({
+                  state: "ready",
+                  manifest: checkRes.manifest,
+                  currentVersion: checkRes.currentVersion,
+                });
+              } else {
+                emitOtaEvent({
+                  state: "error",
+                  manifest: checkRes.manifest,
+                  currentVersion: checkRes.currentVersion,
+                  error: downloadRes.error || "OTA download failed",
+                });
+              }
             }
+          } catch (err) {
+            console.debug("[OTA] Background auto-update check skipped or failed:", err);
+            emitOtaEvent({
+              state: "error",
+              currentVersion: APP_VERSION,
+              error: err instanceof Error ? err.message : "OTA background check failed",
+            });
+          } finally {
+            autoCheckInFlight = false;
           }
-        } catch (err) {
-          console.debug("[OTA] Background auto-update check skipped or failed:", err);
-        }
-      }, 3500);
+        }, 3500);
+      }
+    } catch (err) {
+      console.warn("[OTA] Failed to notify app ready:", err);
+      emitOtaEvent({
+        state: "error",
+        currentVersion: APP_VERSION,
+        error: err instanceof Error ? err.message : "OTA initialization failed",
+      });
+    } finally {
+      initOtaPromise = null;
     }
-  } catch (err) {
-    console.warn("[OTA] Failed to notify app ready:", err);
-  }
+  })();
+
+  return initOtaPromise;
 }
 
 /**
@@ -307,13 +343,20 @@ export async function checkForOtaUpdate(
   for (const manifestUrl of candidateUrls) {
     try {
       const urlWithCacheBuster = `${manifestUrl}${manifestUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`;
-      const response = await fetch(urlWithCacheBuster, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          Accept: "application/json",
-        },
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      let response: Response;
+      try {
+        response = await fetch(urlWithCacheBuster, {
+          cache: "no-store",
+          signal: controller.signal,
+          headers: {
+            Accept: "application/json",
+          },
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (!response.ok) {
         lastError = `HTTP ${response.status} (${response.statusText})`;
