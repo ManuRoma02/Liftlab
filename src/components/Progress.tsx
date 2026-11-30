@@ -60,7 +60,7 @@ import { writeJsonAtomic } from "../lib/storage";
 import { useModalDismiss, useModalFocusTrap } from "../lib/modalStack";
 import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
 
-export function Progress({
+export const Progress = React.memo(function Progress({
   t,
   unit,
   exercises,
@@ -71,6 +71,7 @@ export function Progress({
   userData,
   onDeleteWorkoutLog,
   oneRepMaxFormula = "epley",
+  isActive = true,
 }: {
   t: any;
   unit: string;
@@ -82,6 +83,7 @@ export function Progress({
   userData: any;
   onDeleteWorkoutLog?: (logId: string) => void;
   oneRepMaxFormula?: "epley" | "brzycki";
+  isActive?: boolean;
 }) {
   const isNothing = useIsNothingTheme();
   const nothingTooltipStyle = {
@@ -156,8 +158,9 @@ export function Progress({
 
   // Hardware back button handler
   useEffect(() => {
+    if (!isActive) return;
     const handleBack = (event: Event) => {
-      if (event.defaultPrevented) return;
+      if (!isActive || event.defaultPrevented) return;
       if (pendingDeleteLogId) {
         event.preventDefault();
         setPendingDeleteLogId(null);
@@ -175,7 +178,7 @@ export function Progress({
     };
     window.addEventListener("liftlab:back", handleBack);
     return () => window.removeEventListener("liftlab:back", handleBack);
-  }, [pendingDeleteLogId, isFullHistoryOpen, isAchievementsOpen]);
+  }, [isActive, pendingDeleteLogId, isFullHistoryOpen, isAchievementsOpen]);
 
   // Achievements calculation
   const unlockedAchievements = useMemo(() => {
@@ -347,6 +350,26 @@ export function Progress({
     return Object.entries(volumes).map(([name, volume]) => ({ name, volume }));
   }, [filteredLogsForCharts, safeExercises]);
 
+  const sortedMuscleVolumeData = useMemo(
+    () => [...muscleVolumeData].sort((a, b) => b.volume - a.volume),
+    [muscleVolumeData],
+  );
+
+  const maxMuscleVolume = useMemo(
+    () => sortedMuscleVolumeData.reduce((max, item) => (item.volume > max ? item.volume : max), 0),
+    [sortedMuscleVolumeData],
+  );
+
+  const latestWorkoutVolume = useMemo(() => {
+    const latest = sortedLogsDescending[0];
+    if (!latest) return 0;
+    return Math.round(
+      (latest.exercises || []).reduce((acc: number, ex: any) => {
+        return acc + (ex.sets || []).reduce((sAcc: number, s: any) => sAcc + calculateSetVolume(s), 0);
+      }, 0),
+    );
+  }, [sortedLogsDescending]);
+
   const weightDataForChart = useMemo(() => {
     return [...filteredWeightLogs]
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
@@ -426,25 +449,28 @@ export function Progress({
     return max;
   }, [workoutLogs, bestLiftEx]);
 
-  // Picker exercises
+  // Picker exercises (deferred until picker opens)
   const sortedExercisesForPicker = useMemo(() => {
+    if (!isLiftPickerOpen) return [];
     const recordTitles = new Set(personalRecords.map((r) => (r.title || "").trim().toLowerCase()));
     const withRecords = safeExercises.filter((ex) => recordTitles.has((ex.title || "").trim().toLowerCase()));
     const withoutRecords = safeExercises.filter((ex) => !recordTitles.has((ex.title || "").trim().toLowerCase()));
     const sortByTitle = (a: any, b: any) => t(a.title).localeCompare(t(b.title));
     return [...withRecords.sort(sortByTitle), ...withoutRecords.sort(sortByTitle)];
-  }, [safeExercises, personalRecords, t]);
+  }, [isLiftPickerOpen, safeExercises, personalRecords, t]);
 
   const pickerCategoryCounts = useMemo(() => {
+    if (!isLiftPickerOpen) return { All: 0 };
     const counts: Record<string, number> = { All: sortedExercisesForPicker.length };
     for (const ex of sortedExercisesForPicker) {
       const cat = ex.category || "Other";
       counts[cat] = (counts[cat] || 0) + 1;
     }
     return counts;
-  }, [sortedExercisesForPicker]);
+  }, [isLiftPickerOpen, sortedExercisesForPicker]);
 
   const filteredPickerExercises = useMemo(() => {
+    if (!isLiftPickerOpen) return [];
     const q = liftSearch.trim().toLowerCase();
     return sortedExercisesForPicker.filter((ex) => {
       const matchesCategory =
@@ -458,7 +484,7 @@ export function Progress({
       const eqMatch = (ex.equipment || "").toLowerCase().includes(q);
       return titleMatch || catMatch || eqMatch;
     });
-  }, [sortedExercisesForPicker, liftSearch, liftCategory, t]);
+  }, [isLiftPickerOpen, sortedExercisesForPicker, liftSearch, liftCategory, t]);
 
   // History filtering by search
   const filteredHistoryLogs = useMemo(() => {
@@ -545,7 +571,7 @@ export function Progress({
                   triggerHaptic("selection");
                   setActiveSection(tab.id);
                 }}
-                className={`relative py-2.5 px-3 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.06em] text-[11px]" : "rounded-xl text-xs sm:text-sm"} font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`relative py-2.5 px-3 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.06em] text-[11px]" : "rounded-xl text-xs sm:text-sm"} font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isActive
                     ? isNothing
                       ? "text-white font-bold"
@@ -593,7 +619,7 @@ export function Progress({
                 triggerHaptic("light");
                 openLiftPicker("best");
               }}
-              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
             >
               <div className="flex items-center justify-between text-[#8E8E93] mb-3">
                 <div className="flex items-center gap-1.5">
@@ -622,7 +648,7 @@ export function Progress({
                 triggerHaptic("light");
                 setActiveSection("history");
               }}
-              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
             >
               <div className="flex items-center justify-between text-[#8E8E93] mb-3">
                 <div className="flex items-center gap-1.5">
@@ -647,7 +673,7 @@ export function Progress({
                 triggerHaptic("light");
                 onUpdateWeight();
               }}
-              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden hover:border-white/20 transition-all cursor-pointer active:scale-[0.98] group shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] cursor-pointer active:scale-[0.98] group shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
             >
               <div className="flex items-center justify-between text-[#8E8E93] mb-3">
                 <div className="flex items-center gap-1.5">
@@ -678,7 +704,7 @@ export function Progress({
                 setActiveSection("charts");
                 setActiveChartMetric("volume");
               }}
-              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+              className="apple-glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] cursor-pointer active:scale-[0.98] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
             >
               <div className="flex items-center justify-between text-[#8E8E93] mb-3">
                 <div className="flex items-center gap-1.5">
@@ -724,7 +750,7 @@ export function Progress({
                     triggerHaptic("light");
                     openLiftPicker(`record-${index}`);
                   }}
-                  className="bg-black/40 border border-white/6 hover:border-white/20 rounded-2xl p-4 flex flex-col justify-between gap-3 text-left transition-all active:scale-[0.98] cursor-pointer group shadow-sm"
+                  className="bg-black/40 border border-white/6 hover:border-white/20 rounded-2xl p-4 flex flex-col justify-between gap-3 text-left transition-[transform,border-color] active:scale-[0.98] cursor-pointer group shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_112px]"
                 >
                   <div className="min-w-0">
                     <p className="font-bold text-sm text-white truncate group-hover:text-[#30D158] transition-colors">
@@ -806,11 +832,7 @@ export function Progress({
                   <div className="text-right">
                     <span className="block text-[#8E8E93] text-[10px] uppercase font-bold">Volume</span>
                     <span className="text-[#30D158] font-bold">
-                      {Math.round(
-                        (sortedLogsDescending[0].exercises || []).reduce((acc: number, ex: any) => {
-                          return acc + (ex.sets || []).reduce((sAcc: number, s: any) => sAcc + calculateSetVolume(s), 0);
-                        }, 0)
-                      )}{" "}
+                      {latestWorkoutVolume}{" "}
                       {unit.toLowerCase()}
                     </span>
                   </div>
@@ -825,7 +847,7 @@ export function Progress({
               triggerHaptic("light");
               setIsAchievementsOpen(true);
             }}
-            className="apple-glass-card rounded-3xl p-5 md:p-6 hover:border-white/20 transition-all cursor-pointer group shadow-[0_4px_20px_rgba(0,0,0,0.3)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-white/8"
+            className="apple-glass-card rounded-3xl p-5 md:p-6 hover:border-white/20 transition-colors cursor-pointer group shadow-[0_4px_20px_rgba(0,0,0,0.3)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-white/8 [content-visibility:auto] [contain-intrinsic-size:auto_96px]"
           >
             <div className="flex items-center gap-4">
               <div className="p-3 bg-[#FF9F0A]/15 border border-[#FF9F0A]/25 rounded-2xl text-[#FF9F0A] group-hover:scale-105 transition-transform shrink-0">
@@ -859,7 +881,7 @@ export function Progress({
                 ) : (
                   <div className="w-32 bg-white/5 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-[#FF9F0A] h-full rounded-full transition-all duration-300"
+                      className="bg-[#FF9F0A] h-full rounded-full transition-[width] duration-300"
                       style={{
                         width: `${Math.round(
                           (unlockedAchievements.length / ACHIEVEMENTS.length) * 100
@@ -869,7 +891,7 @@ export function Progress({
                   </div>
                 )}
               </div>
-              <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
             </div>
           </div>
         </motion.div>
@@ -903,7 +925,7 @@ export function Progress({
                       triggerHaptic("selection");
                       setActiveChartMetric(m.id);
                     }}
-                    className={`relative px-3 py-2.5 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.05em] text-[10px]" : "rounded-xl text-xs"} font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
+                    className={`relative px-3 py-2.5 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.05em] text-[10px]" : "rounded-xl text-xs"} font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-center ${
                       isSelected
                         ? isNothing ? "text-white" : "text-black"
                         : isNothing ? "text-[#999999] hover:text-white" : "text-[#8E8E93] hover:text-white"
@@ -940,7 +962,7 @@ export function Progress({
                     triggerHaptic("light");
                     setTimeframe(f.id);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     timeframe === f.id
                       ? "bg-white text-black shadow-sm font-extrabold"
                       : "text-[#8E8E93] hover:text-white"
@@ -1004,7 +1026,7 @@ export function Progress({
                           triggerHaptic("light");
                           setChartCurveType(m);
                         }}
-                        className={`px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
                           isNothing
                             ? `rounded-md font-space-mono ${
                                 chartCurveType === m ? "bg-[#D71921] text-white" : "text-[#999999] hover:text-white"
@@ -1041,7 +1063,7 @@ export function Progress({
                     triggerHaptic("light");
                     onUpdateWeight();
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 text-[#FF9F0A] hover:bg-[#FF9F0A]/25 transition-all text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 text-[#FF9F0A] hover:bg-[#FF9F0A]/25 transition-colors text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Scale className="w-3.5 h-3.5" />
                   + Registra Peso
@@ -1238,6 +1260,7 @@ export function Progress({
                             fillOpacity={isNothing ? 0 : 1}
                             fill={isNothing ? "none" : "url(#colorMaxWeight)"}
                             connectNulls
+                            isAnimationActive={false}
                           />
                         )}
                         {(chartCurveType === "1rm" || chartCurveType === "both") && (
@@ -1251,6 +1274,7 @@ export function Progress({
                             fillOpacity={isNothing ? 0 : 1}
                             fill={isNothing ? "none" : "url(#color1RMGradient)"}
                             connectNulls
+                            isAnimationActive={false}
                           />
                         )}
                       </AreaChart>
@@ -1308,6 +1332,7 @@ export function Progress({
                           fill={isNothing ? "#FFFFFF" : "#BF5AF2"}
                           radius={isNothing ? [0, 0, 0, 0] : [6, 6, 0, 0]}
                           maxBarSize={38}
+                          isAnimationActive={false}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -1318,43 +1343,37 @@ export function Progress({
               {/* MUSCLES BREAKDOWN */}
               {activeChartMetric === "muscles" && (
                 <div className="w-full h-full overflow-y-auto custom-scrollbar flex flex-col justify-center gap-3.5 pr-2">
-                  {(() => {
-                    if (muscleVolumeData.length === 0) {
+                  {sortedMuscleVolumeData.length === 0 ? (
+                    <div className="text-center text-xs text-[#8E8E93] py-8">
+                      Nessun dato sul carico muscolare registrato.
+                    </div>
+                  ) : (
+                    sortedMuscleVolumeData.map((item, idx) => {
+                      const percent = maxMuscleVolume > 0 ? (item.volume / maxMuscleVolume) * 100 : 0;
+                      const colors = isNothing
+                        ? ["#D71921", "#FFFFFF", "#CCCCCC", "#999999", "#777777", "#555555"]
+                        : ["#30D158", "#0A84FF", "#BF5AF2", "#FF9F0A", "#FF453A", "#64D2FF"];
+                      const barColor = colors[idx % colors.length];
                       return (
-                        <div className="text-center text-xs text-[#8E8E93] py-8">
-                          Nessun dato sul carico muscolare registrato.
+                        <div key={item.name} className="flex flex-col gap-1.5">
+                          <div className="flex justify-between text-xs font-semibold">
+                            <span className={isNothing ? "font-space-mono uppercase text-[11px] text-[#E8E8E8]" : "text-white font-bold"}>
+                              {t(item.name.toLowerCase()) || item.name}
+                            </span>
+                            <span className="font-extrabold tabular-nums" style={{ color: barColor }}>
+                              {item.volume >= 1000 ? `${(item.volume / 1000).toFixed(1)}k` : item.volume} {unit.toLowerCase()}
+                            </span>
+                          </div>
+                          <div className={`w-full h-2.5 ${isNothing ? "bg-[#222222] rounded-none" : "bg-white/6 rounded-full"} overflow-hidden`}>
+                            <div
+                              className={`h-full ${isNothing ? "rounded-none" : "rounded-full"} transition-[width] duration-300`}
+                              style={{ width: `${percent}%`, backgroundColor: barColor }}
+                            />
+                          </div>
                         </div>
                       );
-                    }
-                    const maxVol = Math.max(...muscleVolumeData.map((d) => d.volume));
-                    return [...muscleVolumeData]
-                      .sort((a, b) => b.volume - a.volume)
-                      .map((item, idx) => {
-                        const percent = maxVol > 0 ? (item.volume / maxVol) * 100 : 0;
-                        const colors = isNothing
-                          ? ["#D71921", "#FFFFFF", "#CCCCCC", "#999999", "#777777", "#555555"]
-                          : ["#30D158", "#0A84FF", "#BF5AF2", "#FF9F0A", "#FF453A", "#64D2FF"];
-                        const barColor = colors[idx % colors.length];
-                        return (
-                          <div key={item.name} className="flex flex-col gap-1.5">
-                            <div className="flex justify-between text-xs font-semibold">
-                              <span className={isNothing ? "font-space-mono uppercase text-[11px] text-[#E8E8E8]" : "text-white font-bold"}>
-                                {t(item.name.toLowerCase()) || item.name}
-                              </span>
-                              <span className="font-extrabold tabular-nums" style={{ color: barColor }}>
-                                {item.volume >= 1000 ? `${(item.volume / 1000).toFixed(1)}k` : item.volume} {unit.toLowerCase()}
-                              </span>
-                            </div>
-                            <div className={`w-full h-2.5 ${isNothing ? "bg-[#222222] rounded-none" : "bg-white/6 rounded-full"} overflow-hidden`}>
-                              <div
-                                className={`h-full ${isNothing ? "rounded-none" : "rounded-full"} transition-all duration-500`}
-                                style={{ width: `${percent}%`, backgroundColor: barColor }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      });
-                  })()}
+                    })
+                  )}
                 </div>
               )}
 
@@ -1371,7 +1390,7 @@ export function Progress({
                           triggerHaptic("light");
                           onUpdateWeight();
                         }}
-                        className={isNothing ? "mt-3 px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs" : "mt-3 px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:brightness-105 transition-all"}
+                        className={isNothing ? "mt-3 px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs" : "mt-3 px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:brightness-105 transition-colors"}
                       >
                         Registra il tuo peso iniziale
                       </button>
@@ -1427,6 +1446,7 @@ export function Progress({
                           strokeWidth={isNothing ? 2 : 2.5}
                           fillOpacity={isNothing ? 0 : 1}
                           fill={isNothing ? "none" : "url(#weightGradientPill)"}
+                          isAnimationActive={false}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -1456,7 +1476,7 @@ export function Progress({
                 placeholder="Cerca per nome scheda o esercizio..."
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
-                className="w-full bg-[#18191e] border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-all shadow-sm"
+                className="w-full bg-[#18191e] border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-colors shadow-sm"
               />
               {historySearch && (
                 <button
@@ -1561,7 +1581,7 @@ export function Progress({
                     key={logId}
                     whileTap={{ scale: 0.995 }}
                     transition={{ duration: 0.1 }}
-                    className="apple-glass-card rounded-2xl overflow-hidden hover:border-white/20 transition-all cursor-pointer border border-white/8 shadow-sm"
+                    className="apple-glass-card rounded-2xl overflow-hidden hover:border-white/20 transition-colors cursor-pointer border border-white/8 shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_80px]"
                     onClick={() => {
                       triggerHaptic("light");
                       setExpandedLogIds((prev) => ({
@@ -1662,7 +1682,7 @@ export function Progress({
                     triggerHaptic("light");
                     setIsFullHistoryOpen(true);
                   }}
-                  className="w-full py-3.5 px-4 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] mt-2 shadow-sm"
+                  className="w-full py-3.5 px-4 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider rounded-2xl transition-[transform,color,background-color,border-color,opacity] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] mt-2 shadow-sm"
                 >
                   <Calendar className="w-4 h-4 text-[#30D158]" />
                   {t("view_full_workout_history")
@@ -1763,7 +1783,7 @@ export function Progress({
                   <input
                     type="text"
                     placeholder={t("search_exercise_placeholder") || "Search exercise..."}
-                    className="w-full bg-black/40 border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-all"
+                    className="w-full bg-black/40 border border-white/10 rounded-2xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:ring-1 focus:ring-[#30D158] focus:border-[#30D158] outline-none transition-colors"
                     value={liftSearch}
                     onChange={(e) => setLiftSearch(e.target.value)}
                     autoFocus
@@ -1821,7 +1841,7 @@ export function Progress({
                           }
                           closeLiftPicker();
                         }}
-                        className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left relative group overflow-hidden ${
+                        className={`flex items-center gap-3 p-3 rounded-2xl border transition-colors text-left relative group overflow-hidden ${
                           isSelected
                             ? "border-[#30D158] bg-[#30D158]/10 ring-1 ring-[#30D158]"
                             : "border-white/6 hover:border-white/20 bg-black/40"
@@ -1859,7 +1879,7 @@ export function Progress({
                       triggerHaptic("light");
                       setPickerLimit((prev) => prev + 50);
                     }}
-                    className="w-full py-2.5 mb-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-bold text-white uppercase tracking-wider transition-all cursor-pointer"
+                    className="w-full py-2.5 mb-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-bold text-white uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {t("load_more") || "Carica altri"} ({filteredPickerExercises.length - pickerLimit})
                   </button>
@@ -1973,7 +1993,7 @@ export function Progress({
                 className={
                   isNothing
                     ? "w-full py-3 bg-[#D71921] text-white font-space-mono font-bold rounded-full uppercase tracking-[0.06em] text-xs cursor-pointer min-h-[44px]"
-                    : "w-full py-3 bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold rounded-full uppercase tracking-wider text-xs transition-all shadow-[0_6px_16px_rgba(48,209,88,0.25)] cursor-pointer min-h-[44px]"
+                    : "w-full py-3 bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold rounded-full uppercase tracking-wider text-xs transition-[transform,color,background-color,border-color,opacity] shadow-[0_6px_16px_rgba(48,209,88,0.25)] cursor-pointer min-h-[44px]"
                 }
               >
                 {t("awesome_btn") || "Awesome!"}
@@ -1984,4 +2004,4 @@ export function Progress({
       </AnimatePresence>
     </main>
   );
-}
+});

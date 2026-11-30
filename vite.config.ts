@@ -65,12 +65,38 @@ export default defineConfig({
     chunkSizeWarningLimit: 750,
     rollupOptions: {
       output: {
-        manualChunks: {
-          capacitor: ['@capacitor/core', '@capacitor/app', '@capacitor/haptics'],
-          charts: ['recharts'],
-          motion: ['motion'],
-          icons: ['lucide-react'],
-          anatomy: ['react-body-highlighter'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          const normalized = id.replace(/\\/g, '/');
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor';
+          }
+          if (
+            normalized.includes('/node_modules/@capacitor/') ||
+            normalized.includes('/node_modules/@capgo/')
+          ) {
+            return 'capacitor';
+          }
+          if (normalized.includes('/node_modules/recharts/')) {
+            return 'charts';
+          }
+          if (
+            normalized.includes('/node_modules/motion/') ||
+            normalized.includes('/node_modules/framer-motion/')
+          ) {
+            return 'motion';
+          }
+          if (normalized.includes('/node_modules/lucide-react/')) {
+            return 'icons';
+          }
+          if (normalized.includes('/node_modules/react-body-highlighter/')) {
+            return 'anatomy';
+          }
+          return undefined;
         },
       },
     },

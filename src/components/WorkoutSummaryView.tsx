@@ -3,8 +3,20 @@ import { Trophy, Clock, Dumbbell, TrendingUp, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { getVolumeComparison, getWorkoutComparisonMetrics, calculateSetVolume } from "../lib/workoutUtils";
 import { triggerHaptic } from "../lib/haptics";
-import { APPLE_SPRINGS } from "../lib/motion";
 import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
+
+const SUMMARY_TRANSITION = { duration: 0.15, ease: [0.16, 1, 0.3, 1] as const };
+
+const formatDuration = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) {
+    return `${hrs}h ${mins}m`;
+  }
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+};
 
 export function WorkoutSummaryView({
   logData,
@@ -27,49 +39,40 @@ export function WorkoutSummaryView({
     [logData, workoutLogs, unit]
   );
 
-  if (!logData || !comparisonMetrics) return null;
-
-  let totalVolume = 0;
-  let totalReps = 0;
-  logData.exercises?.forEach((ex: any) => {
-    ex.sets?.forEach((s: any) => {
-      if (s.completed && s.reps) {
-        const r = parseInt(s.reps) || 0;
-        totalReps += r;
-        totalVolume += calculateSetVolume(s);
-      }
+  const summaryStats = useMemo(() => {
+    if (!logData) return null;
+    let totalVolume = 0;
+    let totalReps = 0;
+    let totalSets = 0;
+    logData.exercises?.forEach((ex: any) => {
+      ex.sets?.forEach((s: any) => {
+        if (s.completed) {
+          totalSets += 1;
+          if (s.reps) {
+            totalReps += parseInt(s.reps) || 0;
+            totalVolume += calculateSetVolume(s);
+          }
+        }
+      });
     });
-  });
+    const volumeKg =
+      String(unit || "").toUpperCase() === "LBS" ? totalVolume * 0.453592 : totalVolume;
+    const comparisonSeed = String(logData.id || logData.date || 0)
+      .split("")
+      .reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const comparison = getVolumeComparison(volumeKg, comparisonSeed);
+    return {
+      totalVolume,
+      totalReps,
+      totalSets,
+      comparison,
+      comparisonText: comparison?.item || "",
+    };
+  }, [logData, unit]);
 
-  const formatDuration = (seconds: number) => {
-    const s = Math.max(0, Math.floor(seconds || 0));
-    const hrs = Math.floor(s / 3600);
-    const mins = Math.floor((s % 3600) / 60);
-    const secs = s % 60;
-    if (hrs > 0) {
-      return `${hrs}h ${mins}m`;
-    }
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
+  if (!logData || !comparisonMetrics || !summaryStats) return null;
 
-  // Ensure volume is converted to a base kg for comparison
-  let volumeKg = totalVolume;
-  if (String(unit || "").toUpperCase() === "LBS") {
-    volumeKg = totalVolume * 0.453592;
-  }
-
-  const comparisonSeed = String(logData.id || logData.date || Date.now())
-    .split("")
-    .reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const comparison = getVolumeComparison(volumeKg, comparisonSeed);
-  const comparisonText = comparison?.item || "";
-
-  const totalSets =
-    logData.exercises?.reduce(
-      (acc: number, ex: any) =>
-        acc + (ex.sets?.filter((s: any) => s.completed).length || 0),
-      0,
-    ) || 0;
+  const { totalVolume, totalReps, totalSets, comparison, comparisonText } = summaryStats;
 
   return (
     <div
@@ -81,10 +84,7 @@ export function WorkoutSummaryView({
     >
       {/* Dynamic Background Effects */}
       {!isNothing && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.22 }}
+        <div
           className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#30D158]/12 via-black to-black pointer-events-none"
         />
       )}
@@ -92,9 +92,9 @@ export function WorkoutSummaryView({
       <div className="flex-grow flex flex-col items-center justify-center max-w-md mx-auto w-full z-10 text-center gap-5 py-8">
         {/* Award Badge */}
         <motion.div
-          initial={isNothing ? { opacity: 0 } : { scale: 0.3, rotate: -20, opacity: 0 }}
-          animate={isNothing ? { opacity: 1 } : { scale: 1, rotate: 0, opacity: 1 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.bouncy}
+          initial={isNothing ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
+          animate={isNothing ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
           className={
             isNothing
               ? "w-20 h-20 rounded-2xl bg-[#111111] border border-[#D71921] flex items-center justify-center text-[#D71921]"
@@ -112,9 +112,9 @@ export function WorkoutSummaryView({
 
         {/* Title */}
         <motion.div
-          initial={{ opacity: 0, y: isNothing ? 6 : 15 }}
+          initial={{ opacity: 0, y: isNothing ? 6 : 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.criticallyDamped}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
         >
           <div className={isNothing ? "nothing-bracket-label text-[#D71921] flex items-center justify-center gap-1.5 mb-1.5" : "flex items-center justify-center gap-1.5 text-[#30D158] font-bold text-xs uppercase tracking-wider mb-1"}>
             {!isNothing && <Sparkles className="w-3.5 h-3.5" />}
@@ -130,9 +130,9 @@ export function WorkoutSummaryView({
 
         {/* Stat Grid (Duration & Sets) */}
         <motion.div
-          initial={{ opacity: 0, y: isNothing ? 6 : 15 }}
+          initial={{ opacity: 0, y: isNothing ? 6 : 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : APPLE_SPRINGS.criticallyDamped}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
           className="grid grid-cols-2 gap-3 w-full"
         >
           <div className="apple-glass-card rounded-3xl p-5 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
@@ -162,9 +162,9 @@ export function WorkoutSummaryView({
 
         {/* Comparison Metrics vs Previous Session */}
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={APPLE_SPRINGS.criticallyDamped}
+          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
           className="apple-glass-card rounded-3xl p-5 w-full flex flex-col gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
         >
           <div className="flex items-center justify-between border-b border-white/6 pb-2.5">
@@ -220,9 +220,9 @@ export function WorkoutSummaryView({
         {/* Total Volume Hero Card */}
         {totalVolume > 0 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={APPLE_SPRINGS.criticallyDamped}
+            transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
             className="w-full relative"
           >
             <div className="apple-glass-card rounded-3xl p-6 flex flex-col items-center shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
@@ -260,9 +260,9 @@ export function WorkoutSummaryView({
         {/* Total Reps Hero Card (for bodyweight workouts) */}
         {totalVolume === 0 && totalReps > 0 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={APPLE_SPRINGS.criticallyDamped}
+            transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
             className="w-full relative"
           >
             <div className="apple-glass-card rounded-3xl p-6 flex flex-col items-center shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
@@ -285,9 +285,9 @@ export function WorkoutSummaryView({
 
       {/* Sticky Bottom Finish Button */}
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={APPLE_SPRINGS.criticallyDamped}
+        transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
         className="pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-2 px-4 w-full max-w-md mx-auto z-10 sticky bottom-0"
       >
         <button
@@ -298,7 +298,7 @@ export function WorkoutSummaryView({
           className={
             isNothing
               ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-xs py-4 rounded-full hover:opacity-90 transition-opacity cursor-pointer uppercase tracking-[0.08em] min-h-[44px]"
-              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(48,209,88,0.3)] hover:brightness-105 active:scale-95 transition-all cursor-pointer uppercase tracking-wider min-h-[44px]"
+              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(48,209,88,0.3)] hover:brightness-105 active:scale-95 transition-[filter,transform] duration-150 cursor-pointer uppercase tracking-wider min-h-[44px]"
           }
         >
           {t("finish_workout") || "Finish"}

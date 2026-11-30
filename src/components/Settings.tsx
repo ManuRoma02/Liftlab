@@ -68,7 +68,7 @@ function AppleSwitch({
   );
 }
 
-export function Settings({
+export const Settings = React.memo(function Settings({
   t,
   unit,
   setUnit,
@@ -284,7 +284,7 @@ export function Settings({
                       triggerHaptic("selection");
                       setTheme("default");
                     }}
-                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-colors cursor-pointer ${
                       theme !== "nothing"
                         ? "bg-[#1f2026] border-[#30D158] shadow-[0_0_20px_rgba(48,209,88,0.18)]"
                         : "bg-[#080808] border-[#262626] hover:border-[#333333] opacity-75"
@@ -316,7 +316,7 @@ export function Settings({
                       triggerHaptic("selection");
                       setTheme("nothing");
                     }}
-                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-all cursor-pointer ${
+                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-colors cursor-pointer ${
                       theme === "nothing"
                         ? "bg-[#111111] border-[#D71921]"
                         : "bg-black/30 border-white/10 hover:border-white/20 opacity-70"
@@ -373,7 +373,7 @@ export function Settings({
                         triggerHaptic("light");
                         setLanguage(code);
                       }}
-                      className={`px-3 py-1.5 font-bold text-xs uppercase transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 font-bold text-xs uppercase transition-colors cursor-pointer ${
                         isNothing
                           ? `rounded-md font-space-mono ${
                               language === code ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -412,7 +412,7 @@ export function Settings({
                     triggerHaptic("light");
                     setUnit("KG");
                   }}
-                  className={`px-3.5 py-1.5 font-bold text-xs transition-all uppercase cursor-pointer ${
+                  className={`px-3.5 py-1.5 font-bold text-xs transition-colors uppercase cursor-pointer ${
                     isNothing
                       ? `rounded-md font-space-mono ${
                           unit.toUpperCase() === "KG" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -429,7 +429,7 @@ export function Settings({
                     triggerHaptic("light");
                     setUnit("LBS");
                   }}
-                  className={`px-3.5 py-1.5 font-bold text-xs transition-all uppercase cursor-pointer ${
+                  className={`px-3.5 py-1.5 font-bold text-xs transition-colors uppercase cursor-pointer ${
                     isNothing
                       ? `rounded-md font-space-mono ${
                           unit.toUpperCase() === "LBS" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -467,7 +467,7 @@ export function Settings({
                     setRestTimer(Math.max(0, restTimer - 15));
                   }}
                   aria-label="Decrease rest timer by 15 seconds"
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-[transform,color,background-color,border-color,opacity] cursor-pointer"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -480,7 +480,7 @@ export function Settings({
                     setRestTimer(restTimer + 15);
                   }}
                   aria-label="Increase rest timer by 15 seconds"
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-[transform,color,background-color,border-color,opacity] cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -503,7 +503,7 @@ export function Settings({
                   setShowRpe(!showRpe);
                 }
               }}
-              className="flex items-center justify-between gap-3 p-4 hover:bg-white/5 active:bg-white/10 active:scale-[0.99] transition-all cursor-pointer select-none"
+              className="flex items-center justify-between gap-3 p-4 hover:bg-white/5 active:bg-white/10 active:scale-[0.99] transition-[transform,color,background-color,border-color,opacity] cursor-pointer select-none"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[#BF5AF2] flex items-center justify-center text-white shrink-0">
@@ -584,7 +584,7 @@ export function Settings({
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("epley");
                   }}
-                  className={`px-3 py-1.5 font-bold text-xs transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 font-bold text-xs transition-colors cursor-pointer ${
                     isNothing
                       ? `rounded-md font-space-mono uppercase ${
                           oneRepMaxFormula === "epley" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -601,7 +601,7 @@ export function Settings({
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("brzycki");
                   }}
-                  className={`px-3 py-1.5 font-bold text-xs transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 font-bold text-xs transition-colors cursor-pointer ${
                     isNothing
                       ? `rounded-md font-space-mono uppercase ${
                           oneRepMaxFormula === "brzycki" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -639,7 +639,7 @@ export function Settings({
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
               </button>
             )}
           </div>
@@ -667,7 +667,7 @@ export function Settings({
                   {t("privacyPolicy")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
             </button>
 
             <button
@@ -685,7 +685,7 @@ export function Settings({
                   {t("termsOfService")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
             </button>
 
             <button
@@ -703,7 +703,7 @@ export function Settings({
                   {t("exportData")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
             </button>
 
             <button
@@ -721,7 +721,7 @@ export function Settings({
                   {t("import_local_data") || "Import Local Data"}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
             </button>
             <input
               ref={importInputRef}
@@ -754,7 +754,7 @@ export function Settings({
                     {t("restore_pre_import") || "Undo Last Import (Restore Snapshot)"}
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
               </button>
             )}
           </div>
@@ -833,7 +833,7 @@ export function Settings({
                 transition={reduce ? reducedFade : pressTransition}
                 disabled={isCheckingOta || isDownloadingOta}
                 onClick={handleCheckOta}
-                className="w-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer border border-white/10 disabled:opacity-50"
+                className="w-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer border border-white/10 disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${isCheckingOta ? "animate-spin text-[#30D158]" : "text-[#30D158]"}`} />
                 <span>
@@ -1020,7 +1020,7 @@ export function Settings({
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#FF453A] group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-[#FF453A] group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
               </button>
             </div>
           </div>
@@ -1038,4 +1038,4 @@ export function Settings({
       </main>
     </div>
   );
-}
+});

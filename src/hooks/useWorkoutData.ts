@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -108,7 +108,7 @@ export function useWorkoutData() {
     return defaultData;
   });
 
-  const saveUserData = async (data: any) => {
+  const saveUserData = useCallback(async (data: any) => {
     const existing = localStorage.getItem("liftlab_guest_data");
     const merged = parseGuestObject(existing);
     const updated = { ...merged, ...data, updatedAt: new Date().toISOString() };
@@ -116,7 +116,7 @@ export function useWorkoutData() {
     setUserData(updated);
     if (data.language) setLanguage(data.language);
     if (data.unit) setUnit(data.unit);
-  };
+  }, []);
 
   const [sharingRoutine, setSharingRoutine] = useState<RoutineData | null>(null);
   const [isImportCodeOpen, setIsImportCodeOpen] = useState(false);
@@ -221,11 +221,11 @@ export function useWorkoutData() {
     return saved ? parseInt(saved, 10) : 3;
   });
 
-  const setWeeklyGoal = (n: number) => {
+  const setWeeklyGoal = useCallback((n: number) => {
     setWeeklyGoalState(n);
     localStorage.setItem("liftlab_weekly_goal", String(n));
     saveUserData({ weeklyGoal: n });
-  };
+  }, [saveUserData]);
 
   const [showTutorial, setShowTutorial] = useState(false);
   const [currentWeight, setCurrentWeight] = useState<number>(() => {
@@ -302,11 +302,11 @@ export function useWorkoutData() {
     }
   }, [theme]);
 
-  const setAppTheme = (newTheme: AppTheme) => {
+  const setAppTheme = useCallback((newTheme: AppTheme) => {
     setTheme(newTheme);
     localStorage.setItem("liftlab_theme", newTheme);
     saveUserData({ theme: newTheme });
-  };
+  }, [saveUserData]);
 
   const [isEmptyPromptOpen, setIsEmptyPromptOpen] = useState(false);
   const [isUpdateTemplatePromptOpen, setIsUpdateTemplatePromptOpen] = useState(false);
@@ -790,8 +790,10 @@ export function useWorkoutData() {
     };
   }, []);
 
-  const t = (key: string) =>
-    translations[language]?.[key] || translations["en"]?.[key] || key;
+  const t = useCallback(
+    (key: string) => translations[language]?.[key] || translations["en"]?.[key] || key,
+    [language],
+  );
 
   const updatePRsFromWorkout = async (_workout: RoutineData) => {
     // PRs are built reactively from workoutLogs in workoutUtils
@@ -943,23 +945,26 @@ export function useWorkoutData() {
     }
   };
 
-  const navigateTo = (tab: string) => {
-    setPrevTab(activeTab);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const prevTabRef = useRef(prevTab);
+  prevTabRef.current = prevTab;
+  const isLiveWorkoutActiveRef = useRef(isLiveWorkoutActive);
+  isLiveWorkoutActiveRef.current = isLiveWorkoutActive;
+  const routinesRef = useRef(routines);
+  routinesRef.current = routines;
+  const liveRoutineIdRef = useRef(liveRoutineId);
+  liveRoutineIdRef.current = liveRoutineId;
+  const activeRoutineIdRef = useRef(activeRoutineId);
+  activeRoutineIdRef.current = activeRoutineId;
+  const overlayBackHandlerRef = useRef<null | (() => boolean)>(null);
+
+  const navigateTo = useCallback((tab: string) => {
+    setPrevTab(activeTabRef.current);
     setActiveTab(tab);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     window.history.pushState({ tab }, "", window.location.href);
-  };
-
-  const activeTabRef = useRef(activeTab);
-  const prevTabRef = useRef(prevTab);
-  const isLiveWorkoutActiveRef = useRef(isLiveWorkoutActive);
-  const overlayBackHandlerRef = useRef<null | (() => boolean)>(null);
-
-  useEffect(() => {
-    activeTabRef.current = activeTab;
-    prevTabRef.current = prevTab;
-    isLiveWorkoutActiveRef.current = isLiveWorkoutActive;
-  }, [activeTab, prevTab, isLiveWorkoutActive]);
+  }, []);
 
   const dismissSubview = (currentTab = activeTabRef.current) => {
     const safePrev =
@@ -1110,7 +1115,7 @@ export function useWorkoutData() {
     };
   }, [setActiveTab]);
 
-  const beginFreshLiveWorkout = async (id: string) => {
+  const beginFreshLiveWorkout = useCallback(async (id: string) => {
     await stopLiveWorkoutNotification();
     removeJsonAtomic("liftlab_live_progress");
     localStorage.removeItem("liftlab_live_elapsed");
@@ -1124,7 +1129,7 @@ export function useWorkoutData() {
     setLiveRoutineId(id);
     setLiveWorkoutKey((prev) => prev + 1);
     setIsLiveWorkoutActive(true);
-    const targetRoutine = routines.find((r) => r.id === id);
+    const targetRoutine = routinesRef.current.find((r) => r.id === id);
     const firstEx = targetRoutine?.exercises?.[0];
     const startResult = await startLiveWorkoutNotification({
       currentExercise: firstEx?.title || targetRoutine?.name || "Live Workout",
@@ -1138,16 +1143,16 @@ export function useWorkoutData() {
       showToast("Could not start the live workout notification.", "error");
     }
     navigateTo("live_editor");
-  };
+  }, [navigateTo]);
 
-  const handleStartLiveWorkout = (id: string) => {
-    if (isLiveWorkoutActive) {
+  const handleStartLiveWorkout = useCallback((id: string) => {
+    if (isLiveWorkoutActiveRef.current) {
       setPendingStartRoutineId(id);
       setIsReplaceWorkoutConfirmOpen(true);
       return;
     }
     void beginFreshLiveWorkout(id);
-  };
+  }, [beginFreshLiveWorkout]);
 
   const handleConfirmReplaceWorkout = () => {
     setIsReplaceWorkoutConfirmOpen(false);
@@ -1209,12 +1214,11 @@ export function useWorkoutData() {
     navigateTo("live_editor");
   };
 
-  const handleToggleFavoriteRoutine = async (id: string) => {
-    const routine = routines.find((r) => r.id === id);
-    if (!routine) return;
-    const updated = { ...routine, favorite: !routine.favorite };
-    setRoutines((prev) => prev.map((r) => (r.id === id ? updated : r)));
-  };
+  const handleToggleFavoriteRoutine = useCallback(async (id: string) => {
+    setRoutines((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)),
+    );
+  }, []);
 
   const handleSaveExerciseRestPreset = (title: string, seconds: number) => {
     const key = title.trim().toLowerCase();
@@ -1482,57 +1486,57 @@ export function useWorkoutData() {
     }
   };
 
-  const handleDeleteRoutine = async (id: string) => {
-    if (isLiveWorkoutActive && (liveRoutineId === id || activeRoutineId === id)) {
+  const handleDeleteRoutine = useCallback(async (id: string) => {
+    if (isLiveWorkoutActiveRef.current && (liveRoutineIdRef.current === id || activeRoutineIdRef.current === id)) {
       showToast(t("cannot_delete_active_routine") || "Impossibile eliminare una scheda durante un allenamento attivo.", "error");
       return;
     }
     setRoutines((prev) => prev.filter((r) => r.id !== id));
-  };
+  }, [t]);
 
-  const handleDeleteWorkoutLog = async (logId: string) => {
+  const handleDeleteWorkoutLog = useCallback(async (logId: string) => {
     setWorkoutLogs((prev) => prev.filter((l) => (l.id || String(getLogDate(l).getTime())) !== logId));
-  };
+  }, []);
 
-  const handleDuplicateRoutine = async (routine: RoutineData) => {
+  const handleDuplicateRoutine = useCallback(async (routine: RoutineData) => {
     const duplicated: RoutineData = {
       ...routine,
       id: crypto.randomUUID(),
       name: `${routine.name} (Copy)`,
     };
     setRoutines((prev) => [...prev, duplicated]);
-  };
+  }, []);
 
-  const setAppLanguage = (lang: string) => {
+  const setAppLanguage = useCallback((lang: string) => {
     setLanguage(lang);
     saveUserData({ language: lang });
-  };
+  }, [saveUserData]);
 
-  const setAppRestTimer = (time: number) => {
+  const setAppRestTimer = useCallback((time: number) => {
     setRestTimer(time);
     saveUserData({ restTimer: time });
-  };
+  }, [saveUserData]);
 
-  const handleSetShowRpe = async (show: boolean) => {
+  const handleSetShowRpe = useCallback(async (show: boolean) => {
     setShowRpe(show);
     await saveUserData({ showRpe: show });
-  };
+  }, [saveUserData]);
 
-  const setAppWeight = (w: number) => {
+  const setAppWeight = useCallback((w: number) => {
     setCurrentWeight(w);
     const newLog = { date: new Date().toISOString(), weight: w };
     const updated = [...weightLogsRef.current, newLog];
     weightLogsRef.current = updated;
     setWeightLogs(updated);
     saveUserData({ currentWeight: w, weightLogs: updated });
-  };
+  }, [saveUserData]);
 
-  const setAppDashboardStats = (stats: string[]) => {
+  const setAppDashboardStats = useCallback((stats: string[]) => {
     setDashboardStats(stats);
     saveUserData({ dashboardStats: stats });
-  };
+  }, [saveUserData]);
 
-  const handleCreateRoutine = () => {
+  const handleCreateRoutine = useCallback(() => {
     const freshDraft: RoutineData = {
       id: crypto.randomUUID(),
       name: "",
@@ -1544,12 +1548,12 @@ export function useWorkoutData() {
     setActiveRoutineId(freshDraft.id);
     writeJsonAtomic("liftlab_routine_edit_draft", freshDraft);
     navigateTo("routine_editor");
-  };
+  }, [navigateTo]);
 
-  const handleOpenExerciseDetails = (ex: ExerciseData) => {
+  const handleOpenExerciseDetails = useCallback((ex: ExerciseData) => {
     setActiveExercise(ex);
     navigateTo("exercise_details");
-  };
+  }, [navigateTo]);
 
   const handleDetailsAddExercise = (exDef: ExerciseData) => {
     const titleKey = String(exDef.title || "").trim().toLowerCase();
@@ -1612,6 +1616,12 @@ export function useWorkoutData() {
     }
     setActiveTab(prevTab);
   };
+
+  const loadStarterRoutines = useCallback(() => {
+    setRoutines(DEFAULT_STARTER_ROUTINES);
+    writeJsonAtomic("liftlab_routines", DEFAULT_STARTER_ROUTINES);
+    showToast(language === "it" ? "Schede iniziali caricate" : (t("restore_starter_routines") || "Starter routines loaded"), "success");
+  }, [language, t]);
 
   return {
     userData,
@@ -1746,10 +1756,6 @@ export function useWorkoutData() {
     editingRoutineDraft,
     setEditingRoutineDraft,
     restartTutorial,
-    loadStarterRoutines: () => {
-      setRoutines(DEFAULT_STARTER_ROUTINES);
-      writeJsonAtomic("liftlab_routines", DEFAULT_STARTER_ROUTINES);
-      showToast(language === "it" ? "Schede iniziali caricate" : (t("restore_starter_routines") || "Starter routines loaded"), "success");
-    },
+    loadStarterRoutines,
   };
 }

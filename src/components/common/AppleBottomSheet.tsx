@@ -7,11 +7,10 @@ import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
-import { APPLE_SPRINGS } from "../../lib/motion";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
-import { NOTHING_TRANSITIONS, useIsNothingTheme } from "../../lib/theme";
+import { NOTHING_EASE, useIsNothingTheme } from "../../lib/theme";
 
 export interface AppleBottomSheetProps {
   isOpen: boolean;
@@ -70,11 +69,8 @@ export function AppleBottomSheet({
   const sheetContent = (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <div
           key="apple-sheet-wrapper"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
           className="fixed inset-0 z-[9999] flex flex-col justify-end md:justify-center md:items-center p-0 md:p-6 pointer-events-none"
         >
           {/* Translucent Backdrop Dimming Scrim */}
@@ -83,8 +79,8 @@ export function AppleBottomSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            style={dragX > 0 ? { opacity: scrimOpacity } : undefined}
+            transition={{ duration: 0.14, ease: "easeOut" }}
             onPointerDown={hapticPress("light")}
             onClick={onClose}
             className="fixed inset-0 bg-black/80 opacity-100 pointer-events-auto"
@@ -101,7 +97,11 @@ export function AppleBottomSheet({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={isNothing ? NOTHING_TRANSITIONS.sheet : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={
+              isNothing
+                ? { duration: 0.16, ease: NOTHING_EASE }
+                : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }
+            }
             drag="y"
             dragControls={dragControls}
             dragListener={false}
@@ -115,10 +115,7 @@ export function AppleBottomSheet({
               }
             }}
             {...swipeHandlers}
-            style={{
-              ...swipeStyle,
-              transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
-            }}
+            style={swipeStyle}
             className={`nothing-bottom-sheet pointer-events-auto w-full ${maxWidth} ${maxHeight} flex flex-col overflow-hidden ${
               isNothing
                 ? "bg-[#111111] border-t border-[#333333] rounded-t-2xl md:rounded-2xl md:border md:border-[#333333]"
@@ -195,7 +192,7 @@ export function AppleBottomSheet({
               {children}
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

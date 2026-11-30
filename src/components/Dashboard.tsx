@@ -74,6 +74,7 @@ export const Dashboard = React.memo(
     onDeleteLog,
     userName: userNameProp,
     language,
+    isActive = true,
   }: {
     t: any;
     unit: string;
@@ -94,6 +95,7 @@ export const Dashboard = React.memo(
     onDeleteLog?: (id: string) => void;
     userName?: string;
     language?: string;
+    isActive?: boolean;
   }) => {
     const isNothing = useIsNothingTheme();
     const pressAnim = isNothing ? NOTHING_TRANSITIONS.micro : homePress;
@@ -338,8 +340,9 @@ export const Dashboard = React.memo(
     const [editableGoal, setEditableGoal] = useState(weeklyGoal);
 
     useEffect(() => {
+      if (!isActive) return;
       const handleBack = (event: Event) => {
-        if (event.defaultPrevented) return;
+        if (!isActive || event.defaultPrevented) return;
         if (isCustomizeStatsOpen) {
           event.preventDefault();
           setIsCustomizeStatsOpen(false);
@@ -369,6 +372,7 @@ export const Dashboard = React.memo(
       window.addEventListener("liftlab:back", handleBack);
       return () => window.removeEventListener("liftlab:back", handleBack);
     }, [
+      isActive,
       isCustomizeStatsOpen,
       isGoalModalOpen,
       isPRModalOpen,
@@ -461,7 +465,7 @@ export const Dashboard = React.memo(
               className={
                 isNothing
                   ? "w-11 h-11 rounded-full bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:text-white hover:border-[#666666] flex items-center justify-center transition-colors cursor-pointer"
-                  : "w-11 h-11 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#30D158] hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-sm"
+                  : "w-11 h-11 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#30D158] hover:text-white flex items-center justify-center transition-[transform,color,background-color,border-color,opacity] active:scale-95 cursor-pointer shadow-sm"
               }
             >
               <Scale className="w-5 h-5" strokeWidth={isNothing ? 1.5 : 2} />
@@ -475,7 +479,7 @@ export const Dashboard = React.memo(
               className={
                 isNothing
                   ? "w-11 h-11 rounded-full bg-[#161616] border border-[#333333] text-[#999999] hover:text-white hover:border-[#666666] flex items-center justify-center transition-colors cursor-pointer"
-                  : "w-11 h-11 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#8E8E93] hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                  : "w-11 h-11 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#8E8E93] hover:text-white flex items-center justify-center transition-[transform,color,background-color,border-color,opacity] active:scale-95 cursor-pointer"
               }
             >
               <SettingsIcon className="w-5 h-5" strokeWidth={isNothing ? 1.5 : 2} />
@@ -521,7 +525,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       setSelectedDayIndex(idx);
                     }}
-                    className={`flex flex-col items-center gap-1.5 transition-all duration-200 flex-1 py-2.5 ${
+                    className={`flex flex-col items-center gap-1.5 transition-colors duration-200 flex-1 py-2.5 ${
                       isNothing ? "rounded-lg" : "rounded-2xl"
                     } relative cursor-pointer ${
                       isNothing
@@ -547,7 +551,7 @@ export const Dashboard = React.memo(
                       {day.label}
                     </span>
                     <div
-                      className={`relative w-7 h-7 ${isNothing ? "rounded" : "rounded-xl"} flex items-center justify-center text-xs font-bold tabular-nums transition-all ${
+                      className={`relative w-7 h-7 ${isNothing ? "rounded" : "rounded-xl"} flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
                         isNothing
                           ? hasWorkout
                             ? isSelected
@@ -686,7 +690,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("medium");
                     onStartLiveWorkout(nextRoutine.id);
                   }}
-                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2 rounded-full hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer shrink-0" : "bg-[#30D158] text-black font-black text-xs px-4 py-2 rounded-full hover:brightness-105 active:scale-95 transition-all shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center gap-1.5 cursor-pointer shrink-0"}
+                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2 rounded-full hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer shrink-0" : "bg-[#30D158] text-black font-black text-xs px-4 py-2 rounded-full hover:brightness-105 active:scale-95 transition-[transform,color,background-color,border-color,opacity] shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center gap-1.5 cursor-pointer shrink-0"}
                 >
                   <Play className={`w-3.5 h-3.5 ${isNothing ? "fill-white" : "fill-black"}`} />
                   <span>Avvia</span>
@@ -760,7 +764,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("medium");
                     onStartLiveWorkout("empty");
                   }}
-                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2.5 rounded-full hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer" : "bg-[#30D158] text-black font-black text-xs px-4 py-2.5 rounded-full hover:brightness-105 transition-all shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center gap-1.5 cursor-pointer"}
+                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2.5 rounded-full hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer" : "bg-[#30D158] text-black font-black text-xs px-4 py-2.5 rounded-full hover:brightness-105 transition-colors shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center gap-1.5 cursor-pointer"}
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>{t("start_empty") || "Allenamento Libero"}</span>
@@ -772,7 +776,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("light");
                     navigateTo("workout");
                   }}
-                  className={isNothing ? "bg-transparent hover:border-[#666666] border border-[#333333] text-[#E8E8E8] font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2.5 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer" : "bg-white/8 hover:bg-white/12 border border-white/10 text-white font-bold text-xs px-4 py-2.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer"}
+                  className={isNothing ? "bg-transparent hover:border-[#666666] border border-[#333333] text-[#E8E8E8] font-space-mono uppercase tracking-[0.06em] font-bold text-xs px-4 py-2.5 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer" : "bg-white/8 hover:bg-white/12 border border-white/10 text-white font-bold text-xs px-4 py-2.5 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer"}
                 >
                   <Dumbbell className="w-3.5 h-3.5 text-[#8E8E93]" />
                   <span>{t("view_routines") || "Schede"}</span>
@@ -796,7 +800,7 @@ export const Dashboard = React.memo(
                 setIsStreakModalOpen(true);
               }}
               data-testid="streak-card"
-              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-white/[0.035] hover:bg-white/[0.065] border border-white/[0.07] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-all active:scale-[0.98] group relative overflow-hidden"}
+              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-white/[0.035] hover:bg-white/[0.065] border border-white/[0.07] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-[transform,color,background-color,border-color,opacity] active:scale-[0.98] group relative overflow-hidden"}
             >
               <div className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-1.5 text-[#8E8E93]">
@@ -842,7 +846,7 @@ export const Dashboard = React.memo(
                 setIsGoalModalOpen(true);
               }}
               data-testid="weekly-goal-card"
-              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-white/[0.035] hover:bg-white/[0.065] border border-white/[0.07] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-all active:scale-[0.98] group relative overflow-hidden"}
+              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-white/[0.035] hover:bg-white/[0.065] border border-white/[0.07] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between text-left cursor-pointer transition-[transform,color,background-color,border-color,opacity] active:scale-[0.98] group relative overflow-hidden"}
             >
               <div className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-1.5 text-[#8E8E93]">
@@ -901,7 +905,7 @@ export const Dashboard = React.memo(
                       {Array.from({ length: weeklyGoal }).map((_, i) => (
                         <div
                           key={i}
-                          className={`w-2.5 sm:w-3 h-1 rounded-full transition-all duration-300 ${
+                          className={`w-2.5 sm:w-3 h-1 rounded-full transition-colors duration-300 ${
                             i < workoutsThisWeek
                               ? "bg-[#30D158] shadow-[0_0_6px_rgba(48,209,88,0.5)]"
                               : "bg-white/10"
@@ -966,7 +970,7 @@ export const Dashboard = React.memo(
                       cells.push(
                         <div
                           key={idx}
-                          className={`aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold transition-all tabular-nums ${
+                          className={`aspect-square rounded-xl flex items-center justify-center text-[11px] font-bold transition-colors tabular-nums ${
                             day.isToday
                               ? "ring-2 ring-[#30D158] " + (day.hasWorkout ? "bg-[#30D158] text-black" : "bg-white/10 text-[#30D158]")
                               : day.hasWorkout
@@ -1057,7 +1061,7 @@ export const Dashboard = React.memo(
                           <span className="text-[10px] text-[#8E8E93] tabular-nums">{count}</span>
                           <div className="w-full rounded-t-sm relative" style={{ height: "40px" }}>
                             <div
-                              className="absolute bottom-0 w-full rounded-t bg-[#30D158]/70 transition-all duration-500"
+                              className="absolute bottom-0 w-full rounded-t bg-[#30D158]/70 transition-[height] duration-500"
                               style={{ height: `${Math.max(h, count > 0 ? 10 : 0)}%` }}
                             />
                             <div className="absolute bottom-0 w-full border-b-2 border-white/10" />
@@ -1070,7 +1074,7 @@ export const Dashboard = React.memo(
                       <span className="text-[10px] text-[#30D158] font-bold tabular-nums">{workoutsThisWeek}</span>
                       <div className="w-full rounded-t-sm relative" style={{ height: "40px" }}>
                         <div
-                          className="absolute bottom-0 w-full rounded-t bg-[#30D158] transition-all duration-500"
+                          className="absolute bottom-0 w-full rounded-t bg-[#30D158] transition-[height] duration-500"
                           style={{ height: `${Math.min((workoutsThisWeek / editableGoal) * 100, 100)}%` }}
                         />
                         <div className="absolute bottom-0 w-full border-b-2 border-[#30D158]/40" />
@@ -1092,7 +1096,7 @@ export const Dashboard = React.memo(
                           setEditableGoal(n);
                           setWeeklyGoal(n);
                         }}
-                        className={`flex-1 min-h-[44px] py-2.5 rounded-xl font-bold text-sm transition-all cursor-pointer ${editableGoal === n ? "bg-[#30D158] text-black shadow-[0_0_12px_rgba(48,209,88,0.4)]" : "bg-white/8 text-[#8E8E93] hover:text-white hover:bg-white/15"}`}
+                        className={`flex-1 min-h-[44px] py-2.5 rounded-xl font-bold text-sm transition-colors cursor-pointer ${editableGoal === n ? "bg-[#30D158] text-black shadow-[0_0_12px_rgba(48,209,88,0.4)]" : "bg-white/8 text-[#8E8E93] hover:text-white hover:bg-white/15"}`}
                       >
                         {n}
                       </button>
@@ -1224,7 +1228,7 @@ export const Dashboard = React.memo(
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2">
               {/* Option A: Scheduled or Default Starter Routine */}
               {nextRoutine ? (
-                <div className="bg-white/5 hover:bg-white/8 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all group">
+                <div className="bg-white/5 hover:bg-white/8 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors group">
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#30D158] bg-[#30D158]/10 px-2 py-0.5 rounded-full">
@@ -1246,7 +1250,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("medium");
                       onStartLiveWorkout(nextRoutine.id);
                     }}
-                    className="w-full bg-[#30D158] text-black font-extrabold text-sm py-3.5 rounded-2xl hover:brightness-105 active:scale-95 transition-all shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full bg-[#30D158] text-black font-extrabold text-sm py-3.5 rounded-2xl hover:brightness-105 active:scale-95 transition-[transform,color,background-color,border-color,opacity] shadow-[0_4px_14px_rgba(48,209,88,0.35)] flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-black" />
                     <span>{t("start_today_routine") || "Avvia Scheda di Oggi"}</span>
@@ -1255,7 +1259,7 @@ export const Dashboard = React.memo(
               ) : null}
 
               {/* Option B: Freestyle Session */}
-              <div className="bg-white/5 hover:bg-white/8 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+              <div className="bg-white/5 hover:bg-white/8 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#0A84FF] bg-[#0A84FF]/10 px-2 py-0.5 rounded-full mb-2 inline-block">
                     {(t("freestyle") !== "freestyle" && t("freestyle")) || "Libero"}
@@ -1272,7 +1276,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("medium");
                     onStartLiveWorkout("empty");
                   }}
-                  className="w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm py-3.5 rounded-2xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm py-3.5 rounded-2xl active:scale-95 transition-[transform,color,background-color,border-color,opacity] flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t("start_empty") || "Allenamento Libero"}</span>
@@ -1337,7 +1341,7 @@ export const Dashboard = React.memo(
                   triggerHaptic("medium");
                   onStartLiveWorkout(nextRoutine?.id || "empty");
                 }}
-                className="bg-white/10 hover:bg-white/15 text-white text-xs font-bold px-4 py-3 rounded-xl border border-white/10 shrink-0 cursor-pointer active:scale-95 transition-all"
+                className="bg-white/10 hover:bg-white/15 text-white text-xs font-bold px-4 py-3 rounded-xl border border-white/10 shrink-0 cursor-pointer active:scale-95 transition-[transform,color,background-color,border-color,opacity]"
               >
                 {(t("start_first_workout_cta") !== "start_first_workout_cta" && t("start_first_workout_cta")) || "Inizia ora"}
               </button>
@@ -1353,7 +1357,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1379,7 +1383,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1405,7 +1409,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       setIsPRModalOpen(true);
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-xl bg-[#FFD60A]/12 border border-[#FFD60A]/25 flex items-center justify-center text-[#FFD60A]"}>
@@ -1431,7 +1435,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#0A84FF]/12 border border-[#0A84FF]/25 flex items-center justify-center text-[#0A84FF]">
@@ -1457,7 +1461,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1484,7 +1488,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       onUpdateWeight();
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-xl bg-[#FF9F0A]/12 border border-[#FF9F0A]/25 flex items-center justify-center text-[#FF9F0A]"}>
@@ -1510,7 +1514,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1536,7 +1540,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all group"
+                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[#8E8E93]">
                       <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1579,7 +1583,7 @@ export const Dashboard = React.memo(
                             triggerHaptic("light");
                             setSelectedChartTab("volume");
                           }}
-                          className={`px-3 py-1 font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1 font-bold transition-colors cursor-pointer ${
                             isNothing
                               ? `rounded-md font-space-mono uppercase text-[11px] tracking-[0.06em] ${
                                   effectiveChartTab === "volume" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -1598,7 +1602,7 @@ export const Dashboard = React.memo(
                             triggerHaptic("light");
                             setSelectedChartTab("weight");
                           }}
-                          className={`px-3 py-1 font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1 font-bold transition-colors cursor-pointer ${
                             isNothing
                               ? `rounded-md font-space-mono uppercase text-[11px] tracking-[0.06em] ${
                                   effectiveChartTab === "weight" ? "bg-white text-black" : "text-[#999999] hover:text-white"
@@ -1743,7 +1747,7 @@ export const Dashboard = React.memo(
               return (
                 <label
                   key={stat.id}
-                  className={`flex items-center justify-between p-3.5 min-h-[52px] rounded-2xl border cursor-pointer transition-all active:scale-[0.99] ${
+                  className={`flex items-center justify-between p-3.5 min-h-[52px] rounded-2xl border cursor-pointer transition-[transform,color,background-color,border-color,opacity] active:scale-[0.99] ${
                     isActive
                       ? "apple-glass-card border-[#30D158]/40 text-white"
                       : "bg-white/5 border-white/8 text-[#8E8E93] hover:bg-white/10"

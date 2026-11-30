@@ -1,8 +1,8 @@
 {
-  "version": "1.0.41",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.41.zip",
-  "checksum": "a7300e405f3544f70509cbb4a6d317d420bf9515529d7a530cd2a8ef33da37fc",
-  "releaseDate": "2026-11-29T09:58:38.930Z",
-  "notes": "• **Animazioni & Performance**: eliminate transizioni lente, blur pesanti su WebView, re-render 1Hz in sessione live e conflitti swipe-back; aggiunto hotpath Rust (fast-anything) per la ricerca esercizi.\\n• **Fix Stabilità & Bug**: risolti overwrite sessione live, AudioContext leak, doppi modali/back stack, versioning OTA e localizzazione.\\n• **Tema Nothing OS Assoluto**: estetica Nothing completa su ogni schermata, grafici, timer LED, toast e modali.",
-  "bundleSizeMb": "11.41"
+  "version": "1.0.42",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.42.zip",
+  "checksum": "1dd8b39eae455e8159081b79481ca8ef31b80c2a020cd4c794e6e9345164c030",
+  "releaseDate": "2026-11-30T18:53:13.836Z",
+  "notes": "• **Cambio Schermata Fluido**: eliminato lag al cambio tab con keep-alive, rimozione popLayout/layoutId e micro-transizioni CSS GPU a 110ms.\\n• **Ottimizzazione Render & Bundle**: windowing progressivo catalogo esercizi, grafici Progress/Dashboard istantanei, timer/card RoutineEditor memoizzati e chunk index ridotto del 42%.",
+  "bundleSizeMb": "12.64"
 }

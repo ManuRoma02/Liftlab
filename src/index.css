@@ -247,8 +247,8 @@ body::before {
 
 .console-topbar {
   background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   transform: translateZ(0);
   will-change: transform;
@@ -256,8 +256,8 @@ body::before {
 
 .apple-floating-dock {
   background: rgba(22, 22, 24, 0.88);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 
     0 16px 36px -6px rgba(0, 0, 0, 0.65),
@@ -279,8 +279,8 @@ body::before {
 
 .console-nav {
   background: rgba(18, 18, 20, 0.88);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.5);
   transform: translateZ(0);
@@ -299,6 +299,54 @@ body::before {
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+@keyframes tabEnterFromRight {
+  from {
+    opacity: 0.9;
+    transform: translate3d(8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tabEnterFromLeft {
+  from {
+    opacity: 0.9;
+    transform: translate3d(-8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tabEnterFade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.tab-enter-right {
+  animation: tabEnterFromRight 110ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-enter-left {
+  animation: tabEnterFromLeft 110ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-enter-fade {
+  animation: tabEnterFade 110ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Dark Mode Elevation System (Level 0 to Level 3) */

@@ -1,15 +1,75 @@
-import React, { useDeferredValue, useState, useEffect, useMemo } from "react";
+import React, { useCallback, useDeferredValue, useState, useEffect, useMemo, useRef } from "react";
 import { Database, Plus, Search, ChevronDown, ChevronRight, X, Filter, Check } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { TabHero } from "./common/TabHero";
-import { ExerciseMuscleVisual } from "./common/ExerciseMuscleVisual";
 import { ExerciseMedia } from "./common/ExerciseMedia";
 import { getExerciseSearchScore } from "../lib/searchUtils";
 import type { ExerciseData } from "../types/workout";
 import { triggerHaptic } from "../lib/haptics";
 import { useLiftMotion } from "../lib/useLiftMotion";
 
-export function Library({
+const INITIAL_VISIBLE_EXERCISES = 30;
+const VISIBLE_EXERCISE_STEP = 30;
+
+const FEATURED_EXERCISE_TITLES = [
+  "Barbell Bench Press",
+  "Barbell Full Squat",
+  "Barbell Deadlift",
+  "Dumbbell Incline Bench Press",
+  "Barbell Bent Over Row",
+  "Dumbbell Seated Shoulder Press",
+  "Pull-up",
+  "Barbell Romanian Deadlift",
+  "Dumbbell Lunge",
+  "Barbell Curl",
+  "Cable Triceps Pushdown (v-bar)",
+  "Weighted Front Plank",
+];
+
+const LibraryExerciseCard = React.memo(function LibraryExerciseCard({
+  ex,
+  titleLabel,
+  onSelect,
+}: {
+  ex: ExerciseData;
+  titleLabel: string;
+  onSelect: (ex: ExerciseData) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        triggerHaptic("light");
+        onSelect(ex);
+      }}
+      className="w-full text-left apple-glass-card rounded-3xl overflow-hidden flex hover:border-white/20 active:scale-[0.98] transition-[transform,border-color] duration-150 group cursor-pointer shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_84px]"
+    >
+      <div className="flex-shrink-0">
+        <ExerciseMedia exercise={ex} className="w-24 h-24" />
+      </div>
+      <div className="p-3 sm:p-4 flex flex-col justify-center flex-grow truncate min-w-0">
+        <h3 className="text-sm font-bold text-white truncate tracking-tight">
+          {titleLabel}
+        </h3>
+        <p className="text-xs text-[#8E8E93] mt-0.5 truncate">
+          {ex.category} • {ex.type}
+        </p>
+        {ex.equipment && (
+          <div className="flex items-center gap-1 mt-2">
+            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold border border-white/10 text-[#8E8E93] tracking-wider uppercase truncate">
+              {ex.equipment}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="p-3 flex items-center justify-center border-l border-white/5 group-hover:border-white/10 transition-colors">
+        <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors" />
+      </div>
+    </button>
+  );
+});
+
+export const Library = React.memo(function Library({
   t,
   unit,
   exercises,
@@ -18,6 +78,7 @@ export function Library({
   onOpenSettings,
   isCatalogLoading = false,
   isOpen = true,
+  isActive = true,
 }: {
   t: any;
   unit: string;
@@ -27,6 +88,7 @@ export function Library({
   onOpenSettings: () => void;
   isCatalogLoading?: boolean;
   isOpen?: boolean;
+  isActive?: boolean;
 }) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
   const [search, setSearch] = useState("");
@@ -34,16 +96,18 @@ export function Library({
   const [filter, setFilter] = useState("All");
   const [selectedMuscle, setSelectedMuscle] = useState("All");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_EXERCISES);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Auto-reset search query, selected category, and selected muscle filters whenever opened
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && isActive) {
       setSearch("");
       setFilter("All");
       setSelectedMuscle("All");
       setIsFilterOpen(false);
     }
-  }, [isOpen]);
+  }, [isOpen, isActive]);
 
   const safeExercises = exercises || [];
   const isSearching = deferredSearch.trim().length > 0 || filter !== "All" || selectedMuscle !== "All";
@@ -74,21 +138,6 @@ export function Library({
     );
     return [...defaultOrder, ...extras];
   }, [categoryCounts]);
-
-  const featuredTitles = [
-    "Barbell Bench Press",
-    "Barbell Full Squat",
-    "Barbell Deadlift",
-    "Dumbbell Incline Bench Press",
-    "Barbell Bent Over Row",
-    "Dumbbell Seated Shoulder Press",
-    "Pull-up",
-    "Barbell Romanian Deadlift",
-    "Dumbbell Lunge",
-    "Barbell Curl",
-    "Cable Triceps Pushdown (v-bar)",
-    "Weighted Front Plank",
-  ];
 
   const filteredExercises = useMemo(() => {
     const query = deferredSearch.trim().toLowerCase();
@@ -134,19 +183,39 @@ export function Library({
     const exercisesByTitle = new Map(
       safeExercises.map((exercise) => [(exercise.title || "").trim().toLowerCase(), exercise]),
     );
-    return featuredTitles
+    return FEATURED_EXERCISE_TITLES
       .map((title) => exercisesByTitle.get(title.toLowerCase()))
       .filter((exercise): exercise is ExerciseData => Boolean(exercise));
   }, [safeExercises]);
 
-  const resultLimit = 60;
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_EXERCISES);
+  }, [deferredSearch, filter, selectedMuscle]);
+
   const displayedExercises = isSearching
-    ? filteredExercises.slice(0, resultLimit)
+    ? filteredExercises.slice(0, visibleCount)
     : featuredExercises;
 
   useEffect(() => {
+    if (!isActive || !isSearching || visibleCount >= filteredExercises.length) return;
+    const node = loadMoreRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + VISIBLE_EXERCISE_STEP, filteredExercises.length));
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isActive, isSearching, visibleCount, filteredExercises.length]);
+
+  useEffect(() => {
+    if (!isActive) return;
     const handleBack = (event: Event) => {
-      if (event.defaultPrevented) return;
+      if (!isActive || event.defaultPrevented) return;
       if (search || filter !== "All" || selectedMuscle !== "All") {
         event.preventDefault();
         setSearch("");
@@ -156,7 +225,14 @@ export function Library({
     };
     window.addEventListener("liftlab:back", handleBack);
     return () => window.removeEventListener("liftlab:back", handleBack);
-  }, [search, filter, selectedMuscle]);
+  }, [isActive, search, filter, selectedMuscle]);
+
+  const handleSelectExercise = useCallback(
+    (ex: ExerciseData) => {
+      onOpenDetail(ex);
+    },
+    [onOpenDetail],
+  );
 
   return (
     <main className="px-margin-mobile md:px-margin-desktop py-stack-lg flex flex-col w-full max-w-[1280px] mx-auto gap-stack-lg relative">
@@ -181,7 +257,7 @@ export function Library({
                   triggerHaptic("light");
                   setIsFilterOpen((prev) => !prev);
                 }}
-                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                   filter !== "All"
                     ? "bg-[#30D158]/15 border-[#30D158]/40 text-[#30D158]"
                     : "bg-white/6 hover:bg-white/12 border-white/10 text-white"
@@ -256,13 +332,13 @@ export function Library({
 
             <motion.button
               data-testid="library-add-exercise-btn"
-              whileTap={reduce ? undefined : { scale: 0.97 }}
+              whileTap={{ scale: 0.95 }}
               transition={reduce ? reducedFade : pressTransition}
               onClick={() => {
                 triggerHaptic("light");
                 onAddExercise();
               }}
-              className="bg-[#30D158] text-black text-xs font-extrabold px-4 py-2.5 rounded-full hover:opacity-90 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_4px_14px_rgba(48,209,88,0.25)] ml-auto shrink-0"
+              className="bg-[#30D158] text-black text-xs font-extrabold px-4 py-2.5 rounded-full hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_4px_14px_rgba(48,209,88,0.25)] ml-auto shrink-0"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
               <span>{t("add_exercise")}</span>
@@ -276,7 +352,7 @@ export function Library({
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] group-focus-within:text-[#30D158] transition-colors" />
         <input
           data-testid="library-search-input"
-          className="w-full bg-[#18191e] border border-white/10 rounded-2xl pl-11 pr-10 py-3 text-sm text-white focus:border-[#30D158]/50 focus:outline-none transition-all placeholder:text-[#8E8E93]"
+          className="w-full bg-[#18191e] border border-white/10 rounded-2xl pl-11 pr-10 py-3 text-sm text-white focus:border-[#30D158]/50 focus:outline-none transition-colors placeholder:text-[#8E8E93]"
           placeholder={t("search") || "Cerca esercizi..."}
           aria-label={t("search") || "Cerca esercizi"}
           type="text"
@@ -356,44 +432,22 @@ export function Library({
           ))
         ) : (
           displayedExercises.map((ex) => (
-          <motion.button
-            type="button"
-            key={ex.id}
-            whileTap={reduce ? undefined : { scale: 0.97 }}
-            transition={reduce ? reducedFade : pressTransition}
-            onClick={() => {
-              triggerHaptic("light");
-              onOpenDetail(ex);
-            }}
-            className="w-full text-left apple-glass-card rounded-3xl overflow-hidden flex hover:border-white/20 transition-all group cursor-pointer shadow-sm"
+            <LibraryExerciseCard
+              key={ex.id}
+              ex={ex}
+              titleLabel={t(ex.title)}
+              onSelect={handleSelectExercise}
+            />
+          ))
+        )}
+        {isSearching && visibleCount < filteredExercises.length && (
+          <div
+            ref={loadMoreRef}
+            className="col-span-full py-3 text-center text-xs text-on-surface-variant"
+            role="status"
           >
-            <div className="flex-shrink-0">
-              <ExerciseMedia exercise={ex} className="w-24 h-24" />
-            </div>
-            <div className="p-3 sm:p-4 flex flex-col justify-center flex-grow truncate min-w-0">
-              <h3 className="text-sm font-bold text-white truncate tracking-tight">
-                {t(ex.title)}
-              </h3>
-              <p className="text-xs text-[#8E8E93] mt-0.5 truncate">
-                {ex.category} • {ex.type}
-              </p>
-              {ex.equipment && (
-                <div className="flex items-center gap-1 mt-2">
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold border border-white/10 text-[#8E8E93] tracking-wider uppercase truncate">
-                    {ex.equipment}
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="p-3 flex items-center justify-center border-l border-white/5 group-hover:border-white/10 transition-colors">
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white transition-colors" />
-            </div>
-          </motion.button>
-        )))}
-        {isSearching && filteredExercises.length > resultLimit && (
-          <p className="col-span-full text-center text-sm text-on-surface-variant" role="status">
-            Showing the best {resultLimit} of {filteredExercises.length} matches. Refine your search for a shorter list.
-          </p>
+            {`Showing ${displayedExercises.length} of ${filteredExercises.length} matches`}
+          </div>
         )}
         {!isCatalogLoading && filteredExercises.length === 0 && (
           <div
@@ -419,7 +473,7 @@ export function Library({
                       setFilter("All");
                       setSelectedMuscle("All");
                     }}
-                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white active:scale-95 transition-all text-xs font-semibold cursor-pointer border border-white/10"
+                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white active:scale-95 transition-[transform,background-color] text-xs font-semibold cursor-pointer border border-white/10"
                   >
                     {t("clear_filters") || "Azzera Filtri"}
                   </button>
@@ -429,7 +483,7 @@ export function Library({
                     triggerHaptic("medium");
                     onAddExercise();
                   }}
-                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#30D158] text-black active:scale-95 transition-all text-xs font-bold shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#30D158] text-black active:scale-95 transition-transform text-xs font-bold shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2.5} />
                   <span>{t("add_custom_exercise") || "Nuovo Esercizio"}</span>
@@ -441,4 +495,4 @@ export function Library({
       </div>
     </main>
   );
-}
+});

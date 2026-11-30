@@ -51,7 +51,7 @@ function formatRelativeDays(timestamp: number, t: (k: string) => string): string
 
 type RoutineSortOption = "today" | "recent" | "favorites" | "alpha" | "duration";
 
-export function Workout({
+export const Workout = React.memo(function Workout({
   t,
   unit,
   routines,
@@ -68,6 +68,7 @@ export function Workout({
   onOpenImportCode,
   onLoadStarterRoutines,
   workoutLogs = [],
+  isActive = true,
 }: {
   workoutLogs?: any[];
   t: any;
@@ -85,6 +86,7 @@ export function Workout({
   onShareRoutine: (routine: RoutineData) => void;
   onOpenImportCode: () => void;
   onLoadStarterRoutines?: () => void;
+  isActive?: boolean;
 }) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
   const isNothing = useIsNothingTheme();
@@ -239,8 +241,9 @@ export function Workout({
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (!isActive) return;
     const handleBack = (event: Event) => {
-      if (event.defaultPrevented) return;
+      if (!isActive || event.defaultPrevented) return;
       if (sharingRoutinesList) {
         event.preventDefault();
         setSharingRoutinesList(null);
@@ -269,7 +272,7 @@ export function Workout({
     };
     window.addEventListener("liftlab:back", handleBack);
     return () => window.removeEventListener("liftlab:back", handleBack);
-  }, [activeMenuId, routineToDelete, sharingRoutinesList, isBulkDeleteConfirmOpen, isSelectionMode]);
+  }, [isActive, activeMenuId, routineToDelete, sharingRoutinesList, isBulkDeleteConfirmOpen, isSelectionMode]);
 
   const duplicateRoutine = (routine: RoutineData) => {
     onDuplicateRoutine(routine);
@@ -346,7 +349,7 @@ export function Workout({
                 triggerHaptic("medium");
                 onStartLiveWorkout("empty");
               }}
-              className="bg-[#30D158] text-black text-[11px] sm:text-xs font-bold h-10 px-2.5 sm:px-4 rounded-full hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.25)] shrink min-w-0"
+              className="bg-[#30D158] text-black text-[11px] sm:text-xs font-bold h-10 px-2.5 sm:px-4 rounded-full hover:opacity-95 active:scale-95 transition-[transform,color,background-color,border-color,opacity] flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.25)] shrink min-w-0"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
               <span className="truncate whitespace-nowrap">{t("start_empty") || "Allenamento Libero"}</span>
@@ -358,7 +361,7 @@ export function Workout({
                 triggerHaptic("light");
                 onCreate();
               }}
-              className="bg-white/8 text-white border border-white/10 text-[11px] sm:text-xs font-semibold h-10 px-2 sm:px-3.5 rounded-full hover:bg-white/12 active:scale-95 transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink min-w-0"
+              className="bg-white/8 text-white border border-white/10 text-[11px] sm:text-xs font-semibold h-10 px-2 sm:px-3.5 rounded-full hover:bg-white/12 active:scale-95 transition-[transform,color,background-color,border-color,opacity] flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink min-w-0"
             >
               <Plus className="w-3.5 h-3.5 shrink-0 text-[#8E8E93]" strokeWidth={2} />
               <span className="truncate whitespace-nowrap">{t("create_new") || "Nuova Scheda"}</span>
@@ -371,7 +374,7 @@ export function Workout({
               }}
               aria-expanded={isImportMenuOpen}
               aria-haspopup="dialog"
-              className="w-10 h-10 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#8E8E93] hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[#8E8E93] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title={t("upload_routine_file") || "Import"}
             >
               <Upload className="w-4 h-4" strokeWidth={2} />
@@ -400,7 +403,7 @@ export function Workout({
       {routines.length > 1 && (
         <div className="flex justify-end w-full">
           <div className="relative group shrink-0">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3 bg-[#18191e] border border-white/10 rounded-2xl text-xs font-bold text-white shadow-sm pointer-events-none group-focus-within:border-[#30D158] transition-all">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 bg-[#18191e] border border-white/10 rounded-2xl text-xs font-bold text-white shadow-sm pointer-events-none group-focus-within:border-[#30D158] transition-colors">
               <div className="flex items-center gap-2">
                 <ArrowUpDown className="w-3.5 h-3.5 text-[#30D158]" />
                 <span className="truncate max-w-[140px] sm:max-w-none">
@@ -467,7 +470,7 @@ export function Workout({
                     triggerHaptic("medium");
                     onStartLiveWorkout("empty");
                   }}
-                  className="bg-[#30D158] text-black font-extrabold px-6 py-3 rounded-full hover:opacity-90 transition-all text-xs tracking-tight shadow-[0_4px_14px_rgba(48,209,88,0.3)] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="bg-[#30D158] text-black font-extrabold px-6 py-3 rounded-full hover:opacity-90 transition-colors text-xs tracking-tight shadow-[0_4px_14px_rgba(48,209,88,0.3)] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                   <span>{t("start_empty") || "Inizia Allenamento Libero"}</span>
@@ -478,7 +481,7 @@ export function Workout({
                     triggerHaptic("light");
                     onCreate();
                   }}
-                  className="bg-white/8 text-white border border-white/10 font-bold px-6 py-3 rounded-full hover:bg-white/12 transition-all text-xs tracking-tight cursor-pointer"
+                  className="bg-white/8 text-white border border-white/10 font-bold px-6 py-3 rounded-full hover:bg-white/12 transition-colors text-xs tracking-tight cursor-pointer"
                 >
                   {t("create_new") || "Crea Nuova Scheda"}
                 </motion.button>
@@ -489,7 +492,7 @@ export function Workout({
                       triggerHaptic("medium");
                       onLoadStarterRoutines();
                     }}
-                    className="bg-white/10 text-white border border-white/20 font-bold px-6 py-3 rounded-full hover:bg-white/20 transition-all text-xs tracking-tight cursor-pointer flex items-center justify-center gap-1.5"
+                    className="bg-white/10 text-white border border-white/20 font-bold px-6 py-3 rounded-full hover:bg-white/20 transition-colors text-xs tracking-tight cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Sparkles className="w-4 h-4 text-[#30D158]" />
                     <span>{t("restore_starter_routines") || "Carica Schede Starter"}</span>
@@ -506,10 +509,8 @@ export function Workout({
             const isSelected = selectedRoutineIds.has(routine.id);
 
             return (
-              <motion.article
+              <article
                 key={routine.id}
-                whileHover={isSelectionMode || isNothing ? undefined : { scale: 1.01 }}
-                transition={isNothing ? NOTHING_TRANSITIONS.micro : appleSpringDefault}
                 onTouchStart={(e) => handleTouchStart(routine.id, e)}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -523,7 +524,9 @@ export function Workout({
                     toggleRoutineSelection(routine.id);
                   }
                 }}
-                className={`${isNothing ? "rounded-2xl" : "rounded-3xl"} flex flex-col justify-between p-5 transition-all duration-200 relative group select-none ${
+                className={`${isNothing ? "rounded-2xl" : "rounded-3xl"} flex flex-col justify-between p-5 transition-[transform,border-color,background-color] duration-150 relative group select-none [content-visibility:auto] [contain-intrinsic-size:auto_190px] ${
+                  !isSelectionMode && !isNothing ? "hover:scale-[1.01]" : ""
+                } ${
                   isNothing
                     ? isSelectionMode
                       ? isSelected
@@ -599,7 +602,7 @@ export function Workout({
                   {isSelectionMode ? (
                     <div className="flex items-center shrink-0">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                           isSelected
                             ? "bg-[#30D158] border-2 border-[#30D158] text-black shadow-[0_0_12px_rgba(48,209,88,0.5)] scale-105"
                             : "border-2 border-white/25 bg-black/40 text-transparent hover:border-white/40"
@@ -610,16 +613,14 @@ export function Workout({
                     </div>
                   ) : (
                     <div className="relative flex items-center gap-0.5 shrink-0">
-                      <motion.button
-                        whileTap={reduce ? undefined : { scale: 0.97 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={reduce ? reducedFade : pressTransition}
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           triggerHaptic("light");
                           onToggleFavoriteRoutine(routine.id);
                         }}
-                        className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-colors cursor-pointer ${
+                        className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full active:scale-95 transition-[transform,color,background-color] duration-150 cursor-pointer ${
                           routine.favorite
                             ? "text-[#30D158] bg-[#30D158]/15"
                             : "text-[#8E8E93] hover:text-[#30D158] hover:bg-white/5"
@@ -627,7 +628,7 @@ export function Workout({
                         aria-label={routine.favorite ? "Remove favorite" : "Favorite routine"}
                       >
                         <Star className="w-4 h-4" fill={routine.favorite ? "currentColor" : "none"} />
-                      </motion.button>
+                      </button>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -709,9 +710,8 @@ export function Workout({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/5">
-                  <motion.button
-                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
-                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                  <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerHaptic("light");
@@ -721,15 +721,14 @@ export function Workout({
                     className={
                       isNothing
                         ? "min-h-[44px] border border-[#333333] bg-transparent hover:border-[#666666] text-[#E8E8E8] font-space-mono uppercase tracking-[0.06em] text-xs font-bold py-2 rounded-full transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                        : "min-h-[44px] border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-2 rounded-full transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        : "min-h-[44px] border border-white/10 bg-white/5 hover:bg-white/10 active:scale-[0.97] text-white text-xs font-semibold py-2 rounded-full transition-[transform,background-color] duration-150 cursor-pointer flex items-center justify-center gap-1.5"
                     }
                   >
                     <Pencil className="w-3.5 h-3.5 text-[#8E8E93]" strokeWidth={isNothing ? 1.5 : 2} />
                     <span>{t("edit") || "Modifica"}</span>
-                  </motion.button>
-                  <motion.button
-                    whileTap={reduce || isNothing ? undefined : { scale: 0.97 }}
-                    transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.micro : pressTransition}
+                  </button>
+                  <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerHaptic("medium");
@@ -740,7 +739,7 @@ export function Workout({
                         ? `min-h-[44px] font-space-mono uppercase tracking-[0.06em] text-xs font-bold py-2 rounded-full transition-opacity hover:opacity-90 cursor-pointer flex items-center justify-center gap-1.5 ${
                             isToday ? "bg-[#D71921] text-white" : "bg-white text-black"
                           }`
-                        : `min-h-[44px] text-black text-xs font-bold py-2 rounded-full hover:opacity-90 transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        : `min-h-[44px] text-black text-xs font-bold py-2 rounded-full hover:opacity-90 active:scale-[0.97] transition-[transform,opacity] duration-150 cursor-pointer flex items-center justify-center gap-1.5 ${
                             isToday
                               ? "bg-[#30D158] font-black shadow-[0_4px_18px_rgba(48,209,88,0.45)] scale-[1.02]"
                               : "bg-[#30D158] shadow-[0_4px_14px_rgba(48,209,88,0.25)]"
@@ -749,10 +748,10 @@ export function Workout({
                   >
                     <Play className={`w-3.5 h-3.5 ${isNothing ? (isToday ? "fill-white" : "fill-black") : "fill-black"}`} />
                     <span>{isToday ? (t("start_today_routine") || "Avvia Oggi") : (t("start") || "Inizia")}</span>
-                  </motion.button>
+                  </button>
                 </div>
               )}
-            </motion.article>
+            </article>
           );
         })
         )}
@@ -807,7 +806,7 @@ export function Workout({
                     setIsSelectionMode(false);
                     setSelectedRoutineIds(new Set());
                   }}
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-all cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-white/80 hover:text-white transition-[transform,color,background-color,border-color,opacity] cursor-pointer"
                   title="Annulla selezione"
                 >
                   <X className="w-4 h-4" />
@@ -837,7 +836,7 @@ export function Workout({
                   transition={reduce ? reducedFade : pressTransition}
                   disabled={selectedRoutineIds.size === 0}
                   onClick={() => setIsBulkDeleteConfirmOpen(true)}
-                  className="h-10 px-3 sm:px-3.5 rounded-full bg-[#FF453A]/15 hover:bg-[#FF453A]/25 border border-[#FF453A]/30 text-[#FF453A] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-10 px-3 sm:px-3.5 rounded-full bg-[#FF453A]/15 hover:bg-[#FF453A]/25 border border-[#FF453A]/30 text-[#FF453A] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Elimina</span>
@@ -848,7 +847,7 @@ export function Workout({
                   transition={reduce ? reducedFade : pressTransition}
                   disabled={selectedRoutineIds.size === 0}
                   onClick={handleShareSelected}
-                  className="h-10 px-4 sm:px-5 rounded-full bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.35)] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-10 px-4 sm:px-5 rounded-full bg-[#30D158] hover:brightness-105 active:scale-95 text-black font-extrabold text-xs flex items-center gap-1.5 transition-[transform,color,background-color,border-color,opacity] cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.35)] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Share2 className="w-4 h-4 stroke-[2.5]" />
                   <span>Condividi ({selectedRoutineIds.size})</span>
@@ -889,7 +888,7 @@ export function Workout({
               setIsImportMenuOpen(false);
               importInputRef.current?.click();
             }}
-            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.98] transition-all text-left border border-white/8 cursor-pointer group"
+            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] text-left border border-white/8 cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-2xl bg-[#30D158]/15 border border-[#30D158]/30 flex items-center justify-center text-[#30D158] shrink-0 shadow-sm">
               <Upload className="w-6 h-6 stroke-[2.2]" />
@@ -902,7 +901,7 @@ export function Workout({
                 {t("upload_routine_file_desc") || "Importa file .json esportato in precedenza"}
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity] shrink-0" />
           </button>
 
           <button
@@ -912,7 +911,7 @@ export function Workout({
               setIsImportMenuOpen(false);
               onOpenImportCode();
             }}
-            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.98] transition-all text-left border border-white/8 cursor-pointer group"
+            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] text-left border border-white/8 cursor-pointer group"
           >
             <div className="w-12 h-12 rounded-2xl bg-[#0A84FF]/15 border border-[#0A84FF]/30 flex items-center justify-center text-[#0A84FF] shrink-0 shadow-sm">
               <LinkIcon className="w-6 h-6 stroke-[2.2]" />
@@ -925,7 +924,7 @@ export function Workout({
                 {t("import_routine_code_desc") || "Incolla testo formattato o codice JSON"}
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ChevronRight className="w-5 h-5 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity] shrink-0" />
           </button>
 
           <button
@@ -934,7 +933,7 @@ export function Workout({
               triggerHaptic("light");
               setIsImportMenuOpen(false);
             }}
-            className="w-full mt-2 min-h-[48px] rounded-2xl bg-white/8 hover:bg-white/12 active:scale-[0.98] transition-all text-white font-semibold text-sm flex items-center justify-center cursor-pointer"
+            className="w-full mt-2 min-h-[48px] rounded-2xl bg-white/8 hover:bg-white/12 active:scale-[0.98] transition-[transform,color,background-color,border-color,opacity] text-white font-semibold text-sm flex items-center justify-center cursor-pointer"
           >
             {t("cancel") || "Annulla"}
           </button>
@@ -942,4 +941,4 @@ export function Workout({
       </AppleBottomSheet>
     </main>
   );
-}
+});

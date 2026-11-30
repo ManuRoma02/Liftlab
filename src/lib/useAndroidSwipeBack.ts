@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useRef, useCallback, useEffect, type CSSProperties, type TouchEvent } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties, type TouchEvent } from "react";
 import { triggerHaptic } from "./haptics";
+
+const EMPTY_SWIPE_STYLE: CSSProperties = {};
 
 export interface AndroidSwipeBackOptions {
   onDismiss: () => void;
@@ -123,6 +125,21 @@ export function useAndroidSwipeBack({
       const deltaX = touch.clientX - startXRef.current;
       const deltaY = Math.abs(touch.clientY - startYRef.current);
 
+      // Abort immediately on vertical scroll dominance before any horizontal state updates
+      if (!isHorizontalSwipeRef.current) {
+        if (deltaY > 10 && deltaY >= deltaX) {
+          startXRef.current = null;
+          startYRef.current = null;
+          return;
+        }
+        if (deltaX > 8 && deltaX > deltaY * 1.2) {
+          isHorizontalSwipeRef.current = true;
+          setIsDragging(true);
+        } else {
+          return;
+        }
+      }
+
       // Only allow dragging to the right (deltaX > 0)
       if (deltaX <= 0) {
         if (dragXRef.current > 0) {
@@ -130,21 +147,6 @@ export function useAndroidSwipeBack({
           setDragX(0);
         }
         return;
-      }
-
-      // Detect horizontal dominance before updating React state
-      if (!isHorizontalSwipeRef.current) {
-        if (deltaX > 8 && deltaX > deltaY * 1.2) {
-          isHorizontalSwipeRef.current = true;
-          setIsDragging(true);
-        } else if (deltaY > 10) {
-          // Vertical scroll dominant, abort gesture
-          startXRef.current = null;
-          startYRef.current = null;
-          return;
-        } else {
-          return;
-        }
       }
 
       // Apply slight resistance for fluid native feel; skip sub-pixel jitter
@@ -168,7 +170,7 @@ export function useAndroidSwipeBack({
     snapBackTimerRef.current = setTimeout(() => {
       snapBackTimerRef.current = null;
       setIsSnappingBack(false);
-    }, 200);
+    }, 165);
   }, []);
 
   const onTouchEnd = useCallback(
@@ -203,7 +205,7 @@ export function useAndroidSwipeBack({
           setIsDismissing(false);
           dragXRef.current = 0;
           setDragX(0);
-        }, 190);
+        }, 165);
       } else {
         triggerSnapBack();
       }
@@ -223,19 +225,25 @@ export function useAndroidSwipeBack({
   }, [triggerSnapBack]);
 
   // Opacity of backdrop scrim fading as window is dragged away
-  const scrimOpacity = Math.max(0, 1 - (dragX / 300) * 0.7);
-  const isSwipeActive = isDragging || dragX > 0 || isDismissing || isSnappingBack;
+  const scrimOpacity = dragX > 0 ? Math.max(0, 1 - (dragX / 300) * 0.7) : 1;
 
-  // Style applied to the sliding window/card — never emit CSS transition at rest so Framer Motion owns transform
-  const swipeStyle: CSSProperties = {
-    transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
-    transition:
-      !isDragging && (isDismissing || isSnappingBack)
-        ? "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
-        : undefined,
-    willChange: isSwipeActive ? "transform" : undefined,
-    boxShadow: dragX > 0 ? "-16px 0 40px rgba(0, 0, 0, 0.65)" : undefined,
-  };
+  // Return strictly `{}` at rest so App.tsx subviews and Framer Motion modals keep full transform ownership
+  const swipeStyle = useMemo<CSSProperties>(() => {
+    if (dragX === 0 && !isSnappingBack && !isDismissing) {
+      return EMPTY_SWIPE_STYLE;
+    }
+    const style: CSSProperties = {
+      willChange: "transform",
+    };
+    if (dragX > 0) {
+      style.transform = `translateX(${dragX}px)`;
+      style.boxShadow = "-16px 0 40px rgba(0, 0, 0, 0.65)";
+    }
+    if (!isDragging && (isDismissing || isSnappingBack)) {
+      style.transition = "transform 0.16s cubic-bezier(0.16, 1, 0.3, 1)";
+    }
+    return style;
+  }, [dragX, isDragging, isDismissing, isSnappingBack]);
 
   return {
     dragX,

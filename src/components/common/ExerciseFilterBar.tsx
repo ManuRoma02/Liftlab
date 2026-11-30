@@ -26,7 +26,7 @@ const DEFAULT_CATEGORIES = [
   "Functional",
 ];
 
-export const ExerciseFilterBar: React.FC<ExerciseFilterBarProps> = ({
+export const ExerciseFilterBar: React.FC<ExerciseFilterBarProps> = React.memo(({
   selectedCategory,
   onSelectCategory,
   categories = DEFAULT_CATEGORIES,
@@ -53,7 +53,7 @@ export const ExerciseFilterBar: React.FC<ExerciseFilterBarProps> = ({
     <div className={`w-full grid ${hasEquipment ? "grid-cols-2" : "grid-cols-1"} gap-2 ${className}`}>
       {/* Category / Muscle Group Dropdown */}
       <div className="relative group">
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#1C1C1E] active:bg-[#2C2C2E] border border-white/10 rounded-xl text-xs font-semibold text-white shadow-sm transition-all pointer-events-none group-focus-within:border-[#30D158] group-focus-within:ring-1 group-focus-within:ring-[#30D158]/40">
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#1C1C1E] active:bg-[#2C2C2E] border border-white/10 rounded-xl text-xs font-semibold text-white shadow-sm transition-colors pointer-events-none group-focus-within:border-[#30D158] group-focus-within:ring-1 group-focus-within:ring-[#30D158]/40">
           <div className="flex items-center gap-1.5 min-w-0">
             <Dumbbell className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
             <span className="truncate">
@@ -91,7 +91,7 @@ export const ExerciseFilterBar: React.FC<ExerciseFilterBarProps> = ({
       {/* Equipment Dropdown */}
       {hasEquipment && (
         <div className="relative group">
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#1C1C1E] active:bg-[#2C2C2E] border border-white/10 rounded-xl text-xs font-semibold text-white shadow-sm transition-all pointer-events-none group-focus-within:border-[#0A84FF] group-focus-within:ring-1 group-focus-within:ring-[#0A84FF]/40">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#1C1C1E] active:bg-[#2C2C2E] border border-white/10 rounded-xl text-xs font-semibold text-white shadow-sm transition-colors pointer-events-none group-focus-within:border-[#0A84FF] group-focus-within:ring-1 group-focus-within:ring-[#0A84FF]/40">
             <div className="flex items-center gap-1.5 min-w-0">
               <Layers className="w-3.5 h-3.5 text-[#0A84FF] shrink-0" />
               <span className="truncate">
@@ -119,4 +119,4 @@ export const ExerciseFilterBar: React.FC<ExerciseFilterBarProps> = ({
       )}
     </div>
   );
-};
+});

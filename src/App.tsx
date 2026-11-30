@@ -38,9 +38,9 @@ import { LiftLabMark } from "./components/common/LiftLabBrand";
 import { AnimatePresence, motion } from "motion/react";
 import { triggerHaptic, hapticPress } from "./lib/haptics";
 import { useModalDismiss, useModalFocusTrap } from "./lib/modalStack";
-import { appleSpringDefault, appleSpringSheet, APPLE_SPRINGS, cartoonTabVariants, reducedTabVariants } from "./lib/motion";
+import { APPLE_SPRINGS } from "./lib/motion";
 import { useLiftMotion } from "./lib/useLiftMotion";
-import { NOTHING_EASE, NOTHING_TAB_VARIANTS, NOTHING_TRANSITIONS } from "./lib/theme";
+import { NOTHING_TRANSITIONS } from "./lib/theme";
 
 export default function App() {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
@@ -218,22 +218,73 @@ export default function App() {
   }, [currentWeight, setWeightInput, setIsWeightModalOpen]);
 
   const mainContentStyle: React.CSSProperties = isSubview
-    ? {
-        transform: `scale(${0.94 + subviewBackProgress * 0.06}) translateX(${-24 + subviewBackProgress * 24}px)`,
-        transformOrigin: "center center",
-        opacity: 0.7 + subviewBackProgress * 0.3,
-        transition: subviewSwipe.isDragging ? "none" : "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s",
-        willChange: "transform, opacity",
-        pointerEvents: "none",
-        userSelect: "none",
-      }
+    ? reduce
+      ? {
+          pointerEvents: "none",
+          userSelect: "none",
+        }
+      : {
+          transform: `scale(${0.94 + subviewBackProgress * 0.06}) translateX(${-24 + subviewBackProgress * 24}px)`,
+          transformOrigin: "center center",
+          opacity: 0.7 + subviewBackProgress * 0.3,
+          transition: subviewSwipe.isDragging ? "none" : "transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s",
+          willChange: subviewSwipe.isDragging ? "transform, opacity" : "auto",
+          pointerEvents: "none",
+          userSelect: "none",
+        }
     : {};
   const MAIN_NAV_TABS = ["dashboard", "library", "workout", "progress"] as const;
-  const [tabDirection, setTabDirection] = useState<number>(0);
-  const prevNavTabRef = useRef<string>(effectiveTab);
+  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([effectiveTab]));
+  const [navMeta, setNavMeta] = useState<{ tab: string; dir: number; switched: boolean }>({
+    tab: effectiveTab,
+    dir: 0,
+    switched: false,
+  });
+  if (navMeta.tab !== effectiveTab) {
+    const oldIdx = MAIN_NAV_TABS.indexOf(navMeta.tab as any);
+    const newIdx = MAIN_NAV_TABS.indexOf(effectiveTab as any);
+    const dir = oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx ? (newIdx > oldIdx ? 1 : -1) : 0;
+    setNavMeta({ tab: effectiveTab, dir, switched: true });
+  }
+  const isTabMounted = (tab: string) => effectiveTab === tab || visitedTabs.has(tab);
+  const tabAnimClass = !navMeta.switched
+    ? ""
+    : reduce || theme === "nothing" || navMeta.dir === 0
+      ? "tab-enter-fade"
+      : navMeta.dir > 0
+        ? "tab-enter-right"
+        : "tab-enter-left";
+
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const weightInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(effectiveTab)) return prev;
+      const next = new Set(prev);
+      next.add(effectiveTab);
+      return next;
+    });
+  }, [effectiveTab]);
+
+  useEffect(() => {
+    const preload = () => {
+      void import("./components/Library");
+      void import("./components/Progress");
+      void import("./components/Settings");
+      void import("./components/RoutineEditor");
+      void import("./components/common/ExerciseDetails");
+      void import("./components/common/AddExercise");
+      void import("./components/WorkoutSummaryView");
+    };
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const idleId = (window as any).requestIdleCallback(preload, { timeout: 1200 });
+      return () => (window as any).cancelIdleCallback?.(idleId);
+    }
+    const timer = setTimeout(preload, 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (isWeightModalOpen) {
@@ -243,15 +294,6 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [isWeightModalOpen]);
-
-  useEffect(() => {
-    const oldIdx = MAIN_NAV_TABS.indexOf(prevNavTabRef.current as any);
-    const newIdx = MAIN_NAV_TABS.indexOf(effectiveTab as any);
-    if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
-      setTabDirection(newIdx > oldIdx ? 1 : -1);
-    }
-    prevNavTabRef.current = effectiveTab;
-  }, [effectiveTab]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!isMainTab || isSubview) return;
@@ -455,24 +497,19 @@ export default function App() {
             </div>
           </header>
         )}
-        {/* Main Content Area */}
+        {/* Main Content Area — Keep-Alive Tabs + Pure CSS GPU Compositor Switch */}
         <div className="w-full touch-pan-y" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          <AnimatePresence initial={false} custom={tabDirection} mode="popLayout">
-            <motion.div
-              key={effectiveTab}
-              custom={tabDirection}
-              variants={reduce ? reducedTabVariants : theme === "nothing" ? NOTHING_TAB_VARIANTS : cartoonTabVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className="w-full"
+          {isTabMounted("dashboard") && (
+            <div
+              className={effectiveTab === "dashboard" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
+              style={{ display: effectiveTab === "dashboard" ? "block" : "none" }}
+              aria-hidden={effectiveTab !== "dashboard"}
             >
-            {effectiveTab === "dashboard" && (
               <Dashboard
+                isActive={effectiveTab === "dashboard"}
                 userName={userName}
                 language={language}
                 t={t}
-
                 unit={unit}
                 navigateTo={navigateTo}
                 onSelectRoutine={setActiveRoutineId}
@@ -490,10 +527,17 @@ export default function App() {
                 setWeeklyGoal={setWeeklyGoal}
                 onDeleteLog={handleDeleteWorkoutLog}
               />
-            )}
-            {effectiveTab === "library" && (
+            </div>
+          )}
+          {isTabMounted("library") && (
+            <div
+              className={effectiveTab === "library" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
+              style={{ display: effectiveTab === "library" ? "block" : "none" }}
+              aria-hidden={effectiveTab !== "library"}
+            >
               <React.Suspense fallback={null}>
                 <Library
+                  isActive={effectiveTab === "library"}
                   t={t}
                   unit={unit}
                   exercises={exercises}
@@ -503,9 +547,16 @@ export default function App() {
                   onOpenSettings={() => navigateTo("settings")}
                 />
               </React.Suspense>
-            )}
-            {effectiveTab === "workout" && (
+            </div>
+          )}
+          {isTabMounted("workout") && (
+            <div
+              className={effectiveTab === "workout" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
+              style={{ display: effectiveTab === "workout" ? "block" : "none" }}
+              aria-hidden={effectiveTab !== "workout"}
+            >
               <Workout
+                isActive={effectiveTab === "workout"}
                 t={t}
                 unit={unit}
                 routines={routines}
@@ -523,10 +574,17 @@ export default function App() {
                 onOpenImportCode={() => setIsImportCodeOpen(true)}
                 onLoadStarterRoutines={loadStarterRoutines}
               />
-            )}
-            {effectiveTab === "progress" && (
+            </div>
+          )}
+          {isTabMounted("progress") && (
+            <div
+              className={effectiveTab === "progress" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
+              style={{ display: effectiveTab === "progress" ? "block" : "none" }}
+              aria-hidden={effectiveTab !== "progress"}
+            >
               <React.Suspense fallback={null}>
                 <Progress
+                  isActive={effectiveTab === "progress"}
                   t={t}
                   unit={unit}
                   exercises={exercises}
@@ -542,9 +600,8 @@ export default function App() {
                   oneRepMaxFormula={oneRepMaxFormula}
                 />
               </React.Suspense>
-            )}
-          </motion.div>
-        </AnimatePresence>
+            </div>
+          )}
 
         <React.Suspense fallback={null}>
           <AnimatePresence>
@@ -751,41 +808,31 @@ export default function App() {
                   onClick={() => navigateTo(tab.id)}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={tab.label}
-                  className="relative flex-1 min-h-[48px] flex flex-col items-center justify-center px-2 py-1 rounded-2xl sm:rounded-full cursor-pointer select-none lg:min-h-[72px] lg:w-full lg:flex-initial transition-colors"
+                  className="group relative flex-1 min-h-[48px] flex flex-col items-center justify-center px-2 py-1 rounded-2xl sm:rounded-full cursor-pointer select-none lg:min-h-[72px] lg:w-full lg:flex-initial transition-colors"
                 >
-                  {isActive && (
-                    <>
-                      {/* Active capsule backdrop */}
-                      <motion.div
-                        layoutId="apple-nav-active-pill"
-                        className={
-                          theme === "nothing"
-                            ? "absolute inset-1 rounded-full bg-[#161616] border border-[#333333] shadow-none"
-                            : "absolute inset-1 rounded-2xl sm:rounded-full bg-[#30D158]/14 border border-[#30D158]/35 shadow-[0_0_12px_rgba(48,209,88,0.2)]"
-                        }
-                        transition={
-                          theme === "nothing"
-                            ? NOTHING_TRANSITIONS.micro
-                            : {
-                                type: "spring",
-                                stiffness: 450,
-                                damping: 32,
-                              }
-                        }
-                      />
-                    </>
-                  )}
-                  <motion.div
-                    whileTap={reduce || theme === "nothing" ? undefined : { scale: 0.98 }}
-                    transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.micro : pressTransition}
-                    className="relative z-10 flex flex-col items-center justify-center pointer-events-none"
+                  {/* Active capsule backdrop (pure CSS, zero layout projection) */}
+                  <span
+                    aria-hidden="true"
+                    className={
+                      theme === "nothing"
+                        ? `pointer-events-none absolute inset-1 rounded-full bg-[#161616] border border-[#333333] transition-opacity duration-[120ms] ease-out ${
+                            isActive ? "opacity-100" : "opacity-0"
+                          }`
+                        : `pointer-events-none absolute inset-1 rounded-2xl sm:rounded-full bg-[#30D158]/14 border border-[#30D158]/35 shadow-[0_0_12px_rgba(48,209,88,0.2)] transition-[transform,opacity] duration-[120ms] ease-out ${
+                            isActive ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                          }`
+                    }
+                  />
+                  <div
+                    className={`relative z-10 flex flex-col items-center justify-center pointer-events-none ${
+                      reduce || theme === "nothing"
+                        ? ""
+                        : "transition-transform duration-100 ease-out group-active:scale-[0.97]"
+                    }`}
                   >
-                    <motion.div
-                      animate={{ scale: 1 }}
-                      transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.micro : pressTransition}
-                    >
+                    <div>
                       <Icon
-                        className={`w-5 h-5 transition-colors duration-200 ${
+                        className={`w-5 h-5 transition-colors duration-150 ${
                           theme === "nothing"
                             ? isActive ? "text-white" : "text-[#666666]"
                             : isActive ? "text-[#30D158]" : "text-[#8E8E93] group-hover:text-white"
@@ -793,7 +840,7 @@ export default function App() {
                         fill={theme === "nothing" ? "none" : (isActive ? "currentColor" : "none")}
                         strokeWidth={1.5}
                       />
-                    </motion.div>
+                    </div>
                     <span
                       className={`text-[10px] sm:text-[10.5px] mt-1 transition-colors duration-150 ${
                         theme === "nothing"
@@ -806,7 +853,7 @@ export default function App() {
                     {theme === "nothing" && isActive && (
                       <span className="w-1.5 h-1.5 rounded-full bg-[#D71921] mt-0.5" />
                     )}
-                  </motion.div>
+                  </div>
                 </button>
               );
             })}
@@ -818,26 +865,30 @@ export default function App() {
           {isSubview && (
             <motion.div
               key={activeTab}
-              initial={{ x: "100%", opacity: 0.95 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{
-                x: "100%",
-                opacity: 0.95,
-                transition: { duration: 0.18, ease: [0.25, 1, 0.5, 1] },
-              }}
-              transition={{
-                duration: 0.22,
-                ease: [0.25, 1, 0.5, 1],
-              }}
+              initial={reduce ? { opacity: 0 } : { x: "100%" }}
+              animate={reduce ? { opacity: 1 } : { x: 0 }}
+              exit={
+                reduce
+                  ? { opacity: 0, transition: { duration: 0.1 } }
+                  : {
+                      x: "100%",
+                      transition: { duration: 0.13, ease: [0.25, 1, 0.5, 1] },
+                    }
+              }
+              transition={
+                reduce
+                  ? { duration: 0.12 }
+                  : {
+                      duration: 0.16,
+                      ease: [0.25, 1, 0.5, 1],
+                    }
+              }
               className="fixed inset-0 z-[120] bg-background overflow-y-auto"
               style={{
-                willChange: "transform, opacity, border-radius",
+                ...subviewSwipe.swipeStyle,
+                willChange: subviewSwipe.isDragging ? "transform" : "auto",
                 WebkitOverflowScrolling: "touch",
                 pointerEvents: isSubview ? "auto" : "none",
-                transform: subviewSwipe.dragX > 0 ? `translateX(${subviewSwipe.dragX}px)` : undefined,
-                boxShadow: subviewSwipe.dragX > 0 ? "-18px 0 45px rgba(0, 0, 0, 0.75)" : undefined,
-                borderRadius: subviewSwipe.dragX > 0 ? "24px 0 0 24px" : "0px",
-                transition: subviewSwipe.isDragging ? "none" : "transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.2s",
               }}
               {...subviewSwipe.swipeHandlers}
             >
