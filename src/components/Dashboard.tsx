@@ -673,11 +673,32 @@ export const Dashboard = React.memo(
           ) : nextRoutine ? (
             /* Case C: Today, no workout yet, routine scheduled */
             <div className={isNothing ? "relative z-10 bg-[#161616] border border-[#262626] rounded-xl p-4 sm:p-6 flex flex-col gap-4 group" : "relative z-10 bg-[var(--surface-raised)] border border-white/[0.08] rounded-xl p-4 sm:p-6 flex flex-col gap-4 group"}>
-              <div className="flex justify-between items-start gap-2">
-                <span className={isNothing ? "nothing-bracket-label px-2 py-0.5 border border-[#333333] rounded flex items-center gap-2 text-white" : "w-fit border border-[#30D158]/35 text-[#30D158] text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#30D158]/10 uppercase tracking-wider flex items-center gap-2"}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${isNothing ? "bg-[#D71921]" : "bg-[#30D158]"}`} />
-                  {isNothing ? "[NEXT_WORKOUT]" : (t("next_workout") || "Scheda di Oggi")}
-                </span>
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("medium");
+                    onStartLiveWorkout(nextRoutine.id);
+                  }}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-lg"
+                >
+                  <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate group-hover:text-[#30D158] transition-colors">
+                    {nextRoutine.name}
+                  </h3>
+                  <div className="flex items-center gap-2 text-[13px] text-[var(--text-muted)] mt-1 font-medium tabular-nums">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
+                      {nextRoutine.duration} min
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="flex items-center gap-1.5">
+                      <ClipboardList className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
+                      {Number(nextRoutine?.exercises?.length ?? 0) === 1
+                        ? (t("one_exercise") || "1 esercizio")
+                        : `${nextRoutine?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`}
+                    </span>
+                  </div>
+                </button>
 
                 <motion.button
                   type="button"
@@ -687,7 +708,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("medium");
                     onStartLiveWorkout(nextRoutine.id);
                   }}
-                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] btn-caps font-bold text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:opacity-90 duration-150 ease-out transition-opacity flex items-center gap-2 cursor-pointer shrink-0" : "bg-[#30D158] text-black font-black text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:brightness-105 duration-150 ease-out transition-[color,background-color,border-color,opacity,filter] flex items-center gap-2 cursor-pointer shrink-0"}
+                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] btn-caps font-bold text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:opacity-90 duration-150 ease-out transition-opacity flex items-center gap-2 cursor-pointer shrink-0" : "bg-[#30D158] text-black font-black text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:brightness-105 duration-150 ease-out transition-[color,background-color,border-color,opacity] flex items-center gap-2 cursor-pointer shrink-0"}
                 >
                   <Play className={`w-3.5 h-3.5 translate-x-[1px] ${isNothing ? "fill-white" : "fill-black"}`} />
                   <span>Avvia</span>
@@ -697,48 +718,14 @@ export const Dashboard = React.memo(
               <button
                 type="button"
                 onClick={() => {
-                  triggerHaptic("medium");
-                  onStartLiveWorkout(nextRoutine.id);
+                  triggerHaptic("light");
+                  onStartLiveWorkout("empty");
                 }}
-                className="w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-xl"
+                className={isNothing ? "w-full min-h-[44px] py-2 px-4 rounded-lg border border-[#262626] text-[13px] font-bold text-[#E8E8E8] hover:border-[#3A3A3A] flex items-center justify-center gap-2 cursor-pointer transition-colors" : "w-full min-h-[44px] py-2 px-4 rounded-lg bg-white/[0.05] border border-white/[0.08] text-[13px] font-bold text-[var(--accent-text)] hover:bg-white/[0.09] flex items-center justify-center gap-2 cursor-pointer transition-colors"}
               >
-                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight group-hover:text-[#30D158] transition-colors">
-                  {nextRoutine.name}
-                </h3>
-                <div className="flex items-center gap-4 text-[13px] text-[var(--text-muted)] mt-1 font-medium tabular-nums">
-                  <span className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-[#30D158]" />
-                    {nextRoutine.duration} Min
-                  </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-2">
-                    <ClipboardList className="w-3.5 h-3.5 text-[#30D158]" />
-                    {Number(nextRoutine?.exercises?.length ?? 0) === 1
-                      ? (t("one_exercise") || "1 esercizio")
-                      : `${nextRoutine?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`}
-                  </span>
-                </div>
-                {nextRoutine.exercises && nextRoutine.exercises.length > 0 && (
-                  <p className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-2">
-                    {nextRoutine.exercises.map((e) => t(e.title) || e.title).slice(0, 4).join(" • ")}
-                  </p>
-                )}
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t("start_empty") || "Allenamento libero"}</span>
               </button>
-
-              <div className="flex items-center justify-between pt-2 text-[11px] text-[var(--text-muted)]">
-                <span>{t("prefer_empty_session") || "Oppure sessione libera:"}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    onStartLiveWorkout("empty");
-                  }}
-                  className="font-bold text-[#30D158] hover:underline flex items-center gap-1 min-h-[44px] px-2 -mr-2 rounded-xl cursor-pointer transition-colors"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t("start_empty") || "Allenamento Libero"}</span>
-                </button>
-              </div>
             </div>
           ) : (
             /* Case D: Today, no routine scheduled */
@@ -809,7 +796,7 @@ export const Dashboard = React.memo(
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:translate-x-0.5 transition-transform" />
               </div>
 
-              <div className="my-2">
+              <div className="mt-2">
                 <div className="flex items-baseline gap-2">
                   <span
                     data-testid="streak-count"
@@ -826,10 +813,6 @@ export const Dashboard = React.memo(
                   </span>
                 </div>
               </div>
-
-              <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                Vedi storico completo →
-              </span>
             </motion.button>
 
             {/* Cell 2: Obiettivo Settimanale */}
@@ -913,10 +896,6 @@ export const Dashboard = React.memo(
                   )}
                 </div>
               </div>
-
-              <span className="text-[11px] text-[var(--text-muted)] font-medium tabular-nums">
-                {(t("percent_this_week") || "{percent}% questa settimana").replace("{percent}", String(Math.round(goalProgress * 100)))}
-              </span>
             </motion.button>
           </div>
         </section>
@@ -1692,7 +1671,6 @@ export const Dashboard = React.memo(
           isOpen={isCustomizeStatsOpen}
           onClose={() => setIsCustomizeStatsOpen(false)}
           title={t("customize_stats") || "Customize Stats"}
-          subtitle={t("customize_stats_subtitle") || "Select the quick stats you want to display on your dashboard."}
         >
           <div className="flex flex-col gap-2 pb-4">
             {[

@@ -1,8 +1,8 @@
 {
-  "version": "1.0.46",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.46.zip",
-  "checksum": "e3d4bcff2fe8db5f0104dc2309b9d3b1bc8e87fc11394f18c5e7763ad2def682",
-  "releaseDate": "2026-12-22T20:17:16.837Z",
-  "notes": "• **UX Chirurgica**: Etichette action-specific, toast concisi senza filler, aria-pressed sui toggle segmentati.\\n• **Loading & CTA Mobile**: Rimosso spinner flash <1s sui salvataggi locali; CTA primari mobile fissati in basso sopra la barra gesture Android.",
+  "version": "1.0.47",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.47.zip",
+  "checksum": "160c898e386fd6ed1a82d322af9b3e1467c2934d9093b9d6099162623939b7f7",
+  "releaseDate": "2026-12-22T20:35:29.506Z",
+  "notes": "• **Dashboard**: Card Prossimo Allenamento simmetrica e pulita (rimossi pillola, anteprima troncata e frasi superflue).\\n• **Sezioni Minimal**: Rimossi sottotitoli esplicativi inutili da TabHero, Bento inferiore e Settings.",
   "bundleSizeMb": "0.64"
 }

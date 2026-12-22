@@ -7,7 +7,6 @@ import { useLiftMotion } from "../../lib/useLiftMotion";
 
 export function TabHero({
   title,
-  subtitle,
   icon,
   metric,
   action,
@@ -15,7 +14,7 @@ export function TabHero({
   settingsLabel,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   icon: React.ReactNode;
   metric?: React.ReactNode;
   action?: React.ReactNode;
@@ -56,15 +55,6 @@ export function TabHero({
           >
             {title}
           </motion.h1>
-          <p
-            className={
-              isNothing
-                ? "text-[13px] text-[#999999] text-pretty mt-3"
-                : "text-[13px] text-[var(--text-muted)] text-pretty mt-3"
-            }
-          >
-            {subtitle}
-          </p>
         </div>
         <motion.div
           initial={reduce || isNothing ? false : { opacity: 0, y: 4 }}

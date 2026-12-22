@@ -348,9 +348,6 @@ export const Settings = React.memo(function Settings({
                       <span className="text-sm font-semibold text-white">
                         {t("appearance") || "Aspetto & Tema"}
                       </span>
-                      <span className="text-xs text-[var(--text-muted)] truncate">
-                        {t("appearance_desc") || "Scegli l’esperienza visiva e la tipografia dell’app"}
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -415,9 +412,6 @@ export const Settings = React.memo(function Settings({
                     <span className="text-sm font-semibold text-white">
                       {t("language") || "Language"}
                     </span>
-                    <span className="text-xs text-[var(--text-muted)] truncate">
-                      {t("language_desc") || "Select your preferred application language"}
-                    </span>
                   </div>
                 </div>
 
@@ -460,9 +454,6 @@ export const Settings = React.memo(function Settings({
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("weight_unit")}
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">
-                    {t("weight_unit_desc") || "Global measurement standard"}
                   </span>
                 </div>
               </div>
@@ -571,9 +562,6 @@ export const Settings = React.memo(function Settings({
                   <span className="text-sm font-semibold text-white">
                     {renderWithAbbr(t("show_rpe"))}
                   </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">
-                    {renderWithAbbr(t("show_rpe_desc"))}
-                  </span>
                 </div>
               </div>
 
@@ -602,9 +590,6 @@ export const Settings = React.memo(function Settings({
                   <span className="text-sm font-semibold text-white">
                     {t("haptic_feedback") || "Feedback Aptico"}
                   </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">
-                    {t("haptic_feedback_desc") || "Vibrazioni tattili sui pulsanti e azioni"}
-                  </span>
                 </div>
               </div>
 
@@ -620,9 +605,6 @@ export const Settings = React.memo(function Settings({
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {renderWithAbbr(t("formula_1rm") || "1RM Formula")}
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">
-                    {t("formula_1rm_desc") || "Epley (standard) or Brzycki"}
                   </span>
                 </div>
               </div>
@@ -872,9 +854,6 @@ export const Settings = React.memo(function Settings({
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("ota_autocheck") || "Controllo automatico all’avvio"}
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">
-                    {renderWithAbbr(t("ota_autocheck_desc") || "Cerca aggiornamenti OTA in background")}
                   </span>
                 </div>
               </div>
