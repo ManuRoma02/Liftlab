@@ -352,7 +352,7 @@ export function WorkoutSummaryView({
           className={
             isNothing
               ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-[13px] py-4 rounded-full hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-[0.08em] min-h-[44px] btn-caps"
-              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full hover:brightness-105 active:scale-[0.97] transition-[filter,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[44px] btn-caps"
+              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[44px] btn-caps"
           }
         >
           {t("finish_workout") || "Finish"}

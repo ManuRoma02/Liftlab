@@ -290,7 +290,7 @@ export const Settings = React.memo(function Settings({
         className={
           isNothing
             ? "sticky top-0 z-40 bg-black border-b border-[#262626] min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
-            : "sticky top-0 z-40 bg-[var(--surface-bg)] backdrop-blur-xl border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+            : "sticky top-0 z-40 bg-[var(--surface-bg)]/95 backdrop-blur-md border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
         }
       >
         <button

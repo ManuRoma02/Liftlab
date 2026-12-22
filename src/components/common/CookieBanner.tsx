@@ -125,7 +125,7 @@ export function CookieBanner({
               <button
                 onClick={handleAccept}
                 type="button"
-                className={`flex-1 min-h-[44px] px-4 py-2.5 text-[13px] font-bold transition-[transform,filter,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] btn-caps ${
+                className={`flex-1 min-h-[44px] px-4 py-2.5 text-[13px] font-bold hover:opacity-92 transition-[transform,opacity,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] btn-caps ${
                   isNothing
                     ? "bg-[#D71921] hover:opacity-90 text-white rounded-xl"
                     : "bg-[var(--accent-primary)] text-black rounded-full hover:brightness-105"

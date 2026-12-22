@@ -318,7 +318,7 @@ export function ShareRoutineModal({
               className={
                 isNothing
                   ? "w-full min-h-[44px] py-2.5 px-4 bg-[#D71921] text-white rounded-full font-bold text-[13px] hover:opacity-90 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
-                  : "w-full min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:brightness-105 disabled:opacity-50 active:scale-[0.97] transition-[transform,filter,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
+                  : "w-full min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:opacity-92 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
               }
             >
               <Share2 className="w-4 h-4 stroke-[2.5]" />

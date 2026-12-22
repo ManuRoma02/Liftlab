@@ -130,7 +130,7 @@ export function ConfirmModal({
                 triggerHaptic(destructive ? "warning" : "success");
                 onConfirm();
               }}
-              className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-bold text-[13px] active:scale-[0.97] transition-[filter,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
+              className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-bold text-[13px] active:scale-[0.97] hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
                 destructive
                   ? "bg-[#D70015] text-white hover:brightness-105"
                   : isNothing

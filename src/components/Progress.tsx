@@ -1467,7 +1467,7 @@ export const Progress = React.memo(function Progress({
                           triggerHaptic("light");
                           onUpdateWeight();
                         }}
-                        className={isNothing ? "mt-4 min-h-[44px] px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer" : "mt-4 min-h-[44px] px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:brightness-105 active:scale-[0.97] transition-[transform,filter] duration-150 ease-out cursor-pointer"}
+                        className={isNothing ? "mt-4 min-h-[44px] px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer" : "mt-4 min-h-[44px] px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer"}
                       >
                         Registra il tuo peso iniziale
                       </button>

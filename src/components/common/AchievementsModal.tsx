@@ -354,7 +354,7 @@ export function AchievementsModal({
                 type="button"
                 onPointerDown={hapticPress("light")}
                 onClick={onClose}
-                className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:brightness-105 active:scale-[0.97] duration-150 ease-out transition-[transform,filter,background-color] text-[13px] cursor-pointer shadow-sm flex items-center justify-center ${
+                className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:opacity-92 active:scale-[0.97] duration-150 ease-out transition-[transform,opacity,background-color] text-[13px] cursor-pointer shadow-sm flex items-center justify-center ${
                   isNothing ? "bg-[#D71921] text-white" : "bg-[#30D158] text-black"
                 }`}
               >

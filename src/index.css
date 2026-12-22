@@ -356,6 +356,7 @@ body::after {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  contain: strict;
   opacity: 0.04;
   transform: translateZ(0);
   background-size: 160px 160px;
@@ -472,7 +473,6 @@ body::after {
 .gpu-accelerated {
   transform: translateZ(0);
   backface-visibility: hidden;
-  will-change: transform;
 }
 
 .cv-auto {

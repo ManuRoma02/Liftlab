@@ -365,7 +365,7 @@ export function PlateCalculatorModal({
               type="button"
               onPointerDown={hapticPress("light")}
               onClick={onClose}
-              className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:brightness-105 active:scale-[0.97] transition-[transform,filter] duration-150 ease-out text-base cursor-pointer shadow-sm flex items-center justify-center btn-caps ${
+              className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out text-base cursor-pointer shadow-sm flex items-center justify-center btn-caps ${
                 isNothing
                   ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em]"
                   : "bg-[#30D158] text-black"

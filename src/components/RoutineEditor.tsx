@@ -1477,7 +1477,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
               onClick={() => {
                 group.forEach((ex) => onAddSet(ex.id));
               }}
-              className="min-h-[44px] text-xs font-bold text-black bg-[#30D158] hover:brightness-110 active:scale-[0.97] transition-[filter,transform] duration-150 ease-out flex items-center gap-2 px-4 py-2 rounded-xl cursor-pointer shadow-sm"
+              className="min-h-[44px] text-xs font-bold text-black bg-[#30D158] hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out flex items-center gap-2 px-4 py-2 rounded-xl cursor-pointer shadow-sm"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               {t("add_superset_round") || "Aggiungi Giro"}
@@ -3964,7 +3964,7 @@ export function RoutineEditor({
                       handleGenerateWarmup(warmupModalExercise.id, warmupSetsCount);
                       setWarmupModalExercise(null);
                     }}
-                    className="flex-1 min-h-[44px] py-3 bg-amber-500 text-black rounded-full font-bold text-xs hover:brightness-105 transition-[filter,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] shadow-sm flex items-center justify-center"
+                    className="flex-1 min-h-[44px] py-3 bg-amber-500 text-black rounded-full font-bold text-xs hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] shadow-sm flex items-center justify-center"
                   >
                     {t("add_warmup_sets") || "Aggiungi serie"}
                   </button>

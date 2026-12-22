@@ -442,7 +442,7 @@ export function OnboardingTutorial({
                 handleComplete();
               }
             }}
-            className={`min-h-[44px] pl-3 pr-[9px] py-2 rounded-full font-bold text-[13px] uppercase tracking-wider transition-[transform,filter,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center gap-1 btn-caps ${
+            className={`min-h-[44px] pl-3 pr-[9px] py-2 rounded-full font-bold text-[13px] uppercase tracking-wider hover:opacity-92 transition-[transform,opacity,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center gap-1 btn-caps ${
               isNothing
                 ? "bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white font-space-mono tracking-[0.06em]"
                 : "bg-[var(--accent-primary)] text-black hover:brightness-105"

@@ -204,7 +204,7 @@ export function ImportRoutineModal({
               className={
                 isNothing
                   ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#D71921] text-white rounded-full font-bold text-[13px] hover:opacity-90 disabled:opacity-40 transition-[transform,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
-                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:brightness-105 disabled:opacity-40 transition-[transform,filter,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:opacity-92 disabled:opacity-40 transition-[transform,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
               }
             >
               {isImporting ? (t("importing") || "Importazione…") : (t("import") || "Importa")}

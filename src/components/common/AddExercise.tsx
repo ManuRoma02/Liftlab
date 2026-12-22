@@ -108,7 +108,7 @@ export function AddExercise({
         className={`console-topbar sticky top-0 w-full z-40 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] ${
           isNothing
             ? "bg-black border-b border-[#262626]"
-            : "bg-[var(--surface-bg)]/85 backdrop-blur-xl border-b border-white/8"
+            : "bg-[var(--surface-bg)]/92 backdrop-blur-md border-b border-white/8"
         }`}
       >
         <button
