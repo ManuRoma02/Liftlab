@@ -436,7 +436,7 @@ export async function downloadAndApplyOta(
 ): Promise<{ success: boolean; bundle?: BundleInfo; error?: string }> {
   if (!Capacitor.isNativePlatform()) {
     if (!options.silent) {
-      showToast("Gli aggiornamenti OTA sono supportati solo nell'app Android nativa.", "info");
+      showToast("OTA disponibile solo su Android", "info");
     }
     return { success: false, error: "Not on native platform" };
   }
@@ -493,7 +493,7 @@ export async function downloadAndApplyOta(
             if (!options.silent) {
               triggerHaptic("success");
               showToast(
-                `Aggiornamento v${manifest.version} pronto! Verrà applicato al prossimo riavvio.`,
+                `v${manifest.version} pronta al riavvio`,
                 "success",
               );
             }
@@ -506,7 +506,7 @@ export async function downloadAndApplyOta(
 
       if (!options.silent) {
         triggerHaptic("medium");
-        showToast(`Download v${manifest.version} in corso...`, "info");
+        showToast(`Download v${manifest.version}…`, "info");
       }
 
       const bundle: BundleInfo = await CapacitorUpdater.download({
@@ -518,7 +518,7 @@ export async function downloadAndApplyOta(
       if (options.reloadImmediately) {
         if (!options.silent) {
           triggerHaptic("success");
-          showToast(`Aggiornamento completato. Riavvio in corso...`, "success");
+          showToast(`Aggiornamento pronto. Riavvio…`, "success");
         }
         await CapacitorUpdater.set({ id: bundle.id });
       } else {

@@ -2901,7 +2901,7 @@ export function RoutineEditor({
         const dropSet = activeExercise.sets[dropIdx];
         if (!canCompleteSet(dropSet, activeExercise)) {
           triggerSetShake(dropSet.id);
-          showToast(tRef.current("complete_dropset_needs_values") || "Inserisci peso e ripetizioni anche per il drop set prima di completare.", "error");
+          showToast(tRef.current("complete_dropset_needs_values") || "Inserisci peso e ripetizioni del drop set", "error");
           return;
         }
       }
@@ -3163,7 +3163,7 @@ export function RoutineEditor({
             animate={!reduce && shakeError === "save" ? { x: ERROR_SHAKE_X } : { x: 0 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={shakeError === "save" ? ERROR_SHAKE_TRANSITION : reduce ? reducedFade : pressTransition}
-            className={`premium-cta min-h-[44px] font-black rounded-full uppercase hover:brightness-110 transition-[filter,opacity] duration-150 tracking-wider btn-caps ${mode === "live" ? "px-4 py-2 text-[11px]" : "px-6 py-2.5 text-sm"} ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+            className={`premium-cta min-h-[44px] font-black rounded-full uppercase hover:brightness-110 transition-[filter,opacity] duration-150 tracking-wider btn-caps ${mode === "live" ? "px-4 py-2 text-[11px]" : "hidden md:inline-flex px-6 py-2.5 text-sm"} ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
           >
             {isSaving ? (
               <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
@@ -3831,7 +3831,7 @@ export function RoutineEditor({
       />
 
       {mode !== "live" && (
-        <div className="max-w-[1280px] mx-auto w-full px-margin-mobile md:px-margin-desktop pb-8">
+        <div className="max-w-[1280px] mx-auto w-full px-margin-mobile md:px-margin-desktop pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+16px)] md:pb-8">
           <motion.button
             type="button"
             data-testid="bottom-save-routine-btn"
@@ -3840,7 +3840,7 @@ export function RoutineEditor({
             animate={!reduce && shakeError === "save" ? { x: ERROR_SHAKE_X } : { x: 0 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={shakeError === "save" ? ERROR_SHAKE_TRANSITION : reduce ? reducedFade : pressTransition}
-            className={`w-full min-h-[48px] bg-[var(--surface-raised)] hover:bg-white/10 border border-white/10 text-on-surface font-black rounded-2xl uppercase tracking-widest transition-[background-color,opacity] duration-150 ease-out px-6 py-4 text-sm flex items-center justify-center gap-2 btn-caps ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+            className={`premium-cta w-full min-h-[48px] font-black rounded-2xl uppercase tracking-widest transition-[background-color,opacity] duration-150 ease-out px-6 py-4 text-sm flex items-center justify-center gap-2 btn-caps ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
           >
             {isSaving ? (
               <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>

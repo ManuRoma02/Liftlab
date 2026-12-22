@@ -1268,18 +1268,7 @@ export default function App() {
                     disabled={isConfirming}
                     className={`w-full min-h-[44px] bg-[var(--accent-primary)] ${theme === "nothing" ? "text-white" : "text-black"} font-bold py-2 px-4 rounded-full hover:opacity-90 text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
-                    {isConfirming ? (
-                      <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
-                        {reduce ? (
-                          <span className="inline-flex h-2 w-2 rounded-full bg-black" aria-hidden="true" />
-                        ) : (
-                          <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" aria-hidden="true" />
-                        )}
-                        {t("saving") || "Saving..."}
-                      </div>
-                    ) : (
-                      t("save_as_routine")
-                    )}
+                    {isConfirming ? (t("saving") || "Salvataggio…") : t("save_as_routine")}
                   </button>
                   <button
                     type="button"
@@ -1351,18 +1340,7 @@ export default function App() {
                     disabled={isConfirming}
                     className={`w-full min-h-[44px] bg-[var(--accent-primary)] ${theme === "nothing" ? "text-white" : "text-black"} font-bold py-2 px-4 rounded-full hover:opacity-90 text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
-                    {isConfirming ? (
-                      <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
-                        {reduce ? (
-                          <span className="inline-flex h-2 w-2 rounded-full bg-black" aria-hidden="true" />
-                        ) : (
-                          <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" aria-hidden="true" />
-                        )}
-                        {t("saving") || "Saving..."}
-                      </div>
-                    ) : (
-                      language === "it" ? "Aggiorna Scheda" : language === "es" ? "Actualizar Rutina" : "Update Routine"
-                    )}
+                    {isConfirming ? (t("saving") || "Salvataggio…") : (language === "it" ? "Aggiorna Scheda" : language === "es" ? "Actualizar Rutina" : "Update Routine")}
                   </button>
                   <button
                     type="button"

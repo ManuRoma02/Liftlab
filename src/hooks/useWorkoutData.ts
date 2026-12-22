@@ -403,7 +403,7 @@ export function useWorkoutData() {
     setLiveRoutineId(null);
     const stopped = await stopLiveWorkoutNotification();
     if (!stopped) {
-      showToast("Could not stop the live workout notification. It may still appear in the shade.", "error");
+      showToast("Notifica workout non chiusa", "error");
     }
   };
 
@@ -446,7 +446,7 @@ export function useWorkoutData() {
       setIsImportBackupConfirmOpen(true);
     } catch (error) {
       console.error("Import failed:", error);
-      showToast(t("invalid_import_file") || "File non valido. Scegli un'esportazione LiftLab valida.", "error");
+      showToast(t("invalid_import_file") || "File non valido", "error");
     }
   };
 
@@ -543,7 +543,7 @@ export function useWorkoutData() {
       showToast(language === "it" ? `${importedRoutines.length} schede e ${importedLogs.length} allenamenti importati` : `Imported ${importedRoutines.length} routines, ${importedLogs.length} logs`, "success");
     } catch (error) {
       console.error("Import failed:", error);
-      showToast(t("invalid_import_file") || "File non valido. Scegli un'esportazione LiftLab valida.", "error");
+      showToast(t("invalid_import_file") || "File non valido", "error");
     }
   };
 
@@ -1171,9 +1171,9 @@ export function useWorkoutData() {
       isResting: false,
     });
     if (startResult.permissionDenied) {
-      showToast("Notification permission is off. Live rest actions in the shade will not work.", "info");
+      showToast("Notifiche disattivate", "info");
     } else if (!startResult.ok) {
-      showToast("Could not start the live workout notification.", "error");
+      showToast("Notifica workout non avviata", "error");
     }
     navigateTo("live_editor");
   }, [navigateTo]);
@@ -1206,7 +1206,7 @@ export function useWorkoutData() {
       return;
     }
     if (isLiveWorkoutActive) {
-      showToast(t("finish_or_discard_first") || "Termina o abbandona prima l'allenamento in corso.", "info");
+      showToast(t("finish_or_discard_first") || "Termina prima la sessione attiva", "info");
       return;
     }
     const latest = [...workoutLogs]
@@ -1239,9 +1239,9 @@ export function useWorkoutData() {
       isResting: false,
     }).then((startResult) => {
       if (startResult.permissionDenied) {
-        showToast("Notification permission is off. Live rest actions in the shade will not work.", "info");
+        showToast("Notifiche disattivate", "info");
       } else if (!startResult.ok) {
-        showToast("Could not start the live workout notification.", "error");
+        showToast("Notifica workout non avviata", "error");
       }
     });
     navigateTo("live_editor");
@@ -1515,13 +1515,13 @@ export function useWorkoutData() {
       );
     } catch (error) {
       console.error("Routine import failed:", error);
-      showToast(error instanceof Error ? error.message : (t("import_failed_check_file") || "Importazione fallita. Controlla il file o codice."), "error");
+      showToast(error instanceof Error ? error.message : (t("import_failed_check_file") || "Importazione fallita"), "error");
     }
   };
 
   const handleDeleteRoutine = useCallback(async (id: string) => {
     if (isLiveWorkoutActiveRef.current && (liveRoutineIdRef.current === id || activeRoutineIdRef.current === id)) {
-      showToast(t("cannot_delete_active_routine") || "Impossibile eliminare una scheda durante un allenamento attivo.", "error");
+      showToast(t("cannot_delete_active_routine") || "Scheda in uso", "error");
       return;
     }
     const list = routinesRef.current;

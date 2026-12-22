@@ -128,12 +128,13 @@ export function AddExercise({
           {t("add_exercise_upper") || "Aggiungi Esercizio"}
         </h1>
 
+        <div className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
         <button
           type="submit"
           form="add-exercise-form"
           data-testid="add-exercise-header-save-btn"
           disabled={!name.trim() || isSaving}
-          className={`min-h-[44px] text-[13px] font-extrabold px-4 py-2 rounded-full flex items-center gap-1 cursor-pointer shrink-0 btn-caps ${tapFeedbackClass} ${
+          className={`hidden sm:flex min-h-[44px] text-[13px] font-extrabold px-4 py-2 rounded-full items-center gap-1 cursor-pointer shrink-0 btn-caps ${tapFeedbackClass} ${
             name.trim() && !isSaving
               ? isNothing
                 ? "bg-[#D71921] text-white"
@@ -311,8 +312,8 @@ export function AddExercise({
             </div>
           </div>
 
-          {/* Primary Submit Button */}
-          <div className="pt-2 pb-6">
+          {/* Primary Submit Button (pinned bottom full-width on mobile, above Android gesture bar) */}
+          <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+12px)] bg-[var(--surface-bg)]/95 border-t border-white/8 sm:static sm:p-0 sm:pt-2 sm:pb-6 sm:bg-transparent sm:border-0">
             <motion.button
               type="submit"
               data-testid="create-exercise-submit-btn"

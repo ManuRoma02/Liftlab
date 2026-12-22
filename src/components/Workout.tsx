@@ -204,7 +204,7 @@ export const Workout = React.memo(function Workout({
       }
     } catch (err) {
       console.error("Error sharing routines:", err);
-      showToast(t("share_failed") || "Condivisione non riuscita. Riprova.", "error");
+      showToast(t("share_failed") || "Condivisione fallita", "error");
       setSharingRoutinesList(selected);
     } finally {
       setIsSharing(false);

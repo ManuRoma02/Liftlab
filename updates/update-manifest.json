@@ -1,8 +1,8 @@
 {
-  "version": "1.0.45",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.45.zip",
-  "checksum": "f82ac66209ea8c9f75958f25d72785f00c52e5fb16b69e136cafa93cc1306c31",
-  "releaseDate": "2026-12-22T19:24:37.566Z",
-  "notes": "• **Safe Area Android**: Risolta sovrapposizione pulsanti inferiori con la barra gesture su WarmupModal, pillola Live Session, AppleBottomSheet e FloatingRestTimer.\\n• **Notifiche Workout**: Copy coerente, conciso e senza ridondanze con il nome del prossimo esercizio reale.",
+  "version": "1.0.46",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.46.zip",
+  "checksum": "e3d4bcff2fe8db5f0104dc2309b9d3b1bc8e87fc11394f18c5e7763ad2def682",
+  "releaseDate": "2026-12-22T20:17:16.837Z",
+  "notes": "• **UX Chirurgica**: Etichette action-specific, toast concisi senza filler, aria-pressed sui toggle segmentati.\\n• **Loading & CTA Mobile**: Rimosso spinner flash <1s sui salvataggi locali; CTA primari mobile fissati in basso sopra la barra gesture Android.",
   "bundleSizeMb": "0.64"
 }

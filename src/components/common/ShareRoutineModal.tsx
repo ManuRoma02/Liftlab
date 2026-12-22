@@ -118,7 +118,7 @@ export function ShareRoutineModal({
       }
     } catch (err) {
       console.error("Native share error:", err);
-      showToast(t("share_failed") || "Condivisione non riuscita. Usa Copia Codice o Scarica JSON.", "error");
+      showToast(t("share_failed") || "Condivisione fallita", "error");
     } finally {
       setIsSharing(false);
     }

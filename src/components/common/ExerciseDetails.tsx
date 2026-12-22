@@ -342,6 +342,7 @@ export function ExerciseDetails({
               >
                 <button
                   type="button"
+                  aria-pressed={visualMode === "demo"}
                   onClick={() => {
                     triggerHaptic("light");
                     setVisualMode("demo");
@@ -360,6 +361,7 @@ export function ExerciseDetails({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={visualMode === "anatomy"}
                   onClick={() => {
                     triggerHaptic("light");
                     setVisualMode("anatomy");

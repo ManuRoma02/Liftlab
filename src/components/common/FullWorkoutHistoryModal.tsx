@@ -353,7 +353,7 @@ export function FullWorkoutHistoryModal({
           <ConfirmModal
             key="delete-history-confirm"
             message="Are you sure you want to delete this workout log from your history?"
-            confirmLabel={tr("delete", "Delete")}
+            confirmLabel={tr("delete_log_btn", "Elimina sessione")}
             cancelLabel={tr("cancel", "Cancel")}
             destructive
             onConfirm={() => {
