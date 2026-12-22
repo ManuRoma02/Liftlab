@@ -1,13 +1,42 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function cleanDistSafely(): Plugin {
+  return {
+    name: 'clean-dist-safely',
+    apply: 'build',
+    buildStart() {
+      const distDir = path.resolve(__dirname, 'dist');
+      if (!fs.existsSync(distDir)) return;
+      const purge = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            purge(full);
+            try {
+              fs.rmSync(full, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 });
+            } catch {
+              // Ignore transient Dropbox folder lock once files inside are deleted
+            }
+          } else {
+            fs.rmSync(full, { force: true, maxRetries: 8, retryDelay: 50 });
+          }
+        }
+      };
+      purge(distDir);
+    },
+  };
+}
 
 const tailwindPlugin = tailwindcss();
 
 export default defineConfig({
   plugins: [
+    cleanDistSafely(),
     react(),
     ...(Array.isArray(tailwindPlugin) ? tailwindPlugin : [tailwindPlugin]),
     VitePWA({
@@ -47,6 +76,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globIgnores: ['branding.html'],
       },
     }),
   ],

@@ -34,7 +34,7 @@ export function ExerciseMuscleVisual({
   }, [hasExercise]);
 
   if (!exercise)
-    return <div className={`${className} bg-surface-variant rounded-lg`}></div>;
+    return <div className={`${className} aspect-square bg-surface-variant rounded-lg skeleton-shimmer`}></div>;
 
   const category = (exercise.category || "").toLowerCase();
   const title = (exercise.title || "").toLowerCase();
@@ -211,11 +211,11 @@ export function ExerciseMuscleVisual({
   return (
     <div
       ref={containerRef}
-      className={`${className} flex items-center justify-center p-1 ${
+      className={`${className} aspect-square flex items-center justify-center p-1 ${
         isNothing
           ? "bg-[#080808] rounded-lg border border-[#262626] group-hover:border-[#333333]"
-          : "bg-surface-container-high rounded-lg border border-surface-variant group-hover:border-primary-container"
-      } overflow-hidden transition-all relative`}
+          : "bg-[var(--surface-raised)] rounded-lg border border-surface-variant group-hover:border-primary-container"
+      } overflow-hidden transition-colors duration-150 ease-out relative`}
     >
       {isVisible ? (
         <div className="flex h-full w-full opacity-90 group-hover:opacity-100 transition-opacity">
@@ -246,9 +246,8 @@ export function ExerciseMuscleVisual({
             ]}
           />
         </div>
-      ) : null}
-      {!isNothing && (
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-container-high to-transparent opacity-80 pointer-events-none"></div>
+      ) : (
+        <div className="absolute inset-0 bg-[var(--surface-raised)] skeleton-shimmer" aria-hidden="true" />
       )}
     </div>
   );

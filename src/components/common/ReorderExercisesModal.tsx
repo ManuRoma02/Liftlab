@@ -3,8 +3,9 @@ import { X, GripVertical, Check, ArrowUp, ArrowDown, ListOrdered } from "lucide-
 import { motion, AnimatePresence, Reorder } from "motion/react";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
-import { APPLE_SPRINGS } from "../../lib/motion";
+import { MODAL_SCALE_VARIANTS, MODAL_TRANSITION } from "../../lib/motion";
 import { useLiftMotion } from "../../lib/useLiftMotion";
+import { useIsNothingTheme } from "../../lib/theme";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
@@ -26,6 +27,7 @@ export function ReorderExercisesModal({
   t = (k: string) => k,
 }: ReorderExercisesModalProps) {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(isOpen, onClose);
   useModalFocusTrap(isOpen, dialogRef);
@@ -75,8 +77,9 @@ export function ReorderExercisesModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={reduce ? reducedFade : MODAL_TRANSITION}
         style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
-        className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-3 sm:p-4"
+        className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
         onClick={onClose}
       >
         <motion.div
@@ -85,29 +88,35 @@ export function ReorderExercisesModal({
           aria-modal="true"
           aria-labelledby="reorder-exercises-title"
           {...swipeHandlers}
-          initial={{ opacity: 0, scale: 0.94, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 15 }}
-          transition={APPLE_SPRINGS.criticallyDamped}
+          initial={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.initial}
+          animate={reduce ? { opacity: 1 } : MODAL_SCALE_VARIANTS.animate}
+          exit={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.exit}
+          transition={reduce ? reducedFade : MODAL_TRANSITION}
           style={{
             ...swipeStyle,
             willChange: "transform",
             transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-md max-h-[85vh] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col will-change-transform transform-gpu select-none"
+          className={`bg-[var(--surface-modal)] w-full max-w-md max-h-[85vh] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col will-change-transform transform-gpu select-none border ${
+            isNothing ? "border-[#333333] rounded-2xl" : "border-white/16 rounded-3xl"
+          }`}
         >
           {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-white/10 flex justify-between items-center bg-[#24252c] shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 bg-[#30D158]/15 border border-[#30D158]/25 rounded-2xl flex items-center justify-center text-[#30D158] shrink-0">
+          <div className={`p-4 sm:p-6 border-b flex justify-between items-center bg-[var(--surface-modal)] shrink-0 ${isNothing ? "border-[#333333]" : "border-white/10"}`}>
+            <div className="flex items-center gap-4 min-w-0">
+              <div className={`w-10 h-10 border flex items-center justify-center shrink-0 ${
+                isNothing
+                  ? "bg-[var(--surface-raised)] border-[#333333] rounded-lg text-[var(--accent-text)]"
+                  : "bg-[#30D158]/15 border-[#30D158]/25 rounded-xl text-[var(--accent-text)]"
+              }`}>
                 <ListOrdered className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div className="min-w-0">
-                <h3 id="reorder-exercises-title" className="font-bold text-base text-white tracking-tight truncate">
+                <h3 id="reorder-exercises-title" className={`font-bold text-base text-white tracking-tight text-balance ${isNothing ? "font-doto uppercase tracking-wider" : ""}`}>
                   {t("reorder_exercises") || "Riordina Esercizi"}
                 </h3>
-                <p className="text-xs text-[#8E8E93] truncate">
+                <p className={`text-[13px] text-[var(--text-muted)] truncate ${isNothing ? "font-space-mono" : ""}`}>
                   {t("reorder_exercises_subtitle") || "Tieni premuto e trascina per spostare"}
                 </p>
               </div>
@@ -119,16 +128,18 @@ export function ReorderExercisesModal({
                 onClose();
               }}
               aria-label={t("close") || "Chiudi"}
-              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer shrink-0"
+              className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer shrink-0 ${
+                isNothing ? "bg-[#111111] border border-[#333333] hover:border-[#666666]" : "bg-white/10 hover:bg-white/15"
+              }`}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Reorderable List */}
-          <div className="p-3 sm:p-4 overflow-y-auto flex-1 overscroll-contain">
+          <div className="p-4 overflow-y-auto flex-1 overscroll-contain">
             {items.length === 0 ? (
-              <div className="py-12 text-center text-sm text-[#8E8E93]">
+              <div className="py-12 text-center text-[13px] text-[var(--text-muted)]">
                 {t("no_exercises_in_routine") || "Nessun esercizio nella routine."}
               </div>
             ) : (
@@ -139,7 +150,7 @@ export function ReorderExercisesModal({
                   triggerHaptic("selection");
                   setItems(newOrder);
                 }}
-                className="flex flex-col gap-2.5"
+                className="flex flex-col gap-2"
               >
                 {items.map((ex, index) => {
                   const isFirst = index === 0;
@@ -151,36 +162,40 @@ export function ReorderExercisesModal({
                       value={ex}
                       whileDrag={{
                         scale: 1.02,
-                        boxShadow: "0 12px 30px rgba(0,0,0,0.7), 0 0 15px rgba(48,209,88,0.3)",
-                        borderColor: "rgba(48,209,88,0.6)",
+                        boxShadow: "0 12px 30px rgba(0,0,0,0.7)",
+                        borderColor: isNothing ? "rgba(215,25,33,0.7)" : "rgba(48,209,88,0.6)",
                         zIndex: 50,
                       }}
                       onDragStart={() => triggerHaptic("medium")}
                       onDragEnd={() => triggerHaptic("light")}
-                      className="bg-black/40 hover:bg-black/60 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3 transition-colors touch-none cursor-grab active:cursor-grabbing"
+                      className={`border rounded-2xl p-4 flex items-center justify-between gap-2 transition-colors touch-none cursor-grab active:cursor-grabbing ${
+                        isNothing
+                          ? "bg-[var(--surface-raised)] hover:bg-[#1a1a1a] border-[#262626]"
+                          : "bg-[var(--surface-raised)] hover:bg-white/[0.08] border-white/10"
+                      }`}
                     >
                       {/* Left: Drag Handle & Index & Thumbnail */}
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1 pointer-events-none">
-                        <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#8E8E93] shrink-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1 pointer-events-none">
+                        <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[var(--text-muted)] shrink-0">
                           <GripVertical className="w-4 h-4" />
                         </div>
 
-                        <span className="w-6 h-6 rounded-full bg-white/10 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-white/10 text-white font-mono font-bold text-[13px] tabular-nums flex items-center justify-center shrink-0">
                           {index + 1}
                         </span>
 
-                        <div className="w-10 h-10 rounded-xl overflow-hidden bg-black/60 border border-white/8 shrink-0">
+                        <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/60 border border-white/10 shrink-0">
                           <ExerciseMedia exercise={ex} className="w-full h-full object-cover" />
                         </div>
 
                         <div className="flex flex-col min-w-0 pr-1">
-                          <span className="text-sm font-bold text-white truncate leading-tight">
+                          <span className="text-base font-bold text-white truncate leading-tight">
                             {t(ex.title) || ex.title}
                           </span>
-                          <span className="text-[10px] text-[#8E8E93] uppercase font-semibold tracking-wider truncate">
+                          <span className="text-[11px] text-[var(--text-muted)] uppercase font-semibold tracking-wider truncate">
                             {ex.category || "General"} {ex.equipment ? `• ${ex.equipment}` : ""}
                             {ex.technique === "superset" && (
-                              <span className="text-[#30D158] font-bold ml-1">• Superset</span>
+                              <span className="text-[var(--accent-text)] font-bold ml-1">• Superset</span>
                             )}
                           </span>
                         </div>
@@ -196,7 +211,9 @@ export function ReorderExercisesModal({
                             handleNudge(index, "up");
                           }}
                           aria-label={`Sposta ${ex.title} su`}
-                          className="min-w-[36px] min-h-[36px] w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed"
+                          className={`min-w-[44px] min-h-[44px] w-11 h-11 touch-manipulation rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed ${
+                            isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/5 hover:bg-white/15"
+                          }`}
                         >
                           <ArrowUp className="w-4 h-4" />
                         </button>
@@ -208,7 +225,9 @@ export function ReorderExercisesModal({
                             handleNudge(index, "down");
                           }}
                           aria-label={`Sposta ${ex.title} giù`}
-                          className="min-w-[36px] min-h-[36px] w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed"
+                          className={`min-w-[44px] min-h-[44px] w-11 h-11 touch-manipulation rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed ${
+                            isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/5 hover:bg-white/15"
+                          }`}
                         >
                           <ArrowDown className="w-4 h-4" />
                         </button>
@@ -221,13 +240,17 @@ export function ReorderExercisesModal({
           </div>
 
           {/* Footer Action */}
-          <div className="p-4 border-t border-white/10 bg-[#24252c] shrink-0">
+          <div className={`p-4 border-t bg-[var(--surface-modal)] shrink-0 ${isNothing ? "border-[#333333]" : "border-white/10"}`}>
             <motion.button
               type="button"
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={reduce ? reducedFade : pressTransition}
               onClick={handleSave}
-              className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl bg-[#30D158] hover:brightness-105 active:scale-98 text-black font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(48,209,88,0.3)] transition-all"
+              className={`w-full min-h-[44px] py-2 px-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer transition-[filter,opacity] duration-150 ease-out btn-caps ${
+                isNothing
+                  ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em]"
+                  : "bg-[#30D158] hover:brightness-105 text-black"
+              }`}
             >
               <Check className="w-4 h-4 stroke-[3]" />
               <span>{t("save_order") || "Salva Ordine"}</span>

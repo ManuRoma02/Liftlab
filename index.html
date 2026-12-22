@@ -10,22 +10,43 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="mcp-actions" href="/mcp-actions.json" />
     <meta name="description" content="LiftLab is a fast, offline-first workout tracker for routines, live sets and progress.">
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="LiftLab — Offline-First Workout Tracker" />
+    <meta property="og:description" content="Track routines, live sets, progressive overload, and personal records with zero clutter." />
+    <meta property="og:image" content="https://liftlab.app/icon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#090A0E" />
+    <meta name="theme-color" content="#05090d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LiftLab" />
 
-    <!-- Nothing Design System & Editorial Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&family=Space+Grotesk:wght@300..700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-
+    <!-- Optional external fonts are loaded only after explicit user consent (GDPR) -->
     <script>
       (function() {
         try {
+          if (localStorage.getItem("liftlab_cookie_consent") === "true") {
+            var pre1 = document.createElement("link");
+            pre1.rel = "preconnect";
+            pre1.href = "https://fonts.googleapis.com";
+            document.head.appendChild(pre1);
+            var pre2 = document.createElement("link");
+            pre2.rel = "preconnect";
+            pre2.href = "https://fonts.gstatic.com";
+            pre2.crossOrigin = "anonymous";
+            document.head.appendChild(pre2);
+            var gf = document.createElement("link");
+            gf.id = "liftlab-optional-fonts";
+            gf.rel = "stylesheet";
+            gf.href = "https://fonts.googleapis.com/css2?family=Doto:wght@400..900&family=Space+Grotesk:wght@300..700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap";
+            document.head.appendChild(gf);
+          }
           var raw = localStorage.getItem("liftlab_guest_data");
-          var theme = raw ? JSON.parse(raw).theme : null;
+          var parsed = raw ? JSON.parse(raw) : null;
+          var theme = parsed ? parsed.theme : null;
+          if (parsed && (parsed.language === "it" || parsed.language === "en" || parsed.language === "es")) {
+            document.documentElement.lang = parsed.language;
+          }
           if (!theme) theme = localStorage.getItem("liftlab_theme");
           if (theme === "nothing") {
             document.documentElement.setAttribute("data-theme", "nothing");
@@ -33,6 +54,9 @@
             document.documentElement.style.backgroundColor = "#000000";
             var metaTheme = document.querySelector('meta[name="theme-color"]');
             if (metaTheme) metaTheme.setAttribute("content", "#000000");
+          } else {
+            document.documentElement.setAttribute("data-theme", "default");
+            document.documentElement.style.backgroundColor = "#05090d";
           }
           if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
             document.documentElement.classList.add("capacitor-native");
@@ -44,8 +68,8 @@
       html, body {
         margin: 0;
         padding: 0;
-        background-color: #090A0E;
-        color: #ffffff;
+        background-color: #05090d;
+        color: #f5f5f7;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
@@ -57,7 +81,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background-color: #090A0E;
+        background-color: #05090d;
         z-index: 99999;
         user-select: none;
       }

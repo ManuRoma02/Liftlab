@@ -211,10 +211,11 @@ let cachedCatalogPromise: Promise<ExerciseData[]> | null = null;
 
 export function loadExerciseCatalog(): Promise<ExerciseData[]> {
   if (!cachedCatalogPromise) {
-    cachedCatalogPromise = import('./precompiledExercises')
-      .then(({ precompiledExercises }) => {
+    cachedCatalogPromise = import('./exerciseCatalogCodec')
+      .then(({ loadPrecompiledCore }) => loadPrecompiledCore())
+      .then((precompiledExercises) => {
         return mergeExerciseCatalog(
-          precompiledExercises as ExerciseData[],
+          precompiledExercises,
           BASIC_EXERCISES,
         );
       })

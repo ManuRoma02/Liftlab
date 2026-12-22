@@ -29,21 +29,34 @@ const ExerciseDetails = React.lazy(() => import("./components/common/ExerciseDet
 const AddExercise = React.lazy(() => import("./components/common/AddExercise").then(m => ({ default: m.AddExercise })));
 
 import { parseLiftLabRoutineText } from "./lib/routineImport";
+import { parseGymNumber } from "./lib/workoutUtils";
 import { removeJsonAtomic } from "./lib/storage";
 import { showToast } from "./lib/toast";
 import type { RoutineData } from "./types/workout";
 import { ToastViewport } from "./components/common/ToastViewport";
 import { OtaNotesView } from "./components/common/OtaNotesView";
 import { LiftLabMark } from "./components/common/LiftLabBrand";
+import { LaunchSplash } from "./components/common/LaunchSplash";
 import { AnimatePresence, motion } from "motion/react";
 import { triggerHaptic, hapticPress } from "./lib/haptics";
 import { useModalDismiss, useModalFocusTrap } from "./lib/modalStack";
-import { APPLE_SPRINGS } from "./lib/motion";
+import {
+  APPLE_SPRINGS,
+  CURTAIN_TRANSITION,
+  ERROR_SHAKE_TRANSITION,
+  ERROR_SHAKE_X,
+  MODAL_SCALE_VARIANTS,
+  MODAL_TRANSITION,
+  getCurtainDragElastic,
+  getCurtainVariants,
+  shouldDismissCurtain,
+} from "./lib/motion";
 import { useLiftMotion } from "./lib/useLiftMotion";
-import { NOTHING_TRANSITIONS } from "./lib/theme";
+import { NOTHING_TRANSITIONS, loadOptionalGoogleFonts } from "./lib/theme";
 
 export default function App() {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
+  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
   const {
     userData,
     sharingRoutine,
@@ -177,6 +190,8 @@ export default function App() {
   const weightDialogRef = useRef<HTMLDivElement>(null);
   const emptyPromptDialogRef = useRef<HTMLDivElement>(null);
   const updateTemplateDialogRef = useRef<HTMLDivElement>(null);
+  const [weightError, setWeightError] = useState(false);
+  const [weightShakeKey, setWeightShakeKey] = useState(0);
 
   useModalDismiss(isWeightModalOpen, () => setIsWeightModalOpen(false));
   useModalFocusTrap(isWeightModalOpen, weightDialogRef);
@@ -208,14 +223,51 @@ export default function App() {
     threshold: 64,
   });
 
+  const emptyPromptSwipe = useAndroidSwipeBack({
+    onDismiss: () => {
+      if (isConfirming) return;
+      setIsEmptyPromptOpen(false);
+      setPendingWorkout(null);
+    },
+    enabled: isEmptyPromptOpen && !isConfirming,
+    edgeOnly: false,
+    threshold: 64,
+  });
+
+  const updateTemplateSwipe = useAndroidSwipeBack({
+    onDismiss: () => {
+      if (isConfirming) return;
+      setIsUpdateTemplatePromptOpen(false);
+      setPendingLiveWorkoutToFinish(null);
+    },
+    enabled: isUpdateTemplatePromptOpen && !isConfirming,
+    edgeOnly: false,
+    threshold: 64,
+  });
+
   const subviewBackProgress = typeof window !== "undefined" && window.innerWidth > 0
     ? Math.min(1, subviewSwipe.dragX / (window.innerWidth * 0.75))
     : 0;
 
   const handleOpenWeightModal = useCallback(() => {
+    setWeightError(false);
     setWeightInput(currentWeight > 0 ? currentWeight.toString() : "");
     setIsWeightModalOpen(true);
   }, [currentWeight, setWeightInput, setIsWeightModalOpen]);
+
+  const handleWeightSubmit = useCallback((e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const num = parseGymNumber(weightInput);
+    if (!weightInput.trim() || num === null || num <= 0 || num > 1000) {
+      setWeightError(true);
+      setWeightShakeKey((k) => k + 1);
+      triggerHaptic("error");
+      return;
+    }
+    setWeightError(false);
+    triggerHaptic("success");
+    handleUpdateWeight();
+  }, [weightInput, handleUpdateWeight]);
 
   const mainContentStyle: React.CSSProperties = isSubview
     ? reduce
@@ -468,7 +520,7 @@ export default function App() {
 
     return (
       <div
-        className="app-shell bg-background text-on-background min-h-[100dvh] pb-24 sm:pb-24 lg:pb-0 lg:pl-24 overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container"
+        className="app-shell bg-[var(--surface-bg)] text-on-background min-h-[100dvh] pb-24 sm:pb-24 lg:pb-0 lg:pl-24 overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container"
         style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
       >
         <a
@@ -479,22 +531,21 @@ export default function App() {
         </a>
         <div id="main-content" tabIndex={-1} style={mainContentStyle}>
         {theme === "nothing" && (
-          <header className="lg:hidden max-w-6xl mx-auto px-4 pt-2 pb-3 mb-1 flex items-center justify-between border-b border-[#262626]">
+          <header className="lg:hidden max-w-6xl mx-auto px-4 pt-2 pb-2 flex items-center justify-between border-b border-[#262626]">
             <div className="flex items-center gap-2">
               <LiftLabMark sizeClass="w-5 h-5" withBackground={false} />
               <span className="font-space-mono text-[11px] font-bold uppercase tracking-[0.14em] text-white flex items-center">
-                LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1.5" aria-hidden="true" />LAB
+                LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] mx-2" aria-hidden="true" />LAB
               </span>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#262626] bg-[#111111]">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${isLiveWorkoutActive ? "bg-[#D71921] animate-pulse" : "bg-[#E8E8E8]"}`}
-                aria-hidden="true"
-              />
-              <span className={`font-space-mono text-[10px] font-bold uppercase tracking-[0.08em] ${isLiveWorkoutActive ? "text-[#D71921]" : "text-[#999999]"}`}>
-                {isLiveWorkoutActive ? "[LIVE]" : "[SYSTEM // READY]"}
-              </span>
-            </div>
+            {isLiveWorkoutActive && (
+              <div className="flex items-center gap-2 px-2 py-1 rounded border border-[#262626] bg-[var(--surface-card)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
+                <span className="font-space-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                  LIVE
+                </span>
+              </div>
+            )}
           </header>
         )}
         {/* Main Content Area — Keep-Alive Tabs + Pure CSS GPU Compositor Switch */}
@@ -591,10 +642,7 @@ export default function App() {
                   workoutLogs={workoutLogs}
                   weightLogs={weightLogs}
                   navigateTo={navigateTo}
-                  onUpdateWeight={() => {
-                    setWeightInput(currentWeight > 0 ? currentWeight.toString() : "");
-                    setIsWeightModalOpen(true);
-                  }}
+                  onUpdateWeight={handleOpenWeightModal}
                   userData={userData}
                   onDeleteWorkoutLog={handleDeleteWorkoutLog}
                   oneRepMaxFormula={oneRepMaxFormula}
@@ -661,7 +709,7 @@ export default function App() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18 }}
+                  transition={reduce ? reducedFade : { duration: 0.18 }}
                   style={{ opacity: weightSwipe.scrimOpacity }}
                   className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
                   onClick={() => setIsWeightModalOpen(false)}
@@ -673,85 +721,89 @@ export default function App() {
                     aria-modal="true"
                     aria-labelledby="weight-dialog-title"
                     {...weightSwipe.swipeHandlers}
-                    initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-                    transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    initial={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.initial}
+                    animate={reduce ? { opacity: 1 } : theme === "nothing" ? { opacity: 1, y: 0 } : MODAL_SCALE_VARIANTS.animate}
+                    exit={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.exit}
+                    transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
                     style={{
                       ...weightSwipe.swipeStyle,
                       transform: weightSwipe.dragX > 0 ? `translateX(${weightSwipe.dragX}px)` : undefined,
                     }}
                     className={
                       theme === "nothing"
-                        ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm flex flex-col overflow-hidden relative select-none"
-                        : "bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden relative select-none"
+                        ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col relative select-none"
+                        : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] relative select-none"
                     }
                     onClick={(e) => e.stopPropagation()}
                     data-mcp-action="log-weight"
                     data-mcp-description="Record daily morning body weight in kg or lbs"
                     data-mcp-params='{"required": ["weight"], "optional": ["unit"]}'
                   >
-                    <div className="p-7 flex flex-col items-center text-center">
-                      <div className={theme === "nothing" ? "w-12 h-12 bg-[#161616] rounded-lg flex items-center justify-center mb-5 border border-[#333333] text-white" : "w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center mb-5 border border-[#30D158]/25 text-[#30D158]"}>
+                    <form onSubmit={handleWeightSubmit} noValidate className="p-6 flex flex-col items-center text-center">
+                      <div className={theme === "nothing" ? "w-12 h-12 bg-[var(--surface-raised)] rounded-xl flex items-center justify-center mb-4 border border-[#333333] text-white" : "w-14 h-14 bg-[var(--accent-primary)]/15 rounded-full flex items-center justify-center mb-4 border border-[var(--accent-primary)]/25 text-[var(--accent-text)]"}>
                         <Scale className="w-6 h-6" strokeWidth={theme === "nothing" ? 1.5 : 2} />
                       </div>
 
                       <h2 id="weight-dialog-title" className="text-xl font-bold text-white tracking-tight mb-1">
                         {t("morning_weigh_in") || "Morning Weigh-In"}
                       </h2>
-                      <p className="text-xs text-[#8E8E93] mb-6">
+                      <p className="text-xs text-[var(--text-muted)] mb-6">
                         {t("track") || "Consistency is key to tracking your progress."}
                       </p>
 
-                      <div className="relative w-full mb-7">
+                      <motion.div
+                        key={weightShakeKey}
+                        animate={weightError && !reduce ? { x: ERROR_SHAKE_X } : { x: 0 }}
+                        transition={ERROR_SHAKE_TRANSITION}
+                        className="relative w-full mb-6"
+                      >
                         <input
                           ref={weightInputRef}
-                          type="number"
+                          type="text"
                           inputMode="decimal"
-                          min="1"
-                          max="1000"
-                          step="0.1"
+                          enterKeyHint="done"
                           aria-label={`Body weight in ${unit}`}
+                          aria-invalid={weightError || undefined}
                           data-mcp-param="weight"
                           data-mcp-description="Body weight numeric value"
                           value={weightInput}
-                          onChange={(e) => setWeightInput(e.target.value)}
-                          className={`w-full bg-transparent text-center text-6xl font-extrabold text-white tracking-tight focus:outline-none placeholder:text-neutral-700 ${theme === "nothing" ? "hero-metric" : "tabular-nums"}`}
-                          placeholder="00.0"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              triggerHaptic("success");
-                              handleUpdateWeight();
-                            }
+                          onChange={(e) => {
+                            setWeightInput(e.target.value.replace(",", "."));
+                            if (weightError) setWeightError(false);
                           }}
+                          className={`w-full select-text bg-transparent text-center text-6xl font-extrabold text-white tracking-tight focus:outline-none placeholder:text-neutral-700 tabular-nums border-b-2 transition-colors ${
+                            weightError ? "border-[#FF453A]" : "border-transparent"
+                          } ${theme === "nothing" ? "hero-metric" : ""}`}
+                          placeholder="00.0"
                         />
-                        <div className="text-xs font-semibold text-[#8E8E93] uppercase tracking-wider mt-2">
+                        <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mt-2">
                           {unit}
                         </div>
-                      </div>
+                      </motion.div>
 
-                      <div className="grid grid-cols-2 gap-3 w-full">
+                      <div className="grid grid-cols-2 gap-4 w-full">
                         <button
+                          type="button"
                           onClick={() => setIsWeightModalOpen(false)}
-                          className={theme === "nothing" ? "min-h-[44px] py-3 px-5 rounded-full bg-transparent border border-[#333333] hover:border-[#666666] text-[#E8E8E8] font-space-mono uppercase text-xs tracking-[0.06em] flex items-center justify-center cursor-pointer" : "min-h-[44px] py-3 px-5 rounded-full bg-white/10 hover:bg-white/15 text-white active:scale-95 transition-all font-semibold text-sm flex items-center justify-center cursor-pointer"}
+                          className={theme === "nothing" ? `min-h-[44px] py-2 px-4 rounded-full bg-transparent border border-[#333333] hover:border-[#666666] text-[#E8E8E8] font-space-mono uppercase text-xs tracking-[0.06em] btn-caps flex items-center justify-center cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"}` : `min-h-[44px] py-2 px-4 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm flex items-center justify-center cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"}`}
                         >
                           {t("cancel") || "Skip"}
                         </button>
                         <button
-                          onClick={() => {
-                            triggerHaptic("success");
-                            handleUpdateWeight();
-                          }}
-                          disabled={!Number.isFinite(Number(weightInput)) || Number(weightInput) <= 0 || Number(weightInput) > 1000}
-                          className={theme === "nothing" ? "min-h-[44px] py-3 px-5 bg-[#D71921] text-white rounded-full font-space-mono uppercase text-xs font-bold tracking-[0.06em] hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer" : "min-h-[44px] py-3 px-5 bg-[#30D158] text-black rounded-full font-bold text-sm tracking-tight hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center cursor-pointer"}
+                          type="submit"
+                          disabled={(() => {
+                            const parsed = parseGymNumber(weightInput);
+                            return parsed === null || parsed <= 0 || parsed > 1000;
+                          })()}
+                          className={theme === "nothing" ? `min-h-[44px] py-2 px-4 bg-[var(--accent-primary)] text-white rounded-full font-space-mono uppercase text-xs font-bold tracking-[0.06em] btn-caps hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"}` : `min-h-[44px] py-2 px-4 bg-[var(--accent-primary)] text-black rounded-full font-bold text-sm tracking-tight hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"}`}
                         >
                           {t("save") || "Save"}
                         </button>
                       </div>
-                    </div>
+                    </form>
 
-                    <div className={theme === "nothing" ? "bg-[#080808] px-6 py-3 border-t border-[#262626] flex justify-center" : "bg-[#1c1d24] px-6 py-3 border-t border-white/8 flex justify-center"}>
-                      <p className="text-[11px] text-[#8E8E93] font-medium tracking-wide">
+                    <div className={theme === "nothing" ? "bg-[var(--surface-raised)] px-6 py-3 border-t border-[#262626] flex justify-center" : "bg-[var(--surface-raised)] px-6 py-3 border-t border-white/8 flex justify-center"}>
+                      <p className="text-[11px] text-[var(--text-muted)] font-medium tracking-wide tabular-nums">
                         {currentWeight > 0 ? `Current: ${currentWeight} ${unit}` : "No weight logged yet"}
                       </p>
                     </div>
@@ -770,24 +822,24 @@ export default function App() {
 
         {/* Apple-Style Floating Navigation Dock */}
         <div
-          className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none px-3 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] lg:top-0 lg:bottom-0 lg:left-0 lg:right-auto lg:h-[100dvh] lg:w-24 lg:p-0 lg:pointer-events-auto"
+          className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none px-4 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] lg:top-0 lg:bottom-0 lg:left-0 lg:right-auto lg:h-[100dvh] lg:w-24 lg:p-0 lg:pointer-events-auto"
         >
           <nav
             aria-label="Primary navigation"
-            className="apple-floating-dock pointer-events-auto w-full max-w-[390px] sm:max-w-md h-[64px] px-2 py-1.5 rounded-[28px] sm:rounded-full flex items-center justify-around gap-1 lg:max-w-none lg:w-full lg:h-full lg:rounded-none lg:flex-col lg:justify-center lg:gap-3 lg:px-3 lg:py-4 gpu-accelerated"
+            className="apple-floating-dock pointer-events-auto w-full max-w-[390px] sm:max-w-md min-h-[64px] px-2 py-2 rounded-[28px] sm:rounded-full flex items-center justify-around gap-1 lg:max-w-none lg:w-full lg:h-full lg:rounded-none lg:flex-col lg:justify-center lg:gap-4 lg:px-4 lg:py-4 gpu-accelerated"
           >
             <div className="absolute top-6 hidden flex-col items-center gap-2 lg:flex" aria-hidden="true">
               <LiftLabMark sizeClass="w-11 h-11" withBackground={false} className={theme === "nothing" ? "" : "rounded-2xl shadow-md"} />
-              <span className={`text-[9px] font-bold uppercase tracking-[0.15em] flex items-center ${theme === "nothing" ? "font-space-mono text-white" : "text-[#8E8E93]"}`}>
+              <span className={`text-[11px] font-bold uppercase tracking-[0.12em] flex items-center ${theme === "nothing" ? "font-space-mono text-white" : "text-[var(--text-muted)]"}`}>
                 {theme === "nothing" ? (
-                  <>LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1" />LAB</>
+                  <>LIFT<span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] mx-1" />LAB</>
                 ) : (
                   "LiftLab"
                 )}
               </span>
-              {theme === "nothing" && (
-                <span className={`font-space-mono text-[8px] uppercase tracking-[0.08em] px-1.5 py-0.5 border border-[#262626] rounded ${isLiveWorkoutActive ? "text-[#D71921] border-[#D71921]/40" : "text-[#666666]"}`}>
-                  {isLiveWorkoutActive ? "[LIVE]" : "[READY]"}
+              {theme === "nothing" && isLiveWorkoutActive && (
+                <span className="font-space-mono text-[11px] uppercase tracking-[0.08em] px-2 py-0.5 border border-[var(--accent-primary)]/40 rounded text-[var(--accent-text)]">
+                  LIVE
                 </span>
               )}
             </div>
@@ -802,23 +854,24 @@ export default function App() {
               const Icon = tab.icon;
               return (
                 <button
+                  type="button"
                   key={tab.id}
                   data-testid={`tab-${tab.id}`}
                   onPointerDown={hapticPress("light")}
                   onClick={() => navigateTo(tab.id)}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={tab.label}
-                  className="group relative flex-1 min-h-[48px] flex flex-col items-center justify-center px-2 py-1 rounded-2xl sm:rounded-full cursor-pointer select-none lg:min-h-[72px] lg:w-full lg:flex-initial transition-colors"
+                  className="group relative flex-1 min-h-[48px] flex flex-col items-center justify-center px-2 py-1 rounded-[19px] sm:rounded-full cursor-pointer select-none lg:min-h-[72px] lg:w-full lg:flex-initial transition-colors"
                 >
                   {/* Active capsule backdrop (pure CSS, zero layout projection) */}
                   <span
                     aria-hidden="true"
                     className={
                       theme === "nothing"
-                        ? `pointer-events-none absolute inset-1 rounded-full bg-[#161616] border border-[#333333] transition-opacity duration-[120ms] ease-out ${
+                        ? `pointer-events-none absolute inset-1 rounded-full bg-[var(--surface-raised)] border border-[#333333] transition-opacity duration-[120ms] ease-out ${
                             isActive ? "opacity-100" : "opacity-0"
                           }`
-                        : `pointer-events-none absolute inset-1 rounded-2xl sm:rounded-full bg-[#30D158]/14 border border-[#30D158]/35 shadow-[0_0_12px_rgba(48,209,88,0.2)] transition-[transform,opacity] duration-[120ms] ease-out ${
+                        : `pointer-events-none absolute inset-1 rounded-[19px] sm:rounded-full bg-[var(--accent-primary)]/14 border border-[var(--accent-primary)]/35 transition-[transform,opacity] duration-[120ms] ease-out ${
                             isActive ? "opacity-100 scale-100" : "opacity-0 scale-95"
                           }`
                     }
@@ -834,24 +887,25 @@ export default function App() {
                       <Icon
                         className={`w-5 h-5 transition-colors duration-150 ${
                           theme === "nothing"
-                            ? isActive ? "text-white" : "text-[#666666]"
-                            : isActive ? "text-[#30D158]" : "text-[#8E8E93] group-hover:text-white"
+                            ? isActive ? "text-white" : "text-[#999999]"
+                            : isActive ? "text-[var(--accent-text)]" : "text-[var(--text-muted)] group-hover:text-white"
                         }`}
                         fill={theme === "nothing" ? "none" : (isActive ? "currentColor" : "none")}
                         strokeWidth={1.5}
                       />
                     </div>
                     <span
-                      className={`text-[10px] sm:text-[10.5px] mt-1 transition-colors duration-150 ${
+                      data-text={tab.label}
+                      className={`tab-label-reserve text-[11px] mt-1 transition-colors duration-150 ${
                         theme === "nothing"
-                          ? `font-space-mono uppercase tracking-[0.08em] ${isActive ? "font-bold text-white" : "text-[#666666]"}`
-                          : `tracking-tight ${isActive ? "font-bold text-[#30D158]" : "font-medium text-[#8E8E93]"}`
+                          ? `font-space-mono uppercase tracking-[0.08em] ${isActive ? "font-bold text-white" : "text-[#999999]"}`
+                          : `tracking-tight ${isActive ? "font-bold text-[var(--accent-text)]" : "font-medium text-[var(--text-muted)]"}`
                       }`}
                     >
-                      {tab.label}
+                      <span>{tab.label}</span>
                     </span>
                     {theme === "nothing" && isActive && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#D71921] mt-0.5" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] mt-1" />
                     )}
                   </div>
                 </button>
@@ -869,21 +923,21 @@ export default function App() {
               animate={reduce ? { opacity: 1 } : { x: 0 }}
               exit={
                 reduce
-                  ? { opacity: 0, transition: { duration: 0.1 } }
+                  ? { opacity: 0, transition: { duration: 0.08 } }
                   : {
                       x: "100%",
-                      transition: { duration: 0.13, ease: [0.25, 1, 0.5, 1] },
+                      transition: { duration: 0.11, ease: [0.22, 1, 0.36, 1] },
                     }
               }
               transition={
                 reduce
-                  ? { duration: 0.12 }
+                  ? { duration: 0.09 }
                   : {
-                      duration: 0.16,
-                      ease: [0.25, 1, 0.5, 1],
+                      duration: 0.13,
+                      ease: [0.22, 1, 0.36, 1],
                     }
               }
-              className="fixed inset-0 z-[120] bg-background overflow-y-auto"
+              className="fixed inset-0 z-[120] bg-[var(--surface-bg)] overflow-y-auto overscroll-contain"
               style={{
                 ...subviewSwipe.swipeStyle,
                 willChange: subviewSwipe.isDragging ? "transform" : "auto",
@@ -899,19 +953,20 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {showCookieConsent && (
-          <CookieBanner
-            t={t}
-            onAccept={() => {
-              localStorage.setItem("liftlab_cookie_consent", "true");
-              setShowCookieConsent(false);
-            }}
-            onDecline={() => {
-              localStorage.setItem("liftlab_cookie_consent", "declined");
-              setShowCookieConsent(false);
-            }}
-          />
-        )}
+        <CookieBanner
+          t={t}
+          isOpen={showCookieConsent}
+          onAccept={() => {
+            localStorage.setItem("liftlab_cookie_consent", "true");
+            loadOptionalGoogleFonts();
+            setShowCookieConsent(false);
+          }}
+          onDecline={() => {
+            localStorage.setItem("liftlab_cookie_consent", "essential");
+            setShowCookieConsent(false);
+          }}
+          onOpenPrivacy={() => setShowPrivacyPolicy(true)}
+        />
 
         <React.Suspense fallback={null}>
           <AnimatePresence>
@@ -989,7 +1044,7 @@ export default function App() {
             <ConfirmModal
               message={
                 language === "it"
-                  ? "Hai un allenamento attivo in corso. Riavviando l'app verrà applicato il nuovo aggiornamento. Vuoi riavviare comunque o al termine dell'allenamento?"
+                  ? "Hai un allenamento attivo in corso. Riavviando l’app verrà applicato il nuovo aggiornamento. Vuoi riavviare comunque o al termine dell’allenamento?"
                   : language === "es"
                     ? "Tienes un entrenamiento activo. Al reiniciar la app se aplicará la nueva versión. ¿Quieres reiniciar de todos modos o al terminar?"
                     : "You have an active workout in progress. Restarting the app will apply the update. Restart now or after finishing?"
@@ -1005,7 +1060,7 @@ export default function App() {
                 setIsOtaRestartConfirmOpen(false);
                 showToast(
                   language === "it"
-                    ? "L'aggiornamento verrà applicato al prossimo riavvio."
+                    ? "L’aggiornamento verrà applicato al prossimo riavvio."
                     : "The update will be applied on the next launch.",
                   "info"
                 );
@@ -1019,32 +1074,45 @@ export default function App() {
 
   return (
       <>
+      <AnimatePresence>
+        {showLaunchSplash && (
+          <LaunchSplash onDone={() => setShowLaunchSplash(false)} />
+        )}
+      </AnimatePresence>
       <ToastViewport />
 
-      {/* In-App Live Update Notification Banner */}
+      {/* In-App Live Update Notification Banner (Top Curtain, dir = -1) */}
       <AnimatePresence>
         {pendingOtaUpdate && (
           <motion.div
             key="ota-ready-banner"
             role="status"
             aria-live="polite"
-            initial={reduce ? { opacity: 0 } : { y: -12, opacity: 0, scale: 0.96 }}
-            animate={reduce ? { opacity: 1 } : { y: 0, opacity: 1, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { y: -12, opacity: 0, scale: 0.96 }}
-            transition={reduce ? reducedFade : APPLE_SPRINGS.criticallyDamped}
-            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-3.5 bg-[#24252c]/95 backdrop-blur-md border border-[#30D158]/50 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] rounded-2xl flex items-center justify-between gap-3 text-white"
+            variants={reduce ? undefined : getCurtainVariants(-1)}
+            initial={reduce ? { opacity: 0 } : "initial"}
+            animate={reduce ? { opacity: 1 } : "animate"}
+            exit={reduce ? { opacity: 0 } : "exit"}
+            transition={reduce ? reducedFade : CURTAIN_TRANSITION}
+            drag={reduce ? false : "y"}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={getCurtainDragElastic(-1)}
+            onDragEnd={(_, info) => {
+              if (shouldDismissCurtain(-1, info.offset.y, info.velocity.y)) {
+                setPendingOtaUpdate(null);
+              }
+            }}
+            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-4 bg-[var(--surface-modal)]/95 backdrop-blur-md border border-white/12 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] rounded-2xl flex items-center justify-between gap-4 text-white touch-none"
             style={{ marginTop: "env(safe-area-inset-top, 0px)" }}
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#30D158]/20 flex items-center justify-center shrink-0 text-[#30D158]">
-                <Sparkles className="w-5 h-5 animate-pulse" />
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[var(--accent-primary)]/15 flex items-center justify-center shrink-0 text-[var(--accent-text)]">
+                <Sparkles className="w-5 h-5" />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5 mb-0.5">
+                <span className="text-[13px] font-bold text-white mb-1">
                   LiftLab v{pendingOtaUpdate.version}
-                  <span className="text-[10px] px-1.5 py-0.5 bg-[#30D158]/20 text-[#30D158] font-bold rounded-full">OTA</span>
                 </span>
-                <div className="max-h-20 overflow-y-auto pr-1">
+                <div className="max-h-20 overflow-y-auto overscroll-contain pr-1">
                   <OtaNotesView
                     notes={pendingOtaUpdate.notes || "• **Aggiornamento pronto**: tocca Riavvia per applicare le novità."}
                   />
@@ -1057,14 +1125,14 @@ export default function App() {
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={reduce ? reducedFade : pressTransition}
                 onClick={handleApplyOtaNow}
-                className="px-3.5 py-1.5 bg-[#30D158] text-black text-xs font-black rounded-xl cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.3)] active:scale-95"
+                className="min-h-[44px] px-4 py-2 bg-[var(--accent-primary)] text-black text-[13px] font-black rounded-lg cursor-pointer flex items-center justify-center"
               >
                 Riavvia
               </motion.button>
               <button
                 type="button"
                 onClick={() => setPendingOtaUpdate(null)}
-                className="p-1 text-[#8E8E93] hover:text-white rounded-lg cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-white rounded-lg cursor-pointer"
                 aria-label="Chiudi notifica aggiornamento"
               >
                 <X className="w-4 h-4" />
@@ -1119,10 +1187,11 @@ export default function App() {
       <AnimatePresence>
         {isLiveWorkoutActive && activeTab !== "live_editor" && (
           <motion.button
+            type="button"
             key="live-session-pill"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={reduce ? reducedFade : APPLE_SPRINGS.snappy}
             onClick={() => {
@@ -1130,20 +1199,20 @@ export default function App() {
               setActiveTab("live_editor");
             }}
             aria-label="Return to active workout"
-            className="fixed bottom-20 right-4 z-[100] bg-[#24252c]/95 backdrop-blur-md border border-[#30D158]/50 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2.5 transition-all cursor-pointer group lg:bottom-6 lg:right-6"
+            className="fixed bottom-20 right-4 z-[100] min-h-[44px] bg-[var(--surface-modal)]/95 backdrop-blur-md border border-[var(--accent-primary)]/50 text-white px-4 py-2 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2 transition-transform duration-150 ease-out cursor-pointer group lg:bottom-6 lg:right-6"
           >
             <div className="relative flex items-center justify-center">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#30D158]"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]"></span>
             </div>
             <div className="flex flex-col text-left">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#30D158] leading-none">
+              <span className="text-[11px] font-black uppercase tracking-wider text-[var(--accent-text)] leading-none">
                 {t("live_session") || "Live Session"}
               </span>
-              <span className="text-[12px] font-bold text-white leading-tight">
+              <span className="text-[13px] font-bold text-white leading-tight">
                 {t("in_progress") || "In Progress"}
               </span>
             </div>
-            <Dumbbell className="w-4 h-4 text-white/70 ml-0.5 group-hover:scale-110 transition-transform" />
+            <Dumbbell className="w-4 h-4 text-white/70 ml-1 [@media(hover:hover)]:group-hover:scale-[1.02] transition-transform duration-150 ease-out" />
           </motion.button>
         )}
       </AnimatePresence>
@@ -1156,7 +1225,7 @@ export default function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={reduce ? reducedFade : { duration: 0.18 }}
             className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
           >
             <motion.div
@@ -1164,20 +1233,23 @@ export default function App() {
               key="save-routine-card"
               role="dialog"
               aria-modal="true"
-              initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-              transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className={theme === "nothing" ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm overflow-hidden" : "bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
+              aria-labelledby="save-routine-title"
+              initial={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.initial}
+              animate={reduce ? { opacity: 1 } : theme === "nothing" ? { opacity: 1, y: 0 } : MODAL_SCALE_VARIANTS.animate}
+              exit={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.exit}
+              transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
+              style={emptyPromptSwipe.swipeStyle}
+              {...emptyPromptSwipe.swipeHandlers}
+              className={theme === "nothing" ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain" : "bg-[var(--surface-modal)] border border-white/10 rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
             >
-              <div className="p-7 text-center">
-                <div className="w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center text-[#30D158] mx-auto mb-4 border border-[#30D158]/25 shadow-[0_0_24px_rgba(48,209,88,0.2)]">
+              <div className="p-6 text-center">
+                <div className="w-14 h-14 bg-[var(--accent-primary)]/15 rounded-full flex items-center justify-center text-[var(--accent-text)] mx-auto mb-4 border border-[var(--accent-primary)]/25">
                   <Save className="w-7 h-7" />
                 </div>
-                <h2 className="text-xl font-bold text-white tracking-tight mb-1">
+                <h2 id="save-routine-title" className="text-2xl font-bold text-white tracking-tight mb-1">
                   {t("workout_completed")}
                 </h2>
-                <p className="text-xs text-[#8E8E93] mb-6">
+                <p className="text-[13px] text-[var(--text-muted)] mb-6">
                   {language === "it"
                     ? "Vuoi salvare questa sessione come scheda abituale per il futuro?"
                     : language === "es"
@@ -1185,22 +1257,24 @@ export default function App() {
                       : "Would you like to save this session as a regular routine for future use?"}
                 </p>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   <button
+                    type="button"
                     data-testid="modal-save-routine-btn"
                     onClick={() => {
                       triggerHaptic("success");
                       handleConfirmEmptySave(true);
                     }}
                     disabled={isConfirming}
-                    className={`w-full min-h-[44px] bg-[#30D158] text-black font-bold py-3.5 rounded-full hover:opacity-90 active:scale-95 transition-all text-sm tracking-tight shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center gap-2 cursor-pointer ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
+                    className={`w-full min-h-[44px] bg-[var(--accent-primary)] ${theme === "nothing" ? "text-white" : "text-black"} font-bold py-2 px-4 rounded-full hover:opacity-90 text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     {isConfirming ? (
                       <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
-                        <span className="relative flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-black opacity-30" />
-                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-black" />
-                        </span>
+                        {reduce ? (
+                          <span className="inline-flex h-2 w-2 rounded-full bg-black" aria-hidden="true" />
+                        ) : (
+                          <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" aria-hidden="true" />
+                        )}
                         {t("saving") || "Saving..."}
                       </div>
                     ) : (
@@ -1208,13 +1282,14 @@ export default function App() {
                     )}
                   </button>
                   <button
+                    type="button"
                     data-testid="modal-log-only-btn"
                     onClick={() => {
                       triggerHaptic("light");
                       handleConfirmEmptySave(false);
                     }}
                     disabled={isConfirming}
-                    className={`w-full min-h-[44px] bg-white/10 text-white font-semibold py-3.5 rounded-full hover:bg-white/15 text-sm tracking-tight active:scale-95 transition-all cursor-pointer flex items-center justify-center ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
+                    className={`w-full min-h-[44px] bg-white/10 text-white font-semibold py-2 rounded-full hover:bg-white/15 text-[13px] tracking-tight cursor-pointer flex items-center justify-center ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     {t("log_only")}
                   </button>
@@ -1233,7 +1308,7 @@ export default function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={reduce ? reducedFade : { duration: 0.18 }}
             className="fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4"
           >
             <motion.div
@@ -1241,20 +1316,23 @@ export default function App() {
               key="update-template-card"
               role="dialog"
               aria-modal="true"
-              initial={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={theme === "nothing" ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.94, y: 12 }}
-              transition={theme === "nothing" ? NOTHING_TRANSITIONS.panel : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className={theme === "nothing" ? "bg-[#111111] border border-[#333333] rounded-2xl w-full max-w-sm overflow-hidden" : "bg-[#121418] border border-white/10 rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
+              aria-labelledby="update-template-title"
+              initial={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.initial}
+              animate={reduce ? { opacity: 1 } : theme === "nothing" ? { opacity: 1, y: 0 } : MODAL_SCALE_VARIANTS.animate}
+              exit={reduce ? { opacity: 0 } : theme === "nothing" ? { opacity: 0, y: 8 } : MODAL_SCALE_VARIANTS.exit}
+              transition={reduce ? reducedFade : theme === "nothing" ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
+              style={updateTemplateSwipe.swipeStyle}
+              {...updateTemplateSwipe.swipeHandlers}
+              className={theme === "nothing" ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain" : "bg-[var(--surface-modal)] border border-white/10 rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_64px_rgba(0,0,0,0.8)]"}
             >
-              <div className="p-7 text-center">
-                <div className="w-14 h-14 bg-[#30D158]/15 rounded-full flex items-center justify-center text-[#30D158] mx-auto mb-4 border border-[#30D158]/25 shadow-[0_0_24px_rgba(48,209,88,0.2)]">
+              <div className="p-6 text-center">
+                <div className="w-14 h-14 bg-[var(--accent-primary)]/15 rounded-full flex items-center justify-center text-[var(--accent-text)] mx-auto mb-4 border border-[var(--accent-primary)]/25">
                   <Save className="w-7 h-7" />
                 </div>
-                <h2 className="text-xl font-bold text-white tracking-tight mb-1">
+                <h2 id="update-template-title" className="text-2xl font-bold text-white tracking-tight mb-1">
                   {t("workout_completed")}
                 </h2>
-                <p className="text-xs text-[#8E8E93] mb-6">
+                <p className="text-[13px] text-[var(--text-muted)] mb-6">
                   {language === "it"
                     ? "Hai modificato serie o esercizi. Vuoi aggiornare la scheda abituale con queste modifiche?"
                     : language === "es"
@@ -1262,22 +1340,24 @@ export default function App() {
                       : "You modified sets or exercises. Would you like to update the routine template with these changes?"}
                 </p>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   <button
+                    type="button"
                     data-testid="modal-update-template-btn"
                     onClick={() => {
                       triggerHaptic("success");
                       handleConfirmUpdateTemplate(true);
                     }}
                     disabled={isConfirming}
-                    className={`w-full min-h-[44px] bg-[#30D158] text-black font-bold py-3.5 rounded-full hover:opacity-90 active:scale-95 transition-all text-sm tracking-tight shadow-[0_4px_16px_rgba(48,209,88,0.3)] flex items-center justify-center gap-2 cursor-pointer ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
+                    className={`w-full min-h-[44px] bg-[var(--accent-primary)] ${theme === "nothing" ? "text-white" : "text-black"} font-bold py-2 px-4 rounded-full hover:opacity-90 text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     {isConfirming ? (
                       <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
-                        <span className="relative flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-black opacity-30" />
-                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-black" />
-                        </span>
+                        {reduce ? (
+                          <span className="inline-flex h-2 w-2 rounded-full bg-black" aria-hidden="true" />
+                        ) : (
+                          <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" aria-hidden="true" />
+                        )}
                         {t("saving") || "Saving..."}
                       </div>
                     ) : (
@@ -1285,13 +1365,14 @@ export default function App() {
                     )}
                   </button>
                   <button
+                    type="button"
                     data-testid="modal-log-only-template-btn"
                     onClick={() => {
                       triggerHaptic("light");
                       handleConfirmUpdateTemplate(false);
                     }}
                     disabled={isConfirming}
-                    className={`w-full min-h-[44px] bg-white/10 text-white font-semibold py-3.5 rounded-full hover:bg-white/15 text-sm tracking-tight active:scale-95 transition-all cursor-pointer flex items-center justify-center ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
+                    className={`w-full min-h-[44px] bg-white/10 text-white font-semibold py-2 rounded-full hover:bg-white/15 text-[13px] tracking-tight cursor-pointer flex items-center justify-center ${reduce ? "" : "active:scale-[0.97] transition-transform duration-150 ease-out"} ${isConfirming ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     {t("log_only")}
                   </button>

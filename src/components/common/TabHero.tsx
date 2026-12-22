@@ -1,26 +1,29 @@
 import React from "react";
 import { Settings as SettingsIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { hapticPress } from "../../lib/haptics";
 import { useIsNothingTheme } from "../../lib/theme";
+import { useLiftMotion } from "../../lib/useLiftMotion";
 
 export function TabHero({
-  eyebrow,
   title,
   subtitle,
   icon,
   metric,
   action,
   onOpenSettings,
+  settingsLabel,
 }: {
-  eyebrow?: string;
   title: string;
   subtitle: string;
   icon: React.ReactNode;
   metric?: React.ReactNode;
   action?: React.ReactNode;
   onOpenSettings?: () => void;
+  settingsLabel?: string;
 }) {
   const isNothing = useIsNothingTheme();
+  const { reduce } = useLiftMotion();
 
   return (
     <section
@@ -30,74 +33,72 @@ export function TabHero({
           : "apple-glass-card rounded-3xl relative z-20"
       }
     >
-      {!isNothing && (
-        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(48,209,88,0.12),transparent_16rem),radial-gradient(circle_at_100%_0%,rgba(255,255,255,0.03),transparent_14rem)]" />
-        </div>
-      )}
-      <div className="p-5 sm:p-6 flex items-center gap-4 relative z-10">
+      <div className="p-4 sm:p-6 flex items-center gap-4 relative z-10">
         <div
           className={
             isNothing
-              ? "w-12 h-12 rounded-lg border border-[#333333] bg-[#161616] text-[#E8E8E8] flex items-center justify-center shrink-0"
-              : "w-13 h-13 rounded-2xl border border-[#30D158]/25 bg-[#30D158]/12 text-[#30D158] flex items-center justify-center shrink-0 shadow-sm"
+              ? "w-12 h-12 rounded-xl border border-[#262626] bg-[var(--surface-raised)] text-[#E8E8E8] flex items-center justify-center shrink-0"
+              : "w-12 h-12 rounded-2xl border border-[var(--accent-primary)]/15 bg-[var(--accent-primary)]/12 text-[var(--accent-text)] flex items-center justify-center shrink-0"
           }
         >
           {icon}
         </div>
         <div className="min-w-0 flex-1">
-          {eyebrow && eyebrow.toLowerCase().trim() !== title.toLowerCase().trim() && (
-            <p
-              className={
-                isNothing
-                  ? "nothing-bracket-label mb-1"
-                  : "text-[11px] font-bold uppercase tracking-[0.06em] text-[#30D158] mb-0.5"
-              }
-            >
-              {isNothing ? `[${eyebrow}]` : eyebrow}
-            </p>
-          )}
-          <h1
+          <motion.h1
+            initial={reduce || isNothing ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             className={
               isNothing
-                ? "font-doto text-3xl sm:text-4xl font-bold text-white uppercase tracking-[0.04em] leading-none text-balance"
-                : "text-3xl sm:text-4xl font-extrabold text-white tracking-[-0.025em] leading-none text-balance"
+                ? "font-doto text-[clamp(1.5rem,1rem+3vw,2.25rem)] font-bold text-white uppercase tracking-[0.04em] leading-none text-balance"
+                : "text-[clamp(1.5rem,1rem+3vw,2.25rem)] font-extrabold text-white tracking-[-0.025em] leading-none text-balance"
             }
           >
             {title}
-          </h1>
+          </motion.h1>
           <p
             className={
               isNothing
-                ? "text-xs text-[#999999] truncate mt-1.5"
-                : "text-xs text-[#8E8E93] truncate mt-1"
+                ? "text-[13px] text-[#999999] text-pretty mt-3"
+                : "text-[13px] text-[var(--text-muted)] text-pretty mt-3"
             }
           >
             {subtitle}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <motion.div
+          initial={reduce || isNothing ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: reduce || isNothing ? 0 : 0.05, duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-2 shrink-0"
+        >
           {metric}
           {onOpenSettings && (
             <button
+              type="button"
               onPointerDown={hapticPress("light")}
               onClick={onOpenSettings}
-              aria-label="Settings"
+              aria-label={settingsLabel || "Settings"}
               className={
                 isNothing
-                  ? "w-11 h-11 rounded-full bg-[#161616] border border-[#333333] text-[#999999] hover:text-white hover:border-[#666666] flex items-center justify-center transition-colors cursor-pointer"
-                  : "w-11 h-11 rounded-full bg-white/6 border border-white/10 text-[#8E8E93] hover:text-white hover:bg-white/12 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                  ? "w-11 h-11 rounded-full bg-[var(--surface-raised)] border border-[#333333] text-[#999999] hover:text-white hover:border-[#666666] flex items-center justify-center transition-[border-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+                  : "w-11 h-11 rounded-full bg-white/8 border border-white/10 text-[var(--text-muted)] hover:text-white hover:bg-white/14 flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
               }
             >
               <SettingsIcon className="w-4 h-4" />
             </button>
           )}
-        </div>
+        </motion.div>
       </div>
       {action && (
-        <div className="px-5 sm:px-6 pb-5 relative z-10">
+        <motion.div
+          initial={reduce || isNothing ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: reduce || isNothing ? 0 : 0.08, duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          className="px-4 sm:px-6 pb-4 sm:pb-6 relative z-10"
+        >
           {action}
-        </div>
+        </motion.div>
       )}
     </section>
   );

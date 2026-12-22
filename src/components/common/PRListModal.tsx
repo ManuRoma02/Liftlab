@@ -6,7 +6,9 @@ import { ExerciseMedia } from "./ExerciseMedia";
 import { isTimedExercise } from "../../lib/workoutUtils";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic, hapticPress } from "../../lib/haptics";
-import { APPLE_SPRINGS } from "../../lib/motion";
+import { MODAL_SCALE_VARIANTS, MODAL_TRANSITION } from "../../lib/motion";
+import { useLiftMotion } from "../../lib/useLiftMotion";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../../lib/theme";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
@@ -22,9 +24,17 @@ export function PRListModal({
   onClose: () => void;
   t: (key: string) => string;
 }) {
+  const { reduce, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onClose);
   useModalFocusTrap(true, dialogRef);
+
+  const reducedModalVariants = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+  };
 
   const {
     dragX,
@@ -82,6 +92,7 @@ export function PRListModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      transition={reduce ? reducedFade : MODAL_TRANSITION}
       style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
       onClick={onClose}
@@ -92,38 +103,44 @@ export function PRListModal({
           aria-modal="true"
           aria-label={t("personal_records")}
           {...swipeHandlers}
-          initial={{ opacity: 0, scale: 0.94, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 12 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          variants={reduce ? reducedModalVariants : MODAL_SCALE_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
           style={{
             ...swipeStyle,
             willChange: "transform",
             transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
+          className={
+            isNothing
+              ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
+              : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
+          }
         >
           {/* Header */}
-          <div className="p-5 border-b border-white/10 flex justify-between items-center bg-[#24252c] shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#FF9F0A]/15 border border-[#FF9F0A]/25 rounded-2xl flex items-center justify-center text-[#FF9F0A]">
+          <div className={`p-4 sm:p-6 border-b ${isNothing ? "border-[#262626]" : "border-white/10"} flex justify-between items-center bg-[var(--surface-modal)] shrink-0`}>
+            <div className="flex items-center gap-4">
+              <div className={isNothing ? "w-10 h-10 bg-[#D71921]/15 border border-[#D71921]/30 rounded-lg flex items-center justify-center text-[var(--accent-text)]" : "w-10 h-10 bg-[#FF9F0A]/15 border border-[#FF9F0A]/25 rounded-2xl flex items-center justify-center text-[#FF9F0A]"}>
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-base text-white tracking-tight">
+                <h3 className={`font-bold text-base text-white tracking-tight ${isNothing ? "font-space-mono uppercase text-[13px] tracking-[0.04em]" : ""}`}>
                   {t("personal_records")}
                 </h3>
-                <p className="text-[11px] text-[#8E8E93] font-medium">
+                <p className="text-[11px] text-[var(--text-muted)] font-medium tabular-nums">
                   {allDisplayExercises.length}{" "}
                   {allDisplayExercises.length === 1 ? "record" : "records"}
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onPointerDown={hapticPress("light")}
               onClick={onClose}
-              className="min-w-[44px] min-h-[44px] w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -131,15 +148,26 @@ export function PRListModal({
           </div>
 
           {/* Search & Category Filter Pills */}
-          <div className="px-5 pt-3.5 pb-2.5 border-b border-white/6 shrink-0 bg-black/20 flex flex-col gap-2.5">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
+          <div className={`px-4 sm:px-6 pt-4 pb-2 border-b ${isNothing ? "border-[#262626] bg-[var(--surface-raised)]" : "border-white/6 bg-[var(--surface-raised)]"} shrink-0 flex flex-col gap-2`}>
+            <form
+              className="relative"
+              onSubmit={(e) => {
+                e.preventDefault();
+                (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.blur();
+              }}
+            >
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
               <input
                 type="text"
+                enterKeyHint="search"
                 placeholder={t("search_exercise") || "Search exercise..."}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full min-h-[44px] bg-black/40 border border-white/10 rounded-2xl py-2 pl-10 pr-10 text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#30D158] transition-all"
+                className={`w-full min-h-[44px] bg-[var(--surface-card)] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] focus:outline-none transition-colors ${
+                  isNothing
+                    ? "rounded-lg border-[#262626] focus:border-[#D71921]"
+                    : "rounded-xl border-white/10 focus:border-[#30D158]"
+                }`}
               />
               {search.length > 0 && (
                 <button
@@ -148,13 +176,13 @@ export function PRListModal({
                     triggerHaptic("light");
                     setSearch("");
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 hit-slop-44 rounded-full bg-white/10 hover:bg-white/20 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
+            </form>
 
             {/* Reusable Category Filter Bar with Count Badges */}
             <ExerciseFilterBar
@@ -166,23 +194,24 @@ export function PRListModal({
           </div>
 
           {/* List */}
-          <div className="p-4 flex-1 overflow-y-auto flex flex-col gap-2.5 min-h-0 custom-scrollbar">
+          <div className="p-4 flex-1 overflow-y-auto overscroll-contain flex flex-col gap-2 min-h-0 custom-scrollbar">
             {allDisplayExercises.length === 0 ? (
-              <div className="py-16 text-center text-[#8E8E93]">
-                <Trophy className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                <p className="text-sm">
+              <div className="py-16 text-center text-[var(--text-muted)]">
+                <Trophy className="w-10 h-10 mx-auto mb-4 opacity-50" />
+                <p className="text-base">
                   {search || selectedCategory !== "All"
                     ? "Nessun record corrisponde ai filtri."
                     : "Nessun record trovato."}
                 </p>
                 {(search || selectedCategory !== "All") && (
                   <button
+                    type="button"
                     onClick={() => {
                       triggerHaptic("light");
                       setSearch("");
                       setSelectedCategory("All");
                     }}
-                    className="mt-3 px-4 py-2 bg-white/8 hover:bg-white/12 border border-white/10 text-xs font-semibold text-white rounded-full transition-all cursor-pointer"
+                    className="mt-4 min-h-[44px] px-4 py-2 bg-white/8 hover:bg-white/12 border border-white/10 text-[13px] font-semibold text-white rounded-full active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer"
                   >
                     {t("clear_search") || "Azzera filtri"}
                   </button>
@@ -193,10 +222,12 @@ export function PRListModal({
                 {allDisplayExercises.slice(0, visibleLimit).map((ex) => (
                   <div
                     key={ex.id}
-                    className="bg-black/40 border border-white/6 rounded-2xl p-3.5 flex flex-col gap-2.5"
+                    className={`bg-[var(--surface-card)] border p-4 flex flex-col gap-2 ${
+                      isNothing ? "border-[#262626] rounded-xl" : "border-white/6 rounded-2xl"
+                    }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
                         <ExerciseMedia
                           exercise={ex}
                           className="w-full h-full"
@@ -204,37 +235,37 @@ export function PRListModal({
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-white font-bold text-sm truncate">
+                        <h4 className="text-white font-bold text-base card-title-clamp">
                           {t(ex.title)}
                         </h4>
-                        <p className="text-[10px] text-[#8E8E93] uppercase font-semibold tracking-wider">
+                        <p className="text-[11px] text-[var(--text-muted)] uppercase font-semibold tracking-wider">
                           {ex.category}
                         </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 bg-black/30 rounded-xl p-2.5 text-center">
+                    <div className={`grid grid-cols-3 gap-2 bg-[var(--surface-raised)] p-2 text-center ${isNothing ? "rounded-lg" : "rounded-lg"}`}>
                       <div>
-                        <p className="text-[9px] text-[#8E8E93] font-bold uppercase tracking-wider mb-0.5">
-                          {t("est_1rm")}
+                        <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider mb-1">
+                          <abbr title="One-Rep Max" className="no-underline">{t("est_1rm")}</abbr>
                         </p>
-                        <p className="text-sm font-extrabold text-[#30D158] tabular-nums">
+                        <p className="text-base font-extrabold tabular-nums text-[var(--accent-text)]">
                           {ex.oneRepMax ? `${ex.oneRepMax} ${unit}` : "-"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-[#8E8E93] font-bold uppercase tracking-wider mb-0.5">
+                        <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider mb-1">
                           {t("max_weight")}
                         </p>
-                        <p className="text-sm font-bold text-white tabular-nums">
+                        <p className="text-base font-bold text-white tabular-nums">
                           {ex.prWeight ? `${ex.prWeight} ${unit}` : "-"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-[#8E8E93] font-bold uppercase tracking-wider mb-0.5">
+                        <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider mb-1">
                           {t("max_reps")}
                         </p>
-                        <p className="text-sm font-bold text-white tabular-nums">
+                        <p className="text-base font-bold text-white tabular-nums">
                           {isTimedExercise(ex)
                             ? ex.prReps
                               ? `${ex.prReps}s`
@@ -254,7 +285,7 @@ export function PRListModal({
                       triggerHaptic("light");
                       setVisibleLimit((prev) => prev + 24);
                     }}
-                    className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 active:scale-98 text-xs font-semibold text-white/80 hover:text-white transition-all cursor-pointer text-center"
+                    className="min-h-[44px] py-2 px-4 rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.97] text-[13px] font-semibold text-white/80 hover:text-white transition-[transform,color,background-color] duration-150 ease-out cursor-pointer text-center tabular-nums"
                   >
                     {t("load_more") || "Carica altri"} ({allDisplayExercises.length - visibleLimit} {t("remaining") || "rimanenti"})
                   </button>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell, RotateCcw } from "lucide-react";
 import type { ExerciseData } from "../../types/workout";
 import { getExerciseMediaCandidates } from "../../lib/workoutUtils";
+import { useIsNothingTheme } from "../../lib/theme";
+import { useLiftMotion } from "../../lib/useLiftMotion";
 import { ExerciseMuscleVisual } from "./ExerciseMuscleVisual";
 
 export interface ExerciseMediaProps {
@@ -38,7 +40,10 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(false);
+  const isNothing = useIsNothingTheme();
+  const { reduce } = useLiftMotion();
   const containerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expectedUrlRef = useRef<string | undefined>(undefined);
 
@@ -52,8 +57,23 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   expectedUrlRef.current = currentUrl;
 
   useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.getAttribute("src") === currentUrl) {
+      if (img.naturalWidth > 0) {
+        if (timerRef.current) clearTimeout(timerRef.current);
+        setIsLoaded(true);
+        return;
+      }
+      if (candidateIndex + 1 < candidates.length) {
+        setIsLoaded(false);
+        setCandidateIndex((prev) => prev + 1);
+      } else {
+        setHasError(true);
+      }
+      return;
+    }
     setIsLoaded(false);
-  }, [currentUrl]);
+  }, [currentUrl, candidateIndex, candidates.length]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -86,18 +106,50 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
     };
   }, [isInView, currentUrl, candidateIndex, candidates.length, isLoaded, hasError]);
 
-  if (!currentUrl || hasError) {
+  if (!currentUrl) {
     return <ExerciseMuscleVisual exercise={exercise} className={className} />;
   }
 
+  if (hasError) {
+    return (
+      <div className={`relative overflow-hidden bg-gradient-to-br from-[var(--surface-raised)] via-[var(--surface-card)] to-[var(--surface-raised)] ${className}`}>
+        <ExerciseMuscleVisual exercise={exercise} className="w-full h-full" />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setHasError(false);
+            setIsLoaded(false);
+            setCandidateIndex(0);
+          }}
+          aria-label="Retry loading exercise media"
+          title="Riprova"
+          className={`hit-slop-44 absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center border backdrop-blur-sm transition-colors duration-150 ease-out cursor-pointer ${
+            isNothing
+              ? "bg-[#161616]/90 border-[#333333] text-[#E8E8E8] hover:bg-[#222222]"
+              : "bg-[var(--surface-modal)]/85 border-white/15 text-[var(--text-primary)] hover:bg-[var(--surface-modal)]"
+          }`}
+        >
+          <RotateCcw className="w-3 h-3" />
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div ref={containerRef} className={`relative overflow-hidden flex items-center justify-center bg-black/40 ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative aspect-square overflow-hidden flex items-center justify-center bg-[var(--surface-raised)] ${className}`}
+    >
       {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/[0.04] animate-pulse">
-          <Dumbbell className="w-5 h-5 text-white/20" />
+        <div
+          className="absolute inset-0 flex items-center justify-center bg-[var(--surface-raised)] skeleton-shimmer"
+        >
+          <Dumbbell className="w-5 h-5 text-[var(--text-muted)]" />
         </div>
       )}
       <img
+        ref={imgRef}
         key={currentUrl}
         src={currentUrl}
         alt={alt || exercise.title}
@@ -116,7 +168,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
             setHasError(true);
           }
         }}
-        className={`${imageClassName} transition-opacity duration-300 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+        className={`${imageClassName} ${reduce ? "" : "transition-opacity duration-200 ease-out"} ${isLoaded ? "opacity-100" : "opacity-0"}`}
       />
     </div>
   );

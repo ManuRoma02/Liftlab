@@ -18,7 +18,7 @@ import {
   Sparkles,
   CloudDownload,
   RefreshCw,
-  CheckCircle2,
+  AlertCircle,
   Radio,
   Sliders,
 } from "lucide-react";
@@ -26,7 +26,11 @@ import { triggerHaptic, isHapticsEnabled, setHapticsEnabled } from "../lib/hapti
 import { Vibrate } from "lucide-react";
 import { safeGetItem } from "../lib/storage";
 import { motion, AnimatePresence } from "motion/react";
-import { APPLE_SPRINGS } from "../lib/motion";
+import {
+  APPLE_SPRINGS,
+  ERROR_SHAKE_X,
+  ERROR_SHAKE_TRANSITION,
+} from "../lib/motion";
 import { useLiftMotion } from "../lib/useLiftMotion";
 import type { AppTheme } from "../types/workout";
 import { APP_VERSION } from "../lib/version";
@@ -41,10 +45,38 @@ import {
   setOtaAutoCheckEnabled,
   getOtaManifestUrl,
   setOtaManifestUrl,
+  isValidManifestUrl,
   DEFAULT_MANIFEST_URL,
   type OtaManifest,
   type OtaStatus,
 } from "../lib/otaUpdate";
+
+function renderWithAbbr(text: string) {
+  return text.split(/\b(RPE|1RM|OTA)\b/g).map((part, idx) => {
+    if (part === "RPE") {
+      return (
+        <abbr key={idx} title="Rate of Perceived Exertion">
+          RPE
+        </abbr>
+      );
+    }
+    if (part === "1RM") {
+      return (
+        <abbr key={idx} title="One-Repetition Maximum">
+          1RM
+        </abbr>
+      );
+    }
+    if (part === "OTA") {
+      return (
+        <abbr key={idx} title="Over-The-Air">
+          OTA
+        </abbr>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 function AppleSwitch({
   checked,
@@ -55,12 +87,12 @@ function AppleSwitch({
   return (
     <div
       aria-hidden="true"
-      className={`nothing-switch-track w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out relative shrink-0 pointer-events-none select-none ${
-        checked ? "bg-[#30D158] active" : "bg-[#3A3A3C]"
+      className={`nothing-switch-track w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-out relative shrink-0 pointer-events-none select-none ${
+        checked ? "bg-[var(--accent-primary)] active" : "bg-[#3A3A3C]"
       }`}
     >
       <div
-        className={`nothing-switch-thumb w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+        className={`nothing-switch-thumb w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-out ${
           checked ? "translate-x-5" : "translate-x-0"
         }`}
       />
@@ -127,21 +159,52 @@ export const Settings = React.memo(function Settings({
   const [autoCheckOta, setAutoCheckOta] = useState<boolean>(() => isOtaAutoCheckEnabled());
   const [showAdvancedOta, setShowAdvancedOta] = useState(false);
   const [manifestUrlInput, setManifestUrlInput] = useState<string>(() => getOtaManifestUrl());
+  const [otaUrlError, setOtaUrlError] = useState<string | null>(null);
+  const [isUrlShaking, setIsUrlShaking] = useState(false);
+  const [otaCheckError, setOtaCheckError] = useState<string | null>(null);
   const [hapticsOn, setHapticsOn] = useState<boolean>(() => isHapticsEnabled());
 
   useEffect(() => {
     getCurrentOtaVersion().then(setOtaStatus).catch(() => {});
   }, []);
 
-  const handleCheckOta = async () => {
+  const validateManifestUrlInput = (rawUrl: string): boolean => {
+    const trimmed = rawUrl.trim();
+    if (trimmed === "" || isValidManifestUrl(trimmed)) {
+      setOtaUrlError(null);
+      return true;
+    }
+    setOtaUrlError(
+      t("ota_invalid_url") || "Inserisci un URL HTTPS valido (es. https://...)"
+    );
+    setIsUrlShaking(true);
+    return false;
+  };
+
+  const handleCheckOta = async (overrideUrl?: string) => {
     triggerHaptic("light");
+    const targetUrl = overrideUrl ?? manifestUrlInput;
+    if (targetUrl.trim() !== "" && !isValidManifestUrl(targetUrl)) {
+      validateManifestUrlInput(targetUrl);
+      return;
+    }
     setIsCheckingOta(true);
+    setOtaCheckError(null);
     setOtaUpdate(null);
     try {
-      const res = await checkForOtaUpdate({ silent: false, customUrl: manifestUrlInput });
-      if (res.available && res.manifest) {
+      const res = await checkForOtaUpdate({
+        silent: false,
+        customUrl: targetUrl.trim() || DEFAULT_MANIFEST_URL,
+      });
+      if (res.error) {
+        setOtaCheckError(res.error);
+      } else if (res.available && res.manifest) {
         setOtaUpdate(res.manifest);
       }
+    } catch (err: any) {
+      setOtaCheckError(
+        err?.message || t("ota_check_failed") || "Controllo aggiornamenti non riuscito."
+      );
     } finally {
       setIsCheckingOta(false);
     }
@@ -181,7 +244,13 @@ export const Settings = React.memo(function Settings({
         setDownloadProgress(100);
         setDownloadTimeLeft(0);
         setOtaReady(true);
+      } else if (res.error) {
+        setOtaCheckError(res.error);
       }
+    } catch (err: any) {
+      setOtaCheckError(
+        err?.message || t("ota_download_failed") || "Download dell’aggiornamento non riuscito."
+      );
     } finally {
       if (progressIntervalRef.current !== null) {
         window.clearInterval(progressIntervalRef.current);
@@ -198,30 +267,46 @@ export const Settings = React.memo(function Settings({
 
   const isNothing = theme === "nothing";
 
+  const rawBundleId = otaStatus?.bundleId || "live";
+  const bundleDotIdx = rawBundleId.lastIndexOf(".");
+  const bundleSplitPoint =
+    bundleDotIdx > 0 && rawBundleId.length - bundleDotIdx <= 8
+      ? bundleDotIdx
+      : Math.max(0, rawBundleId.length - 6);
+  const bundleStem =
+    bundleSplitPoint > 0 ? rawBundleId.slice(0, bundleSplitPoint) : rawBundleId;
+  const bundleSuffix =
+    bundleSplitPoint > 0 ? rawBundleId.slice(bundleSplitPoint) : "";
+
+  const sectionCardClass = isNothing
+    ? "bg-[var(--surface-card)] border border-[#262626] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden"
+    : "bg-[var(--surface-card)] border border-white/[0.08] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]";
+
   return (
-    <div className="app-shell bg-black text-white min-h-[100dvh] antialiased flex flex-col w-full pb-24">
+    <div className="app-shell bg-[var(--surface-bg)] text-white min-h-[100dvh] antialiased flex flex-col w-full pb-24">
       {/* Top Navigation Bar with Safe Area Inset */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         className={
           isNothing
             ? "sticky top-0 z-40 bg-black border-b border-[#262626] min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
-            : "sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+            : "sticky top-0 z-40 bg-[var(--surface-bg)] backdrop-blur-xl border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
         }
       >
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             onBack();
           }}
           className={
             isNothing
-              ? "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-white font-space-mono uppercase text-xs tracking-[0.06em] hover:opacity-75 transition-opacity cursor-pointer"
-              : "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-[#30D158] font-medium text-base hover:opacity-80 active:opacity-60 transition-opacity cursor-pointer"
+              ? "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-white uppercase text-xs tracking-[0.06em] hover:opacity-75 transition-[opacity,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+              : "min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-[var(--accent-text)] font-medium text-base hover:opacity-80 active:opacity-60 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer"
           }
           aria-label={t("go_back") || "Go back"}
         >
-          <ChevronLeft className="w-5 h-5 -ml-1.5" />
+          <ChevronLeft className="w-5 h-5 -ml-1" />
           <span>{t("go_back") || "Back"}</span>
         </button>
 
@@ -229,15 +314,15 @@ export const Settings = React.memo(function Settings({
 
         </div>
 
-        <div className="w-14" />
+        <div className="w-12" />
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-[768px] mx-auto px-4 py-6 flex flex-col gap-7">
+      <main className="flex-1 w-full max-w-[768px] mx-auto px-4 py-6 flex flex-col gap-8">
         {/* Large Title */}
-        <div className="px-1 flex items-center justify-between">
+        <div className="px-1 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            <h1 className="text-[clamp(1.5rem,1rem+3vw,2.25rem)] font-black text-white tracking-tight text-balance">
               {t("settings")}
             </h1>
           </div>
@@ -246,37 +331,32 @@ export const Settings = React.memo(function Settings({
 
         {/* Section 1: PREFERENCES */}
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#8E8E93] ml-4 mb-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] ml-4 mb-2">
             {t("preferences")}
           </div>
 
-          <div className="bg-[#141417] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06] overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className={sectionCardClass}>
             {/* Preference Item: Appearance & Theme */}
             {setTheme && (
-              <div className="flex flex-col gap-3.5 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neutral-800 to-neutral-900 border border-white/10 flex items-center justify-center text-white shrink-0">
-                      <Sparkles className="w-4 h-4 text-[#30D158]" />
+              <div className="flex flex-col gap-4 p-4 rounded-lg">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                      <Sparkles className="w-4 h-4" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-white">
-                          {t("appearance") || "Aspetto & Tema"}
-                        </span>
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-white/10 text-white/90 font-bold border border-white/10">
-                          {theme === "nothing" ? "NOTHING OS" : "CLASSIC"}
-                        </span>
-                      </div>
-                      <span className="text-xs text-[#8E8E93] truncate">
-                        {t("appearance_desc") || "Scegli l'esperienza visiva e la tipografia dell'app"}
+                      <span className="text-sm font-semibold text-white">
+                        {t("appearance") || "Aspetto & Tema"}
+                      </span>
+                      <span className="text-xs text-[var(--text-muted)] truncate">
+                        {t("appearance_desc") || "Scegli l’esperienza visiva e la tipografia dell’app"}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Theme Selector Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                   {/* Option 1: LiftLab Classic */}
                   <button
                     type="button"
@@ -284,29 +364,19 @@ export const Settings = React.memo(function Settings({
                       triggerHaptic("selection");
                       setTheme("default");
                     }}
-                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-colors cursor-pointer ${
+                    className={`relative p-4 min-h-[44px] rounded-lg border text-left flex flex-col gap-2 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer ${
                       theme !== "nothing"
-                        ? "bg-[#1f2026] border-[#30D158] shadow-[0_0_20px_rgba(48,209,88,0.18)]"
-                        : "bg-[#080808] border-[#262626] hover:border-[#333333] opacity-75"
+                        ? "bg-[var(--surface-raised)] border-[var(--accent-primary)]"
+                        : "bg-[var(--surface-raised)] border-[#262626] hover:border-[#333333]"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-3.5 h-3.5 rounded-full bg-[#30D158] ${isNothing ? "" : "shadow-[0_0_8px_rgba(48,209,88,0.6)]"}`} />
-                        <span className="text-xs font-bold text-white tracking-tight">LiftLab Classic</span>
-                      </div>
-                      <span className="text-[9.5px] uppercase font-mono px-2 py-0.5 rounded-full bg-white/10 text-[#8E8E93]">
-                        iOS Glass
-                      </span>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#30D158]" />
+                      <span className="text-xs font-bold text-white tracking-tight">LiftLab Classic</span>
                     </div>
-                    <p className="text-[11px] text-[#8E8E93] leading-snug">
-                      {t("theme_classic_desc") || "Design iOS Glass con accenti verde smeraldo e curve morbide"}
+                    <p className="text-xs text-[var(--text-muted)] leading-snug text-pretty">
+                      {t("theme_classic_desc") || "Design scuro con accenti verde smeraldo e curve morbide"}
                     </p>
-                    <div className="flex items-center gap-1.5 pt-1">
-                      <span className="h-1.5 w-6 rounded-full bg-[#30D158]" />
-                      <span className="h-1.5 w-4 rounded-full bg-[#0A84FF]" />
-                      <span className="h-1.5 w-4 rounded-full bg-white/20" />
-                    </div>
                   </button>
 
                   {/* Option 2: Nothing OS */}
@@ -316,29 +386,19 @@ export const Settings = React.memo(function Settings({
                       triggerHaptic("selection");
                       setTheme("nothing");
                     }}
-                    className={`relative p-3.5 ${isNothing ? "rounded-xl" : "rounded-2xl"} border text-left flex flex-col gap-2 transition-colors cursor-pointer ${
+                    className={`relative p-4 min-h-[44px] rounded-lg border text-left flex flex-col gap-2 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer ${
                       theme === "nothing"
-                        ? "bg-[#111111] border-[#D71921]"
-                        : "bg-black/30 border-white/10 hover:border-white/20 opacity-70"
+                        ? "bg-[var(--surface-raised)] border-[#D71921]"
+                        : "bg-[var(--surface-raised)] border-white/10 hover:border-white/20"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#D71921]" />
-                        <span className="text-xs font-bold text-white font-mono tracking-wider">[ NOTHING OS ]</span>
-                      </div>
-                      <span className="text-[9.5px] uppercase font-mono px-2 py-0.5 rounded-full bg-[#D71921]/15 text-[#D71921] border border-[#D71921]/30 font-bold">
-                        (R) DOT-MATRIX
-                      </span>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#D71921]" />
+                      <span className="text-xs font-bold text-white tracking-tight">Nothing OS</span>
                     </div>
-                    <p className="text-[11px] text-[#8E8E93] leading-snug font-sans">
-                      {t("theme_nothing_desc") || "Estetica industriale con tipografia Dot-Matrix (Doto) e accento Signal Red"}
+                    <p className="text-xs text-[var(--text-muted)] leading-snug text-pretty">
+                      {t("theme_nothing_desc") || "Estetica industriale con tipografia Dot-Matrix e accento Signal Red"}
                     </p>
-                    <div className="flex items-center gap-1.5 pt-1 font-mono text-[10px] text-white/90">
-                      <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[9px]">DOTO</span>
-                      <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[9px]">SPACE MONO</span>
-                      <span className="w-2 h-2 rounded-full bg-[#D71921] ml-auto animate-pulse" />
-                    </div>
                   </button>
                 </div>
               </div>
@@ -346,22 +406,22 @@ export const Settings = React.memo(function Settings({
 
             {/* Preference Item: Language */}
             {setLanguage && (
-              <div className="flex items-center justify-between gap-3 p-4">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#0A84FF] flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                     <Languages className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-sm font-semibold text-white">
                       {t("language") || "Language"}
                     </span>
-                    <span className="text-xs text-[#8E8E93] truncate">
+                    <span className="text-xs text-[var(--text-muted)] truncate">
                       {t("language_desc") || "Select your preferred application language"}
                     </span>
                   </div>
                 </div>
 
-                <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
+                <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
                   {[
                     { code: "en", label: "EN" },
                     { code: "it", label: "IT" },
@@ -369,17 +429,18 @@ export const Settings = React.memo(function Settings({
                   ].map(({ code, label }) => (
                     <button
                       key={code}
+                      type="button"
                       onClick={() => {
                         triggerHaptic("light");
                         setLanguage(code);
                       }}
-                      className={`px-3 py-1.5 font-bold text-xs uppercase transition-colors cursor-pointer ${
+                      className={`min-h-[44px] min-w-[44px] px-4 py-2 flex items-center justify-center font-bold text-xs uppercase transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer ${
                         isNothing
-                          ? `rounded-md font-space-mono ${
-                              language === code ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                          ? `rounded-lg ${
+                              language === code ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                             }`
                           : `rounded-full ${
-                              language === code ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                              language === code ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
                             }`
                       }`}
                     >
@@ -391,51 +452,53 @@ export const Settings = React.memo(function Settings({
             )}
 
             {/* Preference Item: Weight Unit */}
-            <div className="flex items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#FF9F0A] flex items-center justify-center text-white shrink-0">
+            <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Scale className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("weight_unit")}
                   </span>
-                  <span className="text-xs text-[#8E8E93] truncate">
+                  <span className="text-xs text-[var(--text-muted)] truncate">
                     {t("weight_unit_desc") || "Global measurement standard"}
                   </span>
                 </div>
               </div>
 
-              <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
+              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setUnit("KG");
                   }}
-                  className={`px-3.5 py-1.5 font-bold text-xs transition-colors uppercase cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-4 py-2 flex items-center justify-center font-bold text-xs transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] uppercase cursor-pointer ${
                     isNothing
-                      ? `rounded-md font-space-mono ${
-                          unit.toUpperCase() === "KG" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                      ? `rounded-lg ${
+                          unit.toUpperCase() === "KG" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          unit.toUpperCase() === "KG" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                          unit.toUpperCase() === "KG" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
                   KG
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setUnit("LBS");
                   }}
-                  className={`px-3.5 py-1.5 font-bold text-xs transition-colors uppercase cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-4 py-2 flex items-center justify-center font-bold text-xs transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] uppercase cursor-pointer ${
                     isNothing
-                      ? `rounded-md font-space-mono ${
-                          unit.toUpperCase() === "LBS" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                      ? `rounded-lg ${
+                          unit.toUpperCase() === "LBS" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          unit.toUpperCase() === "LBS" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                          unit.toUpperCase() === "LBS" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -445,29 +508,30 @@ export const Settings = React.memo(function Settings({
             </div>
 
             {/* Preference Item: Rest Timer */}
-            <div className="flex items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#30D158] flex items-center justify-center text-black shrink-0">
+            <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Timer className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("default_rest_timer") || "Default Rest Timer"}
                   </span>
-                  <span className="text-xs text-[#8E8E93] truncate">
+                  <span className="text-xs text-[var(--text-muted)] truncate">
                     {t("auto_start_rest") || "Auto-start between sets"}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-full p-0.5 shrink-0">
+              <div className="flex items-center gap-1 bg-[var(--surface-raised)] border border-white/10 rounded-full p-1 shrink-0">
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setRestTimer(Math.max(0, restTimer - 15));
                   }}
                   aria-label="Decrease rest timer by 15 seconds"
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-[transform,color,background-color,border-color,opacity] cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -475,12 +539,13 @@ export const Settings = React.memo(function Settings({
                   {restTimer}s
                 </span>
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setRestTimer(restTimer + 15);
                   }}
                   aria-label="Increase rest timer by 15 seconds"
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/10 active:scale-95 transition-[transform,color,background-color,border-color,opacity] cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -488,45 +553,38 @@ export const Settings = React.memo(function Settings({
             </div>
 
             {/* Preference Item: Show RPE (Whole row taps) */}
-            <div
+            <button
+              type="button"
               role="switch"
               aria-checked={showRpe}
-              tabIndex={0}
               onClick={() => {
                 triggerHaptic("light");
                 setShowRpe(!showRpe);
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  triggerHaptic("light");
-                  setShowRpe(!showRpe);
-                }
-              }}
-              className="flex items-center justify-between gap-3 p-4 hover:bg-white/5 active:bg-white/10 active:scale-[0.99] transition-[transform,color,background-color,border-color,opacity] cursor-pointer select-none"
+              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer select-none"
             >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#BF5AF2] flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
-                    {t("show_rpe")}
+                    {renderWithAbbr(t("show_rpe"))}
                   </span>
-                  <span className="text-xs text-[#8E8E93] truncate">
-                    {t("show_rpe_desc")}
+                  <span className="text-xs text-[var(--text-muted)] truncate">
+                    {renderWithAbbr(t("show_rpe_desc"))}
                   </span>
                 </div>
               </div>
 
               <AppleSwitch checked={showRpe} />
-            </div>
+            </button>
 
             {/* Preference Item: Haptic Feedback (Whole row taps) */}
-            <div
+            <button
+              type="button"
               role="switch"
               aria-checked={hapticsOn}
-              tabIndex={0}
               onClick={() => {
                 const next = !hapticsOn;
                 setHapticsEnabled(next);
@@ -534,80 +592,73 @@ export const Settings = React.memo(function Settings({
                 if (next) triggerHaptic("medium");
                 else triggerHaptic("light");
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  const next = !hapticsOn;
-                  setHapticsEnabled(next);
-                  setHapticsOn(next);
-                  if (next) triggerHaptic("medium");
-                }
-              }}
-              className="flex items-center justify-between gap-3 p-4 hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer select-none"
+              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer select-none"
             >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#30D158]/20 flex items-center justify-center text-[#30D158] shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Vibrate className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("haptic_feedback") || "Feedback Aptico"}
                   </span>
-                  <span className="text-xs text-[#8E8E93] truncate">
+                  <span className="text-xs text-[var(--text-muted)] truncate">
                     {t("haptic_feedback_desc") || "Vibrazioni tattili sui pulsanti e azioni"}
                   </span>
                 </div>
               </div>
 
               <AppleSwitch checked={hapticsOn} />
-            </div>
+            </button>
 
             {/* Preference Item: 1RM Formula */}
-            <div className="flex items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#64D2FF] flex items-center justify-center text-black shrink-0">
+            <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
-                    {t("formula_1rm") || "1RM Formula"}
+                    {renderWithAbbr(t("formula_1rm") || "1RM Formula")}
                   </span>
-                  <span className="text-xs text-[#8E8E93] truncate">
+                  <span className="text-xs text-[var(--text-muted)] truncate">
                     {t("formula_1rm_desc") || "Epley (standard) or Brzycki"}
                   </span>
                 </div>
               </div>
 
-              <div className={isNothing ? "flex p-0.5 bg-[#080808] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-0.5 bg-black/40 rounded-full border border-white/10 text-xs shrink-0"}>
+              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("epley");
                   }}
-                  className={`px-3 py-1.5 font-bold text-xs transition-colors cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-4 py-2 flex items-center justify-center font-bold text-xs transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer ${
                     isNothing
-                      ? `rounded-md font-space-mono uppercase ${
-                          oneRepMaxFormula === "epley" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                      ? `rounded-lg uppercase ${
+                          oneRepMaxFormula === "epley" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          oneRepMaxFormula === "epley" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                          oneRepMaxFormula === "epley" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
                   Epley
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setOneRepMaxFormula?.("brzycki");
                   }}
-                  className={`px-3 py-1.5 font-bold text-xs transition-colors cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-4 py-2 flex items-center justify-center font-bold text-xs transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer ${
                     isNothing
-                      ? `rounded-md font-space-mono uppercase ${
-                          oneRepMaxFormula === "brzycki" ? "bg-white text-black" : "text-[#999999] hover:text-white"
+                      ? `rounded-lg uppercase ${
+                          oneRepMaxFormula === "brzycki" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          oneRepMaxFormula === "brzycki" ? "bg-[#30D158] text-black shadow-sm" : "text-[#8E8E93] hover:text-white"
+                          oneRepMaxFormula === "brzycki" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -624,22 +675,22 @@ export const Settings = React.memo(function Settings({
                   triggerHaptic("light");
                   onReplayTutorial();
                 }}
-                className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#30D158] flex items-center justify-center text-black shrink-0">
-                    <Sparkles className="w-4 h-4 stroke-[2.5]" />
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                    <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-sm font-semibold text-white">
                       {t("replay_tutorial") || "Replay Setup Guide"}
                     </span>
-                    <span className="text-xs text-[#8E8E93] truncate">
+                    <span className="text-xs text-[var(--text-muted)] truncate">
                       {t("unit") || "Units"}, {t("weekly_goal") || "Goal"}, {t("weight") || "Weight"}
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color] shrink-0" />
               </button>
             )}
           </div>
@@ -647,81 +698,85 @@ export const Settings = React.memo(function Settings({
 
         {/* Section 2: DATA & PRIVACY */}
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#8E8E93] ml-4 mb-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] ml-4 mb-2">
             {t("privacyData")}
           </div>
 
-          <div className="bg-[#141417] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06] overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className={sectionCardClass}>
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("light");
                 onOpenPrivacy();
               }}
-              className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-[#5E5CE6] flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
                   {t("privacyPolicy")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color]" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("light");
                 onOpenTOS();
               }}
-              className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-[#8E8E93] flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
                   {t("termsOfService")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color]" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("light");
                 onExportData();
               }}
-              className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-[#30D158] flex items-center justify-center text-black shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
                   {t("exportData")}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color]" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("light");
                 importInputRef.current?.click();
               }}
-              className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-[#0A84FF] flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Upload className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
                   {t("import_local_data") || "Import Local Data"}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color]" />
             </button>
             <input
               ref={importInputRef}
@@ -740,21 +795,22 @@ export const Settings = React.memo(function Settings({
 
             {Boolean(safeGetItem<unknown>("liftlab_backup_pre_import", null)) && onRestoreBackup && (
               <button
+                type="button"
                 onClick={() => {
                   triggerHaptic("light");
                   onRestoreBackup();
                 }}
-                className="w-full flex justify-between items-center p-4 hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#FF9F0A] flex items-center justify-center text-black shrink-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-[#FF9F0A] shrink-0">
                     <RotateCcw className="w-4 h-4" />
                   </div>
                   <span className="text-sm font-semibold text-[#FF9F0A]">
                     {t("restore_pre_import") || "Undo Last Import (Restore Snapshot)"}
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#8E8E93] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color]" />
               </button>
             )}
           </div>
@@ -762,80 +818,80 @@ export const Settings = React.memo(function Settings({
 
         {/* Section: IN-APP LIVE UPDATES (OTA) */}
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#8E8E93] ml-4 mb-2">
-            {t("ota_updates") || "Aggiornamenti In-App (OTA)"}
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] ml-4 mb-2">
+            {renderWithAbbr(t("ota_updates") || "Aggiornamenti In-App (OTA)")}
           </div>
 
-          <div className="bg-[#141417] border border-white/[0.08] rounded-2xl overflow-hidden divide-y divide-white/[0.06] shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className={sectionCardClass}>
             {/* Version & Status */}
-            <div className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-[#30D158]/20 flex items-center justify-center text-[#30D158] shrink-0 border border-[#30D158]/30">
+            <div className="p-4 flex items-center justify-between gap-4 rounded-lg">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <Radio className="w-4 h-4" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
                     {t("ota_current_version") || "Versione Corrente"}
                   </span>
-                  <span className="text-xs text-[#8E8E93]">
-                    {otaStatus?.isBuiltin ? "APK Base (Builtin)" : `Bundle Live (${otaStatus?.bundleId?.slice(0, 8)})`}
-                  </span>
+                  {otaStatus?.isBuiltin ? (
+                    <span className="text-xs text-[var(--text-muted)]">
+                      APK Base (Builtin)
+                    </span>
+                  ) : (
+                    <span className="flex items-center min-w-0 max-w-[220px] sm:max-w-[320px] text-xs text-[var(--text-muted)]">
+                      <span className="shrink-0 mr-1">Bundle Live (</span>
+                      <span className="truncate min-w-0 font-mono">{bundleStem}</span>
+                      {bundleSuffix && <span className="shrink-0 font-mono">{bundleSuffix}</span>}
+                      <span className="shrink-0">)</span>
+                    </span>
+                  )}
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-black bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 tabular-nums">
+              <span className="px-4 py-1 rounded-full text-xs font-bold bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 tabular-nums shrink-0">
                 v{otaStatus?.version || "1.0.0"}
               </span>
             </div>
 
             {/* Auto-check switch (Whole row taps) */}
-            <div
+            <button
+              type="button"
               role="switch"
               aria-checked={autoCheckOta}
-              tabIndex={0}
               onClick={() => {
                 triggerHaptic("light");
                 const next = !autoCheckOta;
                 setAutoCheckOta(next);
                 setOtaAutoCheckEnabled(next);
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  triggerHaptic("light");
-                  const next = !autoCheckOta;
-                  setAutoCheckOta(next);
-                  setOtaAutoCheckEnabled(next);
-                }
-              }}
-              className="p-4 flex items-center justify-between hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer select-none"
+              className="w-full min-h-[44px] text-left p-4 rounded-lg flex items-center justify-between gap-4 hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer select-none"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
                   <CloudDownload className="w-4 h-4" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-white">
-                    {t("ota_autocheck") || "Controllo automatico all'avvio"}
+                    {t("ota_autocheck") || "Controllo automatico all’avvio"}
                   </span>
-                  <span className="text-xs text-[#8E8E93]">
-                    {t("ota_autocheck_desc") || "Cerca aggiornamenti OTA in background"}
+                  <span className="text-xs text-[var(--text-muted)] truncate">
+                    {renderWithAbbr(t("ota_autocheck_desc") || "Cerca aggiornamenti OTA in background")}
                   </span>
                 </div>
               </div>
               <AppleSwitch checked={autoCheckOta} />
-            </div>
+            </button>
 
             {/* Check for updates CTA */}
-            <div className="p-4 flex flex-col gap-3">
+            <div className="p-4 flex flex-col gap-4">
               <motion.button
                 type="button"
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={reduce ? reducedFade : pressTransition}
                 disabled={isCheckingOta || isDownloadingOta}
-                onClick={handleCheckOta}
-                className="w-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer border border-white/10 disabled:opacity-50"
+                onClick={() => handleCheckOta()}
+                className="w-full min-h-[44px] bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer border border-white/10 disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 ${isCheckingOta ? "animate-spin text-[#30D158]" : "text-[#30D158]"}`} />
+                <RefreshCw className={`w-4 h-4 ${!reduce && isCheckingOta ? "animate-spin text-[var(--accent-text)]" : "text-[var(--accent-text)]"}`} />
                 <span>
                   {isCheckingOta
                     ? (t("ota_checking") || "Verifica in corso...")
@@ -843,31 +899,57 @@ export const Settings = React.memo(function Settings({
                 </span>
               </motion.button>
 
+              {otaCheckError && (
+                <div
+                  role="alert"
+                  className="p-4 bg-[#FF453A]/10 border border-[#FF453A]/35 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <AlertCircle className="w-4 h-4 text-[#FF6961] shrink-0 mt-1" />
+                    <p className="text-xs text-[#FF6961] leading-relaxed text-pretty">
+                      {otaCheckError}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCheckOta()}
+                    disabled={isCheckingOta}
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#FF453A]/20 hover:bg-[#FF453A]/30 text-white text-xs font-bold shrink-0 cursor-pointer active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out disabled:opacity-50"
+                  >
+                    {t("retry") || "Riprova"}
+                  </button>
+                </div>
+              )}
+
               {/* Update available banner */}
               <AnimatePresence>
                 {otaUpdate && (
                   <motion.div
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
                     animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                    exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
                     transition={reduce ? reducedFade : APPLE_SPRINGS.snappy}
-                    className="p-3.5 bg-[#30D158]/10 border border-[#30D158]/30 rounded-xl flex flex-col gap-2.5"
+                    className="p-4 bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/30 rounded-lg flex flex-col gap-2"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#30D158]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[var(--accent-text)]">
                         <Sparkles className="w-4 h-4 shrink-0" />
                         <span className="text-xs font-bold">
                           {t("ota_update_available") || "Nuovo aggiornamento disponibile!"}
                         </span>
                       </div>
-                      <span className="text-xs font-black px-2 py-0.5 rounded-full bg-[#30D158] text-black">
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                          isNothing ? "bg-[#D71921] text-white" : "bg-[#30D158] text-black"
+                        }`}
+                      >
                         v{otaUpdate.version}
                       </span>
                     </div>
 
                     {otaUpdate.notes && (
-                      <div className="p-3 bg-black/40 rounded-xl border border-white/5">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[#8E8E93] mb-1.5 block">
+                      <div className="p-4 bg-[var(--surface-raised)] rounded-lg border border-white/5">
+                        <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--text-muted)] mb-2 block">
                           Novità della Versione
                         </span>
                         <OtaNotesView notes={otaUpdate.notes} />
@@ -876,19 +958,19 @@ export const Settings = React.memo(function Settings({
 
                     {!otaReady ? (
                       isDownloadingOta ? (
-                        <div className="flex flex-col gap-2 p-3 bg-black/60 border border-[#30D158]/30 rounded-xl">
+                        <div className="flex flex-col gap-2 p-4 bg-[var(--surface-raised)] border border-[var(--accent-primary)]/30 rounded-lg">
                           <div className="flex items-center justify-between text-xs font-semibold">
-                            <span className="flex items-center gap-1.5 text-white">
-                              <CloudDownload className="w-3.5 h-3.5 text-[#30D158] animate-bounce" />
+                            <span className="flex items-center gap-2 text-white">
+                              <CloudDownload className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                               <span>{t("ota_downloading") || "Download pacchetto..."}</span>
                             </span>
-                            <span className="text-[#30D158] font-mono font-bold tabular-nums">
+                            <span className="text-[var(--accent-text)] font-mono font-bold tabular-nums">
                               {downloadProgress}%
                             </span>
                           </div>
                           {/* Determinate progress track */}
                           {isNothing ? (
-                            <div className="nothing-led-bar h-2.5">
+                            <div className="nothing-led-bar h-2">
                               {Array.from({ length: 12 }).map((_, idx) => {
                                 const threshold = ((idx + 1) / 12) * 100;
                                 return (
@@ -902,7 +984,7 @@ export const Settings = React.memo(function Settings({
                           ) : (
                             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden relative">
                               <motion.div
-                                className="w-full h-full bg-gradient-to-r from-[#30D158] to-[#64D2FF] rounded-full shadow-[0_0_8px_rgba(48,209,88,0.5)]"
+                                className="w-full h-full bg-[var(--accent-primary)] rounded-full"
                                 style={{ transformOrigin: "left" }}
                                 initial={false}
                                 animate={{ scaleX: Math.max(0, Math.min(1, downloadProgress / 100)) }}
@@ -910,10 +992,10 @@ export const Settings = React.memo(function Settings({
                               />
                             </div>
                           )}
-                          <div className="flex items-center justify-between text-[11px] text-[#8E8E93]">
-                            <span>Tempo stimato: ~{downloadTimeLeft}s</span>
-                            <span className={isNothing ? "font-space-mono uppercase text-[10px] text-[#D71921]" : "text-[#30D158] font-medium"}>
-                              {isNothing ? "[DOWNLOADING]" : "Download in corso"}
+                          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                            <span className="tabular-nums">Tempo stimato: ~{downloadTimeLeft}s</span>
+                            <span className="text-[11px] font-medium text-[var(--accent-text)]">
+                              Download in corso
                             </span>
                           </div>
                         </div>
@@ -925,8 +1007,8 @@ export const Settings = React.memo(function Settings({
                           onClick={handleDownloadOta}
                           className={
                             isNothing
-                              ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-2 cursor-pointer"
-                              : "bg-[#30D158] text-black font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(48,209,88,0.3)]"
+                              ? "min-h-[44px] bg-[#D71921] text-white font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
+                              : "min-h-[44px] bg-[#30D158] text-black font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 cursor-pointer btn-caps"
                           }
                         >
                           <CloudDownload className="w-4 h-4" />
@@ -941,8 +1023,8 @@ export const Settings = React.memo(function Settings({
                         onClick={handleRestartApp}
                         className={
                           isNothing
-                            ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-2 cursor-pointer"
-                            : "bg-[#0A84FF] text-white font-extrabold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-[0_2px_12px_rgba(10,132,255,0.3)]"
+                            ? "min-h-[44px] bg-[#D71921] text-white font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
+                            : "min-h-[44px] bg-[#30D158] text-black font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 cursor-pointer btn-caps"
                         }
                       >
                         <RefreshCw className="w-4 h-4" />
@@ -954,40 +1036,101 @@ export const Settings = React.memo(function Settings({
               </AnimatePresence>
 
               {/* Advanced Server Configuration toggle */}
-              <button
-                type="button"
-                onClick={() => setShowAdvancedOta(!showAdvancedOta)}
-                className="text-[11px] text-[#8E8E93] hover:text-white flex items-center gap-1.5 self-center cursor-pointer transition-colors"
-              >
-                <Sliders className="w-3 h-3" />
-                <span>{showAdvancedOta ? "Nascondi impostazioni avanzate" : "Server OTA avanzato"}</span>
-              </button>
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  aria-expanded={showAdvancedOta}
+                  aria-controls="ota-advanced-panel"
+                  onClick={() => setShowAdvancedOta(!showAdvancedOta)}
+                  className="min-h-[44px] px-4 text-xs text-[var(--text-muted)] hover:text-white flex items-center gap-2 self-center cursor-pointer transition-colors"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>{renderWithAbbr(showAdvancedOta ? "Nascondi impostazioni avanzate" : "Server OTA avanzato")}</span>
+                </button>
 
-              {showAdvancedOta && (
-                <div className="flex flex-col gap-2 p-3 bg-black/40 rounded-xl border border-white/5 text-xs">
-                  <label className="text-[10px] uppercase font-bold text-[#8E8E93]">
-                    {t("ota_manifest_url") || "URL Manifest OTA"}
-                  </label>
-                  <input
-                    type="url"
-                    value={manifestUrlInput}
-                    onChange={(e) => setManifestUrlInput(e.target.value)}
-                    onBlur={() => setOtaManifestUrl(manifestUrlInput)}
-                    placeholder={DEFAULT_MANIFEST_URL}
-                    className="bg-black/60 border border-white/10 rounded-lg px-2.5 py-2 text-white font-mono text-[11px] focus:outline-none focus:border-[#30D158]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setManifestUrlInput(DEFAULT_MANIFEST_URL);
-                      setOtaManifestUrl(null);
+                <div
+                  id="ota-advanced-panel"
+                  className="accordion-body"
+                  data-open={showAdvancedOta}
+                >
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!validateManifestUrlInput(manifestUrlInput)) return;
+                      setOtaManifestUrl(manifestUrlInput);
+                      handleCheckOta(manifestUrlInput.trim() || DEFAULT_MANIFEST_URL);
                     }}
-                    className="text-[10px] text-[#30D158] hover:underline self-end cursor-pointer"
+                    className="flex flex-col gap-2 p-4 bg-[var(--surface-raised)] rounded-lg border border-white/10 text-xs"
                   >
-                    Ripristina default GitHub
-                  </button>
+                    <label
+                      htmlFor="ota-manifest-url-input"
+                      className="text-xs uppercase font-bold text-[var(--text-muted)]"
+                    >
+                      {renderWithAbbr(t("ota_manifest_url") || "URL Manifest OTA")}
+                    </label>
+                    <motion.div
+                      animate={
+                        !reduce && isUrlShaking
+                          ? { x: ERROR_SHAKE_X }
+                          : { x: 0 }
+                      }
+                      transition={ERROR_SHAKE_TRANSITION}
+                      onAnimationComplete={() => {
+                        if (isUrlShaking) setIsUrlShaking(false);
+                      }}
+                    >
+                      <input
+                        id="ota-manifest-url-input"
+                        type="url"
+                        value={manifestUrlInput}
+                        disabled={isCheckingOta}
+                        aria-invalid={Boolean(otaUrlError)}
+                        onChange={(e) => {
+                          setManifestUrlInput(e.target.value);
+                          if (otaUrlError) setOtaUrlError(null);
+                        }}
+                        onBlur={() => {
+                          if (validateManifestUrlInput(manifestUrlInput)) {
+                            setOtaManifestUrl(manifestUrlInput);
+                          }
+                        }}
+                        placeholder={DEFAULT_MANIFEST_URL}
+                        className={`w-full min-h-[44px] bg-[var(--surface-bg)] border rounded-md px-4 py-2 text-white font-mono text-base focus:outline-none disabled:opacity-50 ${
+                          otaUrlError
+                            ? "border-[#FF453A] focus:border-[#FF6961]"
+                            : "border-white/15 focus:border-[var(--accent-primary)]"
+                        }`}
+                      />
+                    </motion.div>
+                    {otaUrlError && (
+                      <p role="alert" className="text-xs text-[#FF6961]">
+                        {otaUrlError}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={isCheckingOta}
+                        className="min-h-[44px] px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 text-white font-semibold text-xs cursor-pointer active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out disabled:opacity-50"
+                      >
+                        {t("save_and_check") || "Applica e verifica"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isCheckingOta}
+                        onClick={() => {
+                          setManifestUrlInput(DEFAULT_MANIFEST_URL);
+                          setOtaManifestUrl(null);
+                          setOtaUrlError(null);
+                        }}
+                        className="min-h-[44px] px-2 text-xs text-[var(--accent-text)] hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        Ripristina default GitHub
+                      </button>
+                    </div>
+                  </form>
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>
@@ -995,32 +1138,39 @@ export const Settings = React.memo(function Settings({
         {/* Section 3: DANGER ZONE */}
         {onDeleteAccount && (
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#FF453A] ml-4 mb-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#FF6961] ml-4 mb-2">
               {t("danger_zone") || "Danger Zone"}
             </div>
 
-            <div className="bg-[#141417] border border-[#FF453A]/30 rounded-2xl overflow-hidden shadow-[0_6px_24px_rgba(255,69,58,0.1),inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div
+              className={
+                isNothing
+                  ? "bg-[var(--surface-card)] border border-[#FF453A]/40 rounded-2xl p-2 overflow-hidden"
+                  : "bg-[var(--surface-card)] border border-[#FF453A]/30 rounded-2xl p-2 overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
+              }
+            >
               <button
+                type="button"
                 onClick={() => {
                   triggerHaptic("warning");
                   onDeleteAccount();
                 }}
-                className="w-full flex justify-between items-center p-4 hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 transition-colors text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#FF453A]/20 flex items-center justify-center text-[#FF453A] shrink-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-8 h-8 rounded-lg bg-[#FF453A]/15 border border-[#FF453A]/25 flex items-center justify-center text-[#FF6961] shrink-0">
                     <Trash2 className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-sm font-bold text-[#FF453A]">
+                    <span className="text-sm font-bold text-[#FF6961]">
                       {t("deleteAccount") || "Delete All Local Data"}
                     </span>
-                    <span className="text-xs text-[#FF453A]/70">
+                    <span className="text-xs text-[#FF6961]">
                       {t("delete_account_hint") || "Permanently erase all workouts, routines, and records."}
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#FF453A] group-hover:translate-x-0.5 transition-[transform,color,background-color,border-color,opacity]" />
+                <ChevronRight className="w-4 h-4 text-[#FF6961] group-hover:translate-x-0.5 transition-[transform,color]" />
               </button>
             </div>
           </div>
@@ -1028,11 +1178,11 @@ export const Settings = React.memo(function Settings({
         {/* Brand Footer */}
         <div className="flex flex-col items-center justify-center pt-6 pb-12 gap-2 text-center select-none">
           <LiftLabBrand variant="lockup" size="md" withBackground={false} />
-          <p className="text-xs text-[#8E8E93] font-medium mt-1">
-            LiftLab v{otaStatus?.version || APP_VERSION} &bull; 100% Offline & Private
+          <p className="text-xs text-[var(--text-muted)] font-medium mt-1 tabular-nums">
+            LiftLab v{otaStatus?.version || APP_VERSION} &bull; 100% Offline &amp; Private
           </p>
-          <p className={isNothing ? "font-space-mono text-[10px] uppercase tracking-[0.08em] text-[#666666]" : "text-[11px] text-[#8E8E93]/60"}>
-            {isNothing ? "NOTHING OS // INDUSTRIAL DESIGN SYSTEM" : "Designed with Apple Human Interface Guidelines"}
+          <p className="text-xs text-[var(--text-muted)]">
+            Allenamento privato, offline-first e senza tracciamento.
           </p>
         </div>
       </main>

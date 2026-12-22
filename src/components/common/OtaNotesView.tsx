@@ -30,9 +30,9 @@ export function OtaNotesView({ notes, className = "" }: OtaNotesViewProps) {
         // Split by **text** or <b>text</b>
         const parts = line.split(/(\*\*.*?\*\*|<b>.*?<\/b>)/g);
         return (
-          <div key={lineIdx} className="flex items-start gap-1.5">
-            <span className="text-[#30D158] shrink-0 select-none">•</span>
-            <div className="flex-1 text-[#8E8E93]">
+          <div key={lineIdx} className="flex items-start gap-2">
+            <span className="text-[var(--accent-text)] shrink-0 select-none">•</span>
+            <div className="flex-1 text-[var(--text-muted)] text-pretty">
               {parts.map((part, partIdx) => {
                 if (part.startsWith("**") && part.endsWith("**")) {
                   return (

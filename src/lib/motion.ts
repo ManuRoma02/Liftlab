@@ -149,19 +149,18 @@ export const CARTOON_KEYFRAMES = {
  * Micro-Interaction Gestures
  */
 export const cartoonTapButton = {
-  scale: 0.92,
-  transition: { type: "spring", stiffness: 500, damping: 15 },
+  scale: 0.97,
+  transition: { duration: 0.15, ease: "easeOut" as const },
 };
 
 export const cartoonTapCard = {
   scale: 0.97,
-  transition: { type: "spring", stiffness: 450, damping: 18 },
+  transition: { duration: 0.15, ease: "easeOut" as const },
 };
 
 export const cartoonHoverButton = {
-  scale: 1.03,
-  y: -1,
-  transition: { type: "spring", stiffness: 400, damping: 14 },
+  scale: 1.02,
+  transition: { duration: 0.15, ease: "easeOut" as const },
 };
 
 /**
@@ -182,7 +181,7 @@ export const appleTabVariants = {
   },
   exit: {
     opacity: 0.88,
-    transition: { duration: 0.06, ease: "easeIn" },
+    transition: { duration: 0.08, ease: "easeOut" },
   },
 };
 
@@ -234,5 +233,98 @@ export const reducedTabVariants = {
     transition: reducedFade,
   },
 };
+
+/**
+ * Unified UI/Motion Craft Primitives (Pillars 5 & 6)
+ */
+export const MODAL_EASE = [0.32, 0.72, 0, 1] as const;
+
+export const MODAL_TRANSITION = {
+  duration: 0.25,
+  ease: MODAL_EASE,
+} as const;
+
+export const MODAL_SCALE_VARIANTS = {
+  initial: { opacity: 0, scale: 0.97 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.97 },
+};
+
+export const STEPPER_EASE = [0.77, 0, 0.175, 1] as const;
+
+export const STEPPER_TRANSITION = {
+  duration: 0.35,
+  ease: STEPPER_EASE,
+} as const;
+
+export const STEPPER_SLIDE_VARIANTS = {
+  initial: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? "100%" : "-100%",
+  }),
+  animate: {
+    opacity: 1,
+    x: "0%",
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? "-100%" : "100%",
+  }),
+};
+
+export const ERROR_SHAKE_X = [0, -10, 10, -6, 6, -3, 0];
+
+export const ERROR_SHAKE_TRANSITION = {
+  duration: 0.36,
+  ease: "easeOut" as const,
+} as const;
+
+export const PRESS_TAP = {
+  scale: 0.97,
+  transition: { duration: 0.15, ease: "easeOut" as const },
+};
+
+export function rubberBandOffset(pull: number): number {
+  const over = Math.max(0, pull - 12);
+  if (over <= 0) return 0;
+  return 64 * (over / (over + 150));
+}
+
+/**
+ * Geometry-Matched Curtain Motion & Swipe-to-Dismiss Primitives.
+ * - Bottom-anchored (dir = 1): bottom -> top open, top -> bottom close, swipe down to dismiss.
+ * - Top-anchored / dropdown (dir = -1): top -> bottom open, bottom -> top close, swipe up to dismiss.
+ */
+export type CurtainDirection = 1 | -1;
+
+export const CURTAIN_EASE = [0.32, 0.72, 0, 1] as const;
+
+export const CURTAIN_TRANSITION = {
+  duration: 0.25,
+  ease: CURTAIN_EASE,
+} as const;
+
+export function getCurtainVariants(dir: CurtainDirection) {
+  const offset = dir === 1 ? "100%" : "-100%";
+  return {
+    initial: { y: offset, opacity: 0.96 },
+    animate: { y: 0, opacity: 1 },
+    exit: { y: offset, opacity: 0.96 },
+  };
+}
+
+export function getCurtainDragElastic(dir: CurtainDirection) {
+  return dir === 1 ? { top: 0.05, bottom: 0.6 } : { top: 0.6, bottom: 0.05 };
+}
+
+export function shouldDismissCurtain(
+  dir: CurtainDirection,
+  offsetY: number,
+  velocityY: number,
+  thresholdPx = 72,
+  thresholdVelocity = 400,
+): boolean {
+  return offsetY * dir > thresholdPx || velocityY * dir > thresholdVelocity;
+}
 
 

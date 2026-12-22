@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { X, Copy, Download, Share2, Check, FileJson } from "lucide-react";
+import { X, Copy, Download, Share2, Check } from "lucide-react";
 import QRCode from "qrcode";
 import { motion } from "motion/react";
 import type { RoutineData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
-import { APPLE_SPRINGS } from "../../lib/motion";
+import { MODAL_SCALE_VARIANTS, MODAL_TRANSITION } from "../../lib/motion";
+import { useLiftMotion } from "../../lib/useLiftMotion";
+import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../../lib/theme";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
@@ -14,6 +16,7 @@ import {
   downloadRoutinesJson,
   shareRoutinesNative,
 } from "../../lib/routineSharing";
+import { showToast } from "../../lib/toast";
 
 export interface ShareRoutineModalProps {
   routine?: RoutineData;
@@ -29,6 +32,8 @@ export function ShareRoutineModal({
   t = (k: string) => k,
 }: ShareRoutineModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const { reduce, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
   useModalDismiss(true, onClose);
   useModalFocusTrap(true, dialogRef);
 
@@ -53,6 +58,7 @@ export function ShareRoutineModal({
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
   const [qrError, setQrError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
 
   const exportPayload = useMemo(() => {
     return buildRoutinesExportPayload(effectiveRoutines);
@@ -100,8 +106,42 @@ export function ShareRoutineModal({
   };
 
   const handleNativeShare = async () => {
-    await shareRoutinesNative(effectiveRoutines, t);
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const { success, fallbackNeeded } = await shareRoutinesNative(effectiveRoutines, t);
+      if (!success && fallbackNeeded) {
+        showToast(
+          t("share_fallback_hint") || "Condivisione file non supportata qui. Usa Copia Codice o Scarica JSON.",
+          "info"
+        );
+      }
+    } catch (err) {
+      console.error("Native share error:", err);
+      showToast(t("share_failed") || "Condivisione non riuscita. Usa Copia Codice o Scarica JSON.", "error");
+    } finally {
+      setIsSharing(false);
+    }
   };
+
+  const renderWithQrAbbr = (text: string) =>
+    text.split(/\b(QR|JSON)\b/g).map((part, idx) => {
+      if (part === "QR") {
+        return (
+          <abbr key={idx} title="Quick Response">
+            QR
+          </abbr>
+        );
+      }
+      if (part === "JSON") {
+        return (
+          <abbr key={idx} title="JavaScript Object Notation">
+            JSON
+          </abbr>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
 
   if (effectiveRoutines.length === 0) return null;
 
@@ -111,6 +151,7 @@ export function ShareRoutineModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
       style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
       className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
       onClick={onClose}
@@ -121,42 +162,64 @@ export function ShareRoutineModal({
         aria-modal="true"
         aria-labelledby="share-routine-title"
         {...swipeHandlers}
-        initial={{ opacity: 0, scale: 0.92, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.92, y: 15 }}
-        transition={APPLE_SPRINGS.criticallyDamped}
+        initial={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.initial}
+        animate={reduce ? { opacity: 1 } : MODAL_SCALE_VARIANTS.animate}
+        exit={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.exit}
+        transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.sheet : MODAL_TRANSITION}
         style={{
           ...swipeStyle,
           willChange: "transform",
           transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
         }}
-        className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm sm:max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col p-6 gap-4 select-none"
+        className={
+          isNothing
+            ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col p-6 gap-4 select-none"
+            : "bg-[var(--surface-modal)] border border-white/15 rounded-3xl w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col p-6 gap-4 select-none"
+        }
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center border-b border-white/8 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 flex items-center justify-center shrink-0">
+        <div className="flex justify-between items-center gap-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={
+                isNothing
+                  ? "w-10 h-10 rounded-xl bg-[#D71921]/15 text-[var(--accent-text)] border border-[#D71921]/40 flex items-center justify-center shrink-0"
+                  : "w-10 h-10 rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 flex items-center justify-center shrink-0"
+              }
+            >
               <Share2 className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <div>
-              <h3 id="share-routine-title" className="font-bold text-base text-white tracking-tight">
+            <div className="min-w-0">
+              <h3
+                id="share-routine-title"
+                className={
+                  isNothing
+                    ? "font-bold text-base text-[#E8E8E8] tracking-tight text-balance"
+                    : "font-bold text-base text-[var(--text-primary)] tracking-tight text-balance"
+                }
+              >
                 {isMultiple
                   ? `${effectiveRoutines.length} Schede Selezionate`
                   : (t("share_routine") || "Condividi Scheda")}
               </h3>
-              <p className="text-[11px] text-[#8E8E93]">
+              <p className="text-[11px] text-[var(--text-muted)] text-pretty">
                 Note, pesi, ripetizioni e recuperi inclusi
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => {
               triggerHaptic("light");
               onClose();
             }}
             aria-label="Close share dialog"
-            className="min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer"
+            className={
+              isNothing
+                ? "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#111111] border border-[#333333] hover:border-[#666666] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-[#E8E8E8] transition-[transform,color,border-color] cursor-pointer shrink-0"
+                : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer shrink-0"
+            }
           >
             <X className="w-5 h-5" />
           </button>
@@ -164,23 +227,33 @@ export function ShareRoutineModal({
 
         {/* Selected routines list or QR code */}
         {isMultiple ? (
-          <div className="flex flex-col gap-2.5 max-h-48 overflow-y-auto pr-1">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#8E8E93]">
+          <div className="flex flex-col gap-2 max-h-48 overflow-y-auto overscroll-contain pr-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Schede incluse nel pacchetto:
             </div>
             <div className="flex flex-col gap-2">
               {effectiveRoutines.map((r) => (
                 <div
                   key={r.id}
-                  className="bg-black/40 border border-white/8 rounded-2xl p-3 flex items-center justify-between"
+                  className={
+                    isNothing
+                      ? "bg-[#111111] border border-[#262626] rounded-xl p-4 flex items-center justify-between gap-2"
+                      : "bg-[var(--surface-card)] border border-white/10 rounded-xl p-4 flex items-center justify-between gap-2"
+                  }
                 >
                   <div className="min-w-0 pr-2">
-                    <h4 className="text-sm font-bold text-white truncate">{r.name}</h4>
-                    <p className="text-xs text-[#8E8E93]">
+                    <h4 className="text-base font-bold text-[var(--text-primary)] card-title-clamp">{r.name}</h4>
+                    <p className="text-[13px] text-[var(--text-muted)] tabular-nums mt-1">
                       {r.exercises?.length || 0} esercizi &bull; {r.duration || 60} min
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 shrink-0">
+                  <span
+                    className={
+                      isNothing
+                        ? "px-2 py-1 rounded text-[11px] font-bold uppercase bg-[#4A9E5C]/15 text-[#4A9E5C] border border-[#4A9E5C]/30 shrink-0"
+                        : "px-2 py-1 rounded-full text-[11px] font-bold bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 shrink-0"
+                    }
+                  >
                     Pronta
                   </span>
                 </div>
@@ -189,19 +262,45 @@ export function ShareRoutineModal({
           </div>
         ) : (
           <>
-            <p className="text-xs text-[#8E8E93] text-center">
-              {(t("scan_qr_desc") || "Inquadra questo QR code da un altro telefono per importare {name} offline.").replace("{name}", singleRoutine?.name || "la scheda")}
+            <p className="text-[13px] text-[var(--text-muted)] text-center text-pretty">
+              {renderWithQrAbbr(
+                (t("scan_qr_desc") || "Inquadra questo QR code da un altro telefono per importare {name} offline.").replace("{name}", singleRoutine?.name || "la scheda")
+              )}
             </p>
-            <div className="flex justify-center bg-white p-3.5 rounded-2xl mx-auto shadow-md">
+            {singleRoutine?.id && (
+              <div className="flex items-center justify-center min-w-0 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="truncate min-w-0">{singleRoutine.id.length > 10 ? singleRoutine.id.slice(0, -6) : singleRoutine.id}</span>
+                {singleRoutine.id.length > 10 && (
+                  <span className="shrink-0">{singleRoutine.id.slice(-6)}</span>
+                )}
+              </div>
+            )}
+            <div className="flex justify-center mx-auto">
               {qrCodeUrl ? (
-                <img src={qrCodeUrl} alt="Routine QR Code" className="w-44 h-44 rounded-lg" />
+                <div className="bg-white p-4 rounded-xl shadow-md">
+                  <img src={qrCodeUrl} alt="Routine QR Code" className="w-44 h-44 rounded-lg" />
+                </div>
               ) : qrError ? (
-                <div className="w-44 h-44 bg-zinc-100 rounded-lg flex items-center justify-center p-4 text-center text-xs font-medium text-zinc-600">
-                  {t("qr_unavailable") || "QR non disponibile per questa scheda. Usa Copia JSON o Scarica."}
+                <div
+                  className={
+                    isNothing
+                      ? "w-44 h-44 bg-[#111111] border border-[#262626] rounded-xl flex items-center justify-center p-4 text-center text-[13px] font-medium text-[var(--text-muted)] text-pretty"
+                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/10 rounded-xl flex items-center justify-center p-4 text-center text-[13px] font-medium text-[var(--text-muted)] text-pretty"
+                  }
+                >
+                  {renderWithQrAbbr(
+                    t("qr_unavailable") || "QR non disponibile per questa scheda. Usa Copia JSON o Scarica."
+                  )}
                 </div>
               ) : (
-                <div className="w-44 h-44 bg-zinc-100 animate-pulse rounded-lg flex items-center justify-center text-xs text-zinc-400">
-                  {t("generating_qr") || "Generazione QR..."}
+                <div
+                  className={
+                    isNothing
+                      ? "w-44 h-44 bg-[#111111] border border-[#262626] rounded-xl flex items-center justify-center p-4 text-center text-[13px] text-[var(--text-muted)]"
+                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/10 rounded-xl flex items-center justify-center p-4 text-center text-[13px] text-[var(--text-muted)]"
+                  }
+                >
+                  {renderWithQrAbbr(t("generating_qr") || "Generazione QR…")}
                 </div>
               )}
             </div>
@@ -209,13 +308,18 @@ export function ShareRoutineModal({
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="flex flex-col gap-2 pt-2">
           {/* Primary Action: Native Share Sheet (WhatsApp, Telegram, etc.) */}
           {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
             <button
               type="button"
+              disabled={isSharing}
               onClick={handleNativeShare}
-              className="w-full min-h-[44px] py-3 bg-[#30D158] text-black rounded-full font-bold text-xs hover:brightness-105 active:scale-95 transition-all shadow-[0_2px_14px_rgba(48,209,88,0.3)] flex items-center justify-center gap-2 cursor-pointer"
+              className={
+                isNothing
+                  ? "w-full min-h-[44px] py-2.5 px-4 bg-[#D71921] text-white rounded-full font-bold text-[13px] hover:opacity-90 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
+                  : "w-full min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:brightness-105 disabled:opacity-50 active:scale-[0.97] transition-[transform,filter,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
+              }
             >
               <Share2 className="w-4 h-4 stroke-[2.5]" />
               <span>Condividi con altre app</span>
@@ -227,20 +331,30 @@ export function ShareRoutineModal({
             <button
               type="button"
               onClick={handleDownload}
-              className="flex-1 min-h-[44px] py-2.5 px-3 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-white/10 active:scale-95"
+              className={
+                isNothing
+                  ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#E8E8E8] rounded-full font-semibold text-[13px] transition-[transform,border-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97]"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/10 active:scale-[0.97]"
+              }
             >
-              <Download className="w-3.5 h-3.5 text-[#30D158]" />
-              <span>Scarica JSON</span>
+              <Download className="w-3.5 h-3.5 -translate-y-[1px] text-[var(--accent-text)]" />
+              <span>
+                Scarica <abbr title="JavaScript Object Notation">JSON</abbr>
+              </span>
             </button>
             <button
               type="button"
               onClick={handleCopy}
-              className="flex-1 min-h-[44px] py-2.5 px-3 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-white/10 active:scale-95"
+              className={
+                isNothing
+                  ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#E8E8E8] rounded-full font-semibold text-[13px] transition-[transform,border-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97]"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/10 active:scale-[0.97]"
+              }
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#30D158]" />
-                  <span className="text-[#30D158]">Copiato!</span>
+                  <Check className={`w-3.5 h-3.5 ${isNothing ? "text-[#4A9E5C]" : "text-[var(--accent-text)]"}`} />
+                  <span className={isNothing ? "text-[#4A9E5C]" : "text-[var(--accent-text)]"}>Copiato!</span>
                 </>
               ) : (
                 <>

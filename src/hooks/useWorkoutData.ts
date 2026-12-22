@@ -28,6 +28,7 @@ import {
   roundToGymWeight,
   getLogDate,
   hasRoutineTemplateChanged,
+  parseGymNumber,
   type OneRepMaxFormula,
 } from "../lib/workoutUtils";
 import {
@@ -37,6 +38,7 @@ import {
 } from "../lib/routineImport";
 import {
   filterLiftLabStorage,
+  getSafeStorage,
   DEFAULT_SECURITY_EXCLUDED_KEYS,
   parseGuestObject,
   readJson,
@@ -47,6 +49,7 @@ import {
   writeJsonAtomic,
 } from "../lib/storage";
 import { showToast } from "../lib/toast";
+import { applyTheme } from "../lib/theme";
 import {
   startLiveWorkoutNotification,
   stopLiveWorkoutNotification,
@@ -108,7 +111,10 @@ export function useWorkoutData() {
     return defaultData;
   });
 
+  const isResettingRef = useRef(false);
+
   const saveUserData = useCallback(async (data: any) => {
+    if (isResettingRef.current) return;
     const existing = localStorage.getItem("liftlab_guest_data");
     const merged = parseGuestObject(existing);
     const updated = { ...merged, ...data, updatedAt: new Date().toISOString() };
@@ -289,20 +295,21 @@ export function useWorkoutData() {
 
   useEffect(() => {
     if (typeof document !== "undefined") {
-      document.documentElement.setAttribute("data-theme", theme);
-      if (theme === "nothing") {
-        document.documentElement.classList.add("theme-nothing");
-      } else {
-        document.documentElement.classList.remove("theme-nothing");
-      }
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) {
-        metaTheme.setAttribute("content", theme === "nothing" ? "#000000" : "#090A0E");
-      }
+      document.documentElement.lang = language || "it";
     }
+  }, [language]);
+
+  const appliedThemeRef = useRef<AppTheme | null>(null);
+
+  useEffect(() => {
+    if (appliedThemeRef.current === theme) return;
+    appliedThemeRef.current = theme;
+    applyTheme(theme, { skipTransitionSuppression: true });
   }, [theme]);
 
   const setAppTheme = useCallback((newTheme: AppTheme) => {
+    appliedThemeRef.current = newTheme;
+    applyTheme(newTheme);
     setTheme(newTheme);
     localStorage.setItem("liftlab_theme", newTheme);
     saveUserData({ theme: newTheme });
@@ -580,10 +587,29 @@ export function useWorkoutData() {
   };
 
   const handleDeleteAccountConfirmed = async () => {
+    isResettingRef.current = true;
     setIsDeleteAccountConfirmOpen(false);
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith("liftlab_"))
-      .forEach((key) => localStorage.removeItem(key));
+    const clearLiftLabKeys = () => {
+      try {
+        const storage = getSafeStorage();
+        const keys: string[] = [];
+        for (let i = 0; i < storage.length; i += 1) {
+          const key = storage.key(i);
+          if (key?.startsWith("liftlab_")) keys.push(key);
+        }
+        keys.forEach((key) => storage.removeItem(key));
+      } catch {
+        // ignore storage errors during reset
+      }
+    };
+    clearLiftLabKeys();
+    try {
+      await stopLiveWorkoutNotification();
+    } catch {
+      // ignore if native notification plugin is unavailable
+    }
+    // Clear again right before reload in case any unmount flush or async callback wrote keys
+    clearLiftLabKeys();
     window.location.reload();
   };
 
@@ -620,14 +646,17 @@ export function useWorkoutData() {
 
   // Persistence effects
   useEffect(() => {
+    if (isResettingRef.current) return;
     writeJsonAtomic("liftlab_routines", routines);
   }, [routines]);
 
   useEffect(() => {
+    if (isResettingRef.current) return;
     writeJsonAtomic("liftlab_workout_logs", workoutLogs);
   }, [workoutLogs]);
 
   useEffect(() => {
+    if (isResettingRef.current) return;
     writeJsonAtomic("liftlab_exercise_rest_presets", exerciseRestPresets);
   }, [exerciseRestPresets]);
 
@@ -637,10 +666,12 @@ export function useWorkoutData() {
   );
 
   useEffect(() => {
+    if (isResettingRef.current) return;
     writeJsonAtomic("liftlab_weight_logs", weightLogs);
   }, [weightLogs]);
 
   useEffect(() => {
+    if (isResettingRef.current) return;
     const custom = exercises.filter((ex) => ex.id.startsWith("e_custom_"));
     writeJsonAtomic("liftlab_custom_exercises", custom);
   }, [exercises]);
@@ -953,6 +984,8 @@ export function useWorkoutData() {
   isLiveWorkoutActiveRef.current = isLiveWorkoutActive;
   const routinesRef = useRef(routines);
   routinesRef.current = routines;
+  const workoutLogsRef = useRef(workoutLogs);
+  workoutLogsRef.current = workoutLogs;
   const liveRoutineIdRef = useRef(liveRoutineId);
   liveRoutineIdRef.current = liveRoutineId;
   const activeRoutineIdRef = useRef(activeRoutineId);
@@ -1361,8 +1394,8 @@ export function useWorkoutData() {
   };
 
   const handleUpdateWeight = () => {
-    const num = Number(weightInput);
-    if (!Number.isFinite(num) || num <= 0 || num > 1000) return;
+    const num = parseGymNumber(weightInput);
+    if (num === null || num <= 0 || num > 1000) return;
     setAppWeight(num);
     setIsWeightModalOpen(false);
   };
@@ -1491,12 +1524,93 @@ export function useWorkoutData() {
       showToast(t("cannot_delete_active_routine") || "Impossibile eliminare una scheda durante un allenamento attivo.", "error");
       return;
     }
+    const list = routinesRef.current;
+    const idx = list.findIndex((r) => r.id === id);
+    const removed = idx >= 0 ? list[idx] : null;
+    const prevId = idx > 0 ? list[idx - 1]?.id : null;
+    const nextId = idx >= 0 && idx < list.length - 1 ? list[idx + 1]?.id : null;
+    const wasActive = activeRoutineIdRef.current === id;
     setRoutines((prev) => prev.filter((r) => r.id !== id));
-  }, [t]);
+    if (wasActive) {
+      setActiveRoutineId(null);
+    }
+    if (removed) {
+      const undoLabel = language === "it" ? "Annulla" : language === "es" ? "Deshacer" : "Undo";
+      const msg =
+        language === "it"
+          ? `Scheda “${removed.name}” eliminata`
+          : language === "es"
+            ? `Rutina “${removed.name}” eliminada`
+            : `Routine “${removed.name}” deleted`;
+      showToast(msg, "info", {
+        durationMs: 5000,
+        action: {
+          label: undoLabel,
+          onClick: () => {
+            setRoutines((prev) => {
+              if (prev.some((r) => r.id === removed.id)) return prev;
+              const next = [...prev];
+              const afterPrev = prevId ? next.findIndex((r) => r.id === prevId) : -1;
+              const beforeNext = nextId ? next.findIndex((r) => r.id === nextId) : -1;
+              const insertAt =
+                afterPrev >= 0
+                  ? afterPrev + 1
+                  : beforeNext >= 0
+                    ? beforeNext
+                    : Math.min(idx, next.length);
+              next.splice(insertAt, 0, removed);
+              return next;
+            });
+            if (wasActive && activeRoutineIdRef.current === null) {
+              setActiveRoutineId(removed.id);
+            }
+          },
+        },
+      });
+    }
+  }, [language, t]);
 
   const handleDeleteWorkoutLog = useCallback(async (logId: string) => {
-    setWorkoutLogs((prev) => prev.filter((l) => (l.id || String(getLogDate(l).getTime())) !== logId));
-  }, []);
+    const getKey = (l: any) => l.id || String(getLogDate(l).getTime());
+    const list = workoutLogsRef.current;
+    const idx = list.findIndex((l) => getKey(l) === logId);
+    const removed = idx >= 0 ? list[idx] : null;
+    const prevKey = idx > 0 ? getKey(list[idx - 1]) : null;
+    const nextKey = idx >= 0 && idx < list.length - 1 ? getKey(list[idx + 1]) : null;
+    setWorkoutLogs((prev) => prev.filter((l) => getKey(l) !== logId));
+    if (removed) {
+      const undoLabel = language === "it" ? "Annulla" : language === "es" ? "Deshacer" : "Undo";
+      const msg =
+        language === "it"
+          ? "Allenamento eliminato"
+          : language === "es"
+            ? "Entrenamiento eliminado"
+            : "Workout deleted";
+      showToast(msg, "info", {
+        durationMs: 5000,
+        action: {
+          label: undoLabel,
+          onClick: () => {
+            setWorkoutLogs((prev) => {
+              const key = getKey(removed);
+              if (prev.some((l) => getKey(l) === key)) return prev;
+              const next = [...prev];
+              const afterPrev = prevKey ? next.findIndex((l) => getKey(l) === prevKey) : -1;
+              const beforeNext = nextKey ? next.findIndex((l) => getKey(l) === nextKey) : -1;
+              const insertAt =
+                afterPrev >= 0
+                  ? afterPrev + 1
+                  : beforeNext >= 0
+                    ? beforeNext
+                    : Math.min(idx, next.length);
+              next.splice(insertAt, 0, removed);
+              return next;
+            });
+          },
+        },
+      });
+    }
+  }, [language]);
 
   const handleDuplicateRoutine = useCallback(async (routine: RoutineData) => {
     const duplicated: RoutineData = {

@@ -49,3 +49,6 @@ test_logos/
 .ota/contracts/*
 .ota/receipts/*
 .ota/proof/*
+
+# Rust build cache inside .fast
+.fast/target/

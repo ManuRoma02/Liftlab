@@ -1,11 +1,11 @@
 import React, { useMemo } from "react";
-import { Trophy, Clock, Dumbbell, TrendingUp, Sparkles } from "lucide-react";
+import { Trophy, Clock, Dumbbell, TrendingUp } from "lucide-react";
 import { motion } from "motion/react";
 import { getVolumeComparison, getWorkoutComparisonMetrics, calculateSetVolume } from "../lib/workoutUtils";
 import { triggerHaptic } from "../lib/haptics";
+import { MODAL_TRANSITION } from "../lib/motion";
+import { useLiftMotion } from "../lib/useLiftMotion";
 import { useIsNothingTheme, NOTHING_TRANSITIONS } from "../lib/theme";
-
-const SUMMARY_TRANSITION = { duration: 0.15, ease: [0.16, 1, 0.3, 1] as const };
 
 const formatDuration = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds || 0));
@@ -34,6 +34,12 @@ export function WorkoutSummaryView({
   workoutLogs?: any[];
 }) {
   const isNothing = useIsNothingTheme();
+  const { reduce, reducedFade } = useLiftMotion();
+  const panelTransition = reduce
+    ? reducedFade
+    : isNothing
+      ? NOTHING_TRANSITIONS.panel
+      : MODAL_TRANSITION;
   const comparisonMetrics = useMemo(
     () => (logData ? getWorkoutComparisonMetrics(logData, workoutLogs, unit) : null),
     [logData, workoutLogs, unit]
@@ -80,81 +86,81 @@ export function WorkoutSummaryView({
         paddingTop: "calc(env(safe-area-inset-top, 0px) + 1rem)",
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)",
       }}
-      className="app-shell bg-black text-white min-h-[100dvh] flex flex-col px-4 relative font-sans antialiased overflow-y-auto"
+      className="app-shell bg-[var(--surface-bg)] text-[var(--text-primary)] min-h-[100dvh] flex flex-col px-4 relative font-sans antialiased overflow-y-auto overscroll-contain"
     >
-      {/* Dynamic Background Effects */}
-      {!isNothing && (
-        <div
-          className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#30D158]/12 via-black to-black pointer-events-none"
-        />
-      )}
-
-      <div className="flex-grow flex flex-col items-center justify-center max-w-md mx-auto w-full z-10 text-center gap-5 py-8">
+      <div className="flex-grow flex flex-col items-center justify-center max-w-md mx-auto w-full z-10 text-center gap-6 py-8">
         {/* Award Badge */}
         <motion.div
-          initial={isNothing ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
-          animate={isNothing ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
+          initial={reduce || isNothing ? { opacity: 0 } : { scale: 0.97, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={panelTransition}
           className={
             isNothing
-              ? "w-20 h-20 rounded-2xl bg-[#111111] border border-[#D71921] flex items-center justify-center text-[#D71921]"
-              : "w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#30D158] to-[#64D2FF] p-0.5 shadow-[0_0_50px_rgba(48,209,88,0.35)]"
+              ? "w-20 h-20 rounded-2xl bg-[#111111] border border-[#D71921] flex items-center justify-center text-[var(--accent-text)]"
+              : "w-24 h-24 rounded-3xl bg-[var(--surface-raised)] border border-[#30D158]/40 flex items-center justify-center text-[var(--accent-text)]"
           }
         >
           {isNothing ? (
-            <Trophy className="w-10 h-10 text-[#D71921]" strokeWidth={1.5} />
+            <Trophy className="w-10 h-10 text-[var(--accent-text)]" strokeWidth={1.5} />
           ) : (
-            <div className="w-full h-full bg-[#141417] rounded-[22px] flex items-center justify-center text-[#30D158]">
-              <Trophy className="w-12 h-12 text-[#30D158]" />
-            </div>
+            <Trophy className="w-11 h-11 text-[var(--accent-text)]" />
           )}
         </motion.div>
 
         {/* Title */}
         <motion.div
-          initial={{ opacity: 0, y: isNothing ? 6 : 10 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: isNothing ? 6 : 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
+          transition={panelTransition}
+          className="flex flex-col items-center gap-2"
         >
-          <div className={isNothing ? "nothing-bracket-label text-[#D71921] flex items-center justify-center gap-1.5 mb-1.5" : "flex items-center justify-center gap-1.5 text-[#30D158] font-bold text-xs uppercase tracking-wider mb-1"}>
-            {!isNothing && <Sparkles className="w-3.5 h-3.5" />}
-            <span>{isNothing ? "[SESSION_COMPLETE]" : (t("workout_completed") || "Workout Completed!")}</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+          <h1 className="text-[clamp(1.5rem,1rem+3vw,2.25rem)] font-black text-[var(--text-primary)] tracking-tight leading-tight text-balance">
             {logData.routineName || "Custom Workout"}
           </h1>
-          <p className="text-xs text-[#8E8E93] mt-1">
+          <p className="text-base text-[var(--text-muted)] text-pretty">
             {t("workout_completed_subtitle") || "Ottimo lavoro! Ecco il riepilogo della tua sessione."}
           </p>
         </motion.div>
 
         {/* Stat Grid (Duration & Sets) */}
         <motion.div
-          initial={{ opacity: 0, y: isNothing ? 6 : 10 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: isNothing ? 6 : 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
-          className="grid grid-cols-2 gap-3 w-full"
+          transition={panelTransition}
+          className="grid grid-cols-2 gap-4 w-full"
         >
-          <div className="apple-glass-card rounded-3xl p-5 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
-            <div className="absolute top-3.5 right-3.5 opacity-20 text-[#8E8E93]">
+          <div
+            className={
+              isNothing
+                ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+                : "apple-glass-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+            }
+          >
+            <div className="absolute top-4 right-4 text-[var(--text-muted)]">
               <Clock className="w-5 h-5" />
             </div>
-            <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
+            <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
               {t("duration") || "Time"}
             </span>
-            <p className={`text-3xl font-extrabold text-white tracking-tight ${isNothing ? "hero-metric" : "tabular-nums"}`}>
+            <p className={`text-[36px] leading-tight font-extrabold text-[var(--text-primary)] tracking-tight tabular-nums ${isNothing ? "hero-metric" : ""}`}>
               {formatDuration(logData.duration)}
             </p>
           </div>
 
-          <div className="apple-glass-card rounded-3xl p-5 flex flex-col items-center justify-center relative overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
-            <div className="absolute top-3.5 right-3.5 opacity-20 text-[#8E8E93]">
+          <div
+            className={
+              isNothing
+                ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+                : "apple-glass-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+            }
+          >
+            <div className="absolute top-4 right-4 text-[var(--text-muted)]">
               <Dumbbell className="w-5 h-5" />
             </div>
-            <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
+            <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
               {t("sets") || "Sets"}
             </span>
-            <p className={`text-3xl font-extrabold text-white tracking-tight ${isNothing ? "hero-metric" : "tabular-nums"}`}>
+            <p className={`text-[36px] leading-tight font-extrabold text-[var(--text-primary)] tracking-tight tabular-nums ${isNothing ? "hero-metric" : ""}`}>
               {totalSets}
             </p>
           </div>
@@ -162,54 +168,82 @@ export function WorkoutSummaryView({
 
         {/* Comparison Metrics vs Previous Session */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
-          className="apple-glass-card rounded-3xl p-5 w-full flex flex-col gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+          transition={panelTransition}
+          className={
+            isNothing
+              ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 w-full flex flex-col gap-4"
+              : "apple-glass-card rounded-3xl p-6 w-full flex flex-col gap-4"
+          }
         >
-          <div className="flex items-center justify-between border-b border-white/6 pb-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#30D158] flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={
+                isNothing
+                  ? "text-[13px] font-space-mono font-bold uppercase tracking-wider text-[var(--accent-text)] flex items-center gap-2"
+                  : "text-[13px] font-bold uppercase tracking-wider text-[var(--accent-text)] flex items-center gap-2"
+              }
+            >
               <TrendingUp className="w-4 h-4" />
               {t("vs_previous_session") || "Vs Previous Session"}
             </span>
-            <span className="text-[10px] text-[#8E8E93] uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
               {comparisonMetrics.previousLogFound ? (t("previous_session") || "Previous Session") : (t("first_session") || "First Session")}
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
-              <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
+            <div
+              className={
+                isNothing
+                  ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+              }
+            >
+              <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
                 {t("volume_diff") || "Volume Diff"}
               </span>
               <span
-                className={`text-sm font-black tabular-nums ${
+                className={`text-[13px] font-black tabular-nums ${
                   isNothing
-                    ? comparisonMetrics.volumeDiff >= 0 ? "text-white" : "text-[#D71921]"
-                    : comparisonMetrics.volumeDiff >= 0 ? "text-[#30D158]" : "text-[#FF9F0A]"
+                    ? comparisonMetrics.volumeDiff >= 0 ? "text-[#E8E8E8]" : "text-[var(--accent-text)]"
+                    : comparisonMetrics.volumeDiff >= 0 ? "text-[var(--accent-text)]" : "text-[#FF9F0A]"
                 }`}
               >
                 {comparisonMetrics.volumeDiffFormatted}
               </span>
             </div>
 
-            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
-              <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
+            <div
+              className={
+                isNothing
+                  ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+              }
+            >
+              <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
                 {t("total_sets") || "Total Sets"}
               </span>
-              <span className="text-sm font-black text-white tabular-nums">
+              <span className="text-[13px] font-black text-[var(--text-primary)] tabular-nums">
                 {totalSets}
-                <span className="text-[10px] text-[#8E8E93] ml-1">
+                <span className="text-[11px] text-[var(--text-muted)] ml-1 tabular-nums">
                   ({comparisonMetrics.setsDiffFormatted})
                 </span>
               </span>
             </div>
 
-            <div className={isNothing ? "bg-[#080808] border border-[#262626] rounded-xl p-3 flex flex-col items-center" : "bg-black/40 border border-white/6 rounded-2xl p-3 flex flex-col items-center"}>
-              <span className="text-[10px] uppercase font-bold text-[#8E8E93] mb-1">
+            <div
+              className={
+                isNothing
+                  ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+              }
+            >
+              <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
                 {t("prs_earned") || "PRs Earned"}
               </span>
-              <span className={`text-sm font-black flex items-center justify-center gap-1 tabular-nums ${isNothing ? "text-[#D71921]" : "text-[#FFD60A]"}`}>
+              <span className={`text-[13px] font-black flex items-center justify-center gap-1 tabular-nums ${isNothing ? "text-[var(--accent-text)]" : "text-[#FFD60A]"}`}>
                 <Trophy className="w-3.5 h-3.5" />
                 {comparisonMetrics.prsEarned}
               </span>
@@ -220,37 +254,48 @@ export function WorkoutSummaryView({
         {/* Total Volume Hero Card */}
         {totalVolume > 0 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
+            transition={panelTransition}
             className="w-full relative"
           >
-            <div className="apple-glass-card rounded-3xl p-6 flex flex-col items-center shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
-              <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
+            <div
+              className={
+                isNothing
+                  ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center relative overflow-hidden gap-1"
+                  : "apple-glass-card rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-1"
+              }
+            >
+              <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
                 {t("total_volume") || "Total Volume"}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-4xl sm:text-5xl font-black text-white tracking-tight tabular-nums">
+              <div className="flex items-baseline gap-2">
+                <p className="text-[36px] leading-tight font-black text-[var(--text-primary)] tracking-tight tabular-nums">
                   {totalVolume.toLocaleString(undefined, {
                     maximumFractionDigits: 1,
                   })}
                 </p>
-                <span className="text-base text-[#30D158] font-bold uppercase">{unit}</span>
+                <span className="text-base font-bold uppercase text-[var(--accent-text)]">
+                  {unit}
+                </span>
               </div>
 
               {comparison && comparisonText && (
-                <div className="mt-4 pt-3.5 border-t border-white/6 w-full text-center">
-                  <p className="text-xs text-[#8E8E93] leading-relaxed">
+                <div className="mt-4 w-full text-center flex flex-col items-center gap-1">
+                  <p className="text-[13px] text-[var(--text-muted)] leading-relaxed text-pretty">
                     {language === "it"
-                      ? "Hai sollevato l'equivalente di "
+                      ? "Hai sollevato l’equivalente di"
                       : language === "es"
-                        ? "Levantaste el equivalente a "
-                        : "You lifted the equivalent of "}
-                    <br />
-                    <span className="text-sm text-[#30D158] font-bold uppercase tracking-wider block mt-1">
-                      {comparisonText}
-                    </span>
+                        ? "Levantaste el equivalente a"
+                        : "You lifted the equivalent of"}
                   </p>
+                  <span
+                    className={`text-base font-bold uppercase tracking-wider text-balance ${
+                      isNothing ? "text-[#E8E8E8] font-space-mono" : "text-[var(--accent-text)]"
+                    }`}
+                  >
+                    {comparisonText}
+                  </span>
                 </div>
               )}
             </div>
@@ -260,22 +305,30 @@ export function WorkoutSummaryView({
         {/* Total Reps Hero Card (for bodyweight workouts) */}
         {totalVolume === 0 && totalReps > 0 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
+            transition={panelTransition}
             className="w-full relative"
           >
-            <div className="apple-glass-card rounded-3xl p-6 flex flex-col items-center shadow-[0_4px_24px_rgba(0,0,0,0.4)] relative overflow-hidden">
-              <span className="text-[10px] text-[#8E8E93] font-bold uppercase tracking-wider mb-1">
+            <div
+              className={
+                isNothing
+                  ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center relative overflow-hidden gap-2"
+                  : "apple-glass-card rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-2"
+              }
+            >
+              <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
                 {t("total_reps") || "Total Repetitions"}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-4xl sm:text-5xl font-black text-white tracking-tight tabular-nums">
+              <div className="flex items-baseline gap-2">
+                <p className="text-[36px] leading-tight font-black text-[var(--text-primary)] tracking-tight tabular-nums">
                   {totalReps.toLocaleString()}
                 </p>
-                <span className="text-base text-[#30D158] font-bold uppercase">reps</span>
+                <span className="text-base font-bold uppercase text-[var(--accent-text)]">
+                  reps
+                </span>
               </div>
-              <p className="text-xs text-[#8E8E93] mt-2">
+              <p className="text-[13px] text-[var(--text-muted)] text-pretty">
                 {t("bodyweight_focus") || "Ottima sessione a corpo libero!"}
               </p>
             </div>
@@ -285,20 +338,21 @@ export function WorkoutSummaryView({
 
       {/* Sticky Bottom Finish Button */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={isNothing ? NOTHING_TRANSITIONS.panel : SUMMARY_TRANSITION}
+        transition={panelTransition}
         className="pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-2 px-4 w-full max-w-md mx-auto z-10 sticky bottom-0"
       >
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("success");
             onBack();
           }}
           className={
             isNothing
-              ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-xs py-4 rounded-full hover:opacity-90 transition-opacity cursor-pointer uppercase tracking-[0.08em] min-h-[44px]"
-              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(48,209,88,0.3)] hover:brightness-105 active:scale-95 transition-[filter,transform] duration-150 cursor-pointer uppercase tracking-wider min-h-[44px]"
+              ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-[13px] py-4 rounded-full hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-[0.08em] min-h-[44px] btn-caps"
+              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full hover:brightness-105 active:scale-[0.97] transition-[filter,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[44px] btn-caps"
           }
         >
           {t("finish_workout") || "Finish"}

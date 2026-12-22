@@ -105,7 +105,7 @@ if (isDryRun) {
   console.log(`🧪 [Dry Run] No files will be modified, built, packaged, or sent.`);
   console.log(`  - Would bump package.json, src/lib/version.ts, android/app/build.gradle -> v${nextVersion}`);
   console.log(`  - Would run: npm run build`);
-  console.log(`  - Would write: updates/${zipFileName}, dist-ota/${zipFileName}, update-manifest.json, updates/update-manifest.json`);
+  console.log(`  - Would write: updates/${zipFileName}, update-manifest.json, updates/update-manifest.json`);
   console.log(`  - Telegram notification: ${sendTelegram || args.includes("--send") ? "enabled" : "disabled"}`);
   process.exit(0);
 }
@@ -127,9 +127,7 @@ function restoreVersionFiles() {
 }
 
 const updatesDir = path.join(rootDir, "updates");
-const distOtaDir = path.join(rootDir, "dist-ota");
 const zipFilePath = path.join(updatesDir, zipFileName);
-const distOtaZipPath = path.join(distOtaDir, zipFileName);
 const nowIso = new Date().toISOString();
 
 let fileBuffer;
@@ -172,7 +170,6 @@ export const BUILD_TIME = "${nowIso}";
 
   // 5. Package dist/ into zip
   fs.mkdirSync(updatesDir, { recursive: true });
-  fs.mkdirSync(distOtaDir, { recursive: true });
 
   console.log(`\n📦 Creating OTA zip bundle: ${zipFileName}...`);
 
@@ -182,8 +179,6 @@ export const BUILD_TIME = "${nowIso}";
       const archive = new ZipArchive({ zlib: { level: 9 } });
 
       output.on("close", () => {
-        // Copy also to dist-ota for archival
-        fs.copyFileSync(zipFilePath, distOtaZipPath);
         resolve();
       });
       output.on("error", (err) => reject(err));
@@ -239,7 +234,11 @@ try {
     try {
       execSync(`robocopy "${path.join(rootDir, "dist")}" "${path.join(rootDir, "android", "app", "src", "main", "assets", "public")}" /E /PURGE /NFL /NDL /NJH /NJS`, { stdio: "ignore" });
     } catch (rErr) {
-      // robocopy returns non-zero on successful file copies
+      // robocopy exit codes 0-7 indicate success/warnings; >=8 indicate fatal copy errors
+      const code = typeof rErr?.status === "number" ? rErr.status : 0;
+      if (code >= 8) {
+        throw new Error(`robocopy failed with exit code ${code}`);
+      }
     }
   } else {
     execSync("npx cap sync android", { stdio: "inherit", cwd: rootDir });

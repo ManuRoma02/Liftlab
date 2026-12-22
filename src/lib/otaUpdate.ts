@@ -153,6 +153,8 @@ export function setOtaAutoCheckEnabled(enabled: boolean): void {
 let initOtaPromise: Promise<void> | null = null;
 let autoCheckTimerId: number | null = null;
 let autoCheckInFlight = false;
+let activeDownloadPromise: Promise<{ success: boolean; bundle?: BundleInfo; error?: string }> | null = null;
+let activeDownloadVersion: string | null = null;
 
 /**
  * Initialize OTA subsystem.
@@ -447,7 +449,10 @@ export async function downloadAndApplyOta(
     return { success: false, error: err };
   }
 
-  if (!manifest.url || !isValidManifestUrl(manifest.url) || !manifest.url.split("?")[0].toLowerCase().endsWith(".zip")) {
+  const trimmedUrl = manifest.url?.trim() || "";
+  const trimmedChecksum = manifest.checksum.trim().toLowerCase();
+
+  if (!trimmedUrl || !isValidManifestUrl(trimmedUrl) || !trimmedUrl.split("?")[0].toLowerCase().endsWith(".zip")) {
     const err = "URL del bundle OTA non valido o non protetto da HTTPS (richiesto archivio .zip).";
     if (!options.silent) {
       showToast(err, "error");
@@ -455,79 +460,93 @@ export async function downloadAndApplyOta(
     return { success: false, error: err };
   }
 
-  try {
-    // If bundle is already downloaded locally on disk, skip network and queue directly
-    try {
-      const bundleList = await CapacitorUpdater.list();
-      const expectedChecksum = manifest.checksum.trim().toLowerCase();
-      const cached = bundleList.bundles?.find(
-        (b) =>
-          b.version === manifest.version &&
-          (b.status === "pending" || b.status === "success") &&
-          Boolean(b.checksum) &&
-          b.checksum.trim().toLowerCase() === expectedChecksum,
-      );
-      if (cached) {
-        console.log(`[OTA] Bundle v${manifest.version} already cached locally (${cached.id}). Staging directly.`);
-        if (options.reloadImmediately) {
-          if (!options.silent) {
-            triggerHaptic("success");
-            showToast(`Aggiornamento pronto. Riavvio...`, "success");
-          }
-          await CapacitorUpdater.set({ id: cached.id });
-        } else {
-          await CapacitorUpdater.next({ id: cached.id });
-          if (!options.silent) {
-            triggerHaptic("success");
-            showToast(
-              `Aggiornamento v${manifest.version} pronto! Verrà applicato al prossimo riavvio.`,
-              "success",
-            );
-          }
-        }
-        return { success: true, bundle: cached };
-      }
-    } catch (listErr) {
-      console.debug("[OTA] Local bundle cache lookup skipped:", listErr);
+  if (activeDownloadPromise) {
+    if (activeDownloadVersion === manifest.version) {
+      return activeDownloadPromise;
     }
-
-    if (!options.silent) {
-      triggerHaptic("medium");
-      showToast(`Download v${manifest.version} in corso...`, "info");
-    }
-
-    const bundle: BundleInfo = await CapacitorUpdater.download({
-      url: manifest.url,
-      version: manifest.version,
-      checksum: manifest.checksum,
-    });
-
-    if (options.reloadImmediately) {
-      if (!options.silent) {
-        triggerHaptic("success");
-        showToast(`Aggiornamento completato. Riavvio in corso...`, "success");
-      }
-      await CapacitorUpdater.set({ id: bundle.id });
-    } else {
-      await CapacitorUpdater.next({ id: bundle.id });
-      if (!options.silent) {
-        triggerHaptic("success");
-        showToast(
-          `Aggiornamento v${manifest.version} pronto! Verrà applicato al prossimo riavvio.`,
-          "success",
-        );
-      }
-    }
-
-    return { success: true, bundle };
-  } catch (err: any) {
-    if (!options.silent) {
-      triggerHaptic("warning");
-      const message = err?.message || "Errore sconosciuto";
-      showToast(`Download fallito: ${message}`, "error");
-    }
-    return { success: false, error: err?.message || "Errore sconosciuto" };
+    return { success: false, error: "Un altro download OTA è già in corso." };
   }
+
+  activeDownloadVersion = manifest.version;
+  activeDownloadPromise = (async () => {
+    try {
+      // If bundle is already downloaded locally on disk, skip network and queue directly
+      try {
+        const bundleList = await CapacitorUpdater.list();
+        const cached = bundleList.bundles?.find(
+          (b) =>
+            b.version === manifest.version &&
+            (b.status === "pending" || b.status === "success") &&
+            Boolean(b.checksum) &&
+            b.checksum.trim().toLowerCase() === trimmedChecksum,
+        );
+        if (cached) {
+          console.log(`[OTA] Bundle v${manifest.version} already cached locally (${cached.id}). Staging directly.`);
+          if (options.reloadImmediately) {
+            if (!options.silent) {
+              triggerHaptic("success");
+              showToast(`Aggiornamento pronto. Riavvio...`, "success");
+            }
+            await CapacitorUpdater.set({ id: cached.id });
+          } else {
+            await CapacitorUpdater.next({ id: cached.id });
+            if (!options.silent) {
+              triggerHaptic("success");
+              showToast(
+                `Aggiornamento v${manifest.version} pronto! Verrà applicato al prossimo riavvio.`,
+                "success",
+              );
+            }
+          }
+          return { success: true, bundle: cached };
+        }
+      } catch (listErr) {
+        console.debug("[OTA] Local bundle cache lookup skipped:", listErr);
+      }
+
+      if (!options.silent) {
+        triggerHaptic("medium");
+        showToast(`Download v${manifest.version} in corso...`, "info");
+      }
+
+      const bundle: BundleInfo = await CapacitorUpdater.download({
+        url: trimmedUrl,
+        version: manifest.version,
+        checksum: trimmedChecksum,
+      });
+
+      if (options.reloadImmediately) {
+        if (!options.silent) {
+          triggerHaptic("success");
+          showToast(`Aggiornamento completato. Riavvio in corso...`, "success");
+        }
+        await CapacitorUpdater.set({ id: bundle.id });
+      } else {
+        await CapacitorUpdater.next({ id: bundle.id });
+        if (!options.silent) {
+          triggerHaptic("success");
+          showToast(
+            `Aggiornamento v${manifest.version} pronto! Verrà applicato al prossimo riavvio.`,
+            "success",
+          );
+        }
+      }
+
+      return { success: true, bundle };
+    } catch (err: any) {
+      if (!options.silent) {
+        triggerHaptic("warning");
+        const message = err?.message || "Errore sconosciuto";
+        showToast(`Download fallito: ${message}`, "error");
+      }
+      return { success: false, error: err?.message || "Errore sconosciuto" };
+    } finally {
+      activeDownloadPromise = null;
+      activeDownloadVersion = null;
+    }
+  })();
+
+  return activeDownloadPromise;
 }
 
 /**

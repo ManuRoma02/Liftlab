@@ -2,6 +2,7 @@ import type { RoutineData, ExerciseData, SetData } from "../types/workout";
 import { isTimedExercise } from "./workoutUtils";
 import { showToast } from "./toast";
 import { triggerHaptic } from "./haptics";
+import { APP_VERSION } from "./version";
 
 export interface RoutineExportSet {
   id?: string;
@@ -82,7 +83,7 @@ export function buildRoutinesExportPayload(routines: RoutineData[]): RoutinesExp
 
   const payload: RoutinesExportPayload = {
     schema: "liftlab.routine.v1",
-    version: "1.0.17",
+    version: APP_VERSION,
     exportedAt: new Date().toISOString(),
     count: formattedRoutines.length,
     routines: formattedRoutines,

@@ -4,6 +4,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties, type TouchEvent } from "react";
+import { animate } from "motion/react";
 import { triggerHaptic } from "./haptics";
 
 const EMPTY_SWIPE_STYLE: CSSProperties = {};
@@ -28,6 +29,7 @@ export function useAndroidSwipeBack({
   const [isDismissing, setIsDismissing] = useState(false);
   const [isSnappingBack, setIsSnappingBack] = useState(false);
 
+  const [releaseMs, setReleaseMs] = useState(165);
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -36,9 +38,15 @@ export function useAndroidSwipeBack({
   const isDismissingRef = useRef(false);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapBackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const springAnimRef = useRef<{ stop: () => void } | null>(null);
+  const isMountedRef = useRef(true);
   const onDismissRef = useRef(onDismiss);
 
   const clearTimers = useCallback(() => {
+    if (springAnimRef.current !== null) {
+      springAnimRef.current.stop();
+      springAnimRef.current = null;
+    }
     if (dismissTimerRef.current !== null) {
       clearTimeout(dismissTimerRef.current);
       dismissTimerRef.current = null;
@@ -69,7 +77,9 @@ export function useAndroidSwipeBack({
   }, [enabled, clearTimers]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       clearTimers();
     };
   }, [clearTimers]);
@@ -102,6 +112,11 @@ export function useAndroidSwipeBack({
         return;
       }
 
+      if (springAnimRef.current !== null) {
+        springAnimRef.current.stop();
+        springAnimRef.current = null;
+        setIsSnappingBack(false);
+      }
       if (snapBackTimerRef.current !== null) {
         clearTimeout(snapBackTimerRef.current);
         snapBackTimerRef.current = null;
@@ -149,8 +164,11 @@ export function useAndroidSwipeBack({
         return;
       }
 
-      // Apply slight resistance for fluid native feel; skip sub-pixel jitter
-      const resistance = deltaX > 200 ? 200 + (deltaX - 200) * 0.6 : deltaX;
+      // Apply smooth asymptotic rubber-band resistance past 200px (no deadzone plateau); skip sub-pixel jitter
+      const resistance =
+        deltaX > 200
+          ? 200 + 64 * ((deltaX - 200) / (deltaX - 200 + 150))
+          : deltaX;
       const next = Math.round(Math.max(0, resistance));
       if (Math.abs(next - dragXRef.current) < 1) return;
       dragXRef.current = next;
@@ -159,18 +177,43 @@ export function useAndroidSwipeBack({
     []
   );
 
-  const triggerSnapBack = useCallback(() => {
+  const triggerSnapBack = useCallback((velocityPxSec = 0) => {
     if (dragXRef.current <= 0) return;
+    if (springAnimRef.current !== null) {
+      springAnimRef.current.stop();
+      springAnimRef.current = null;
+    }
     if (snapBackTimerRef.current !== null) {
       clearTimeout(snapBackTimerRef.current);
+      snapBackTimerRef.current = null;
     }
     setIsSnappingBack(true);
-    dragXRef.current = 0;
-    setDragX(0);
-    snapBackTimerRef.current = setTimeout(() => {
-      snapBackTimerRef.current = null;
-      setIsSnappingBack(false);
-    }, 165);
+    setReleaseMs(0);
+    let completed = false;
+    const anim = animate(dragXRef.current, 0, {
+      type: "spring",
+      duration: 0.45,
+      bounce: 0,
+      velocity: velocityPxSec,
+      onUpdate: (latest) => {
+        if (!isMountedRef.current) return;
+        const clamped = Math.max(0, Math.round(latest));
+        if (clamped === dragXRef.current) return;
+        dragXRef.current = clamped;
+        setDragX(clamped);
+      },
+      onComplete: () => {
+        completed = true;
+        springAnimRef.current = null;
+        if (!isMountedRef.current) return;
+        dragXRef.current = 0;
+        setDragX(0);
+        setIsSnappingBack(false);
+      },
+    });
+    if (!completed) {
+      springAnimRef.current = anim;
+    }
   }, []);
 
   const onTouchEnd = useCallback(
@@ -178,6 +221,16 @@ export function useAndroidSwipeBack({
       if (startXRef.current === null || isDismissingRef.current) return;
 
       const touch = e.changedTouches[0];
+      if (!touch) {
+        startXRef.current = null;
+        startYRef.current = null;
+        if (isHorizontalSwipeRef.current) {
+          setIsDragging(false);
+        }
+        isHorizontalSwipeRef.current = false;
+        triggerSnapBack();
+        return;
+      }
       const deltaX = touch.clientX - startXRef.current;
       const deltaTime = Math.max(1, Date.now() - startTimeRef.current);
       const velocityX = (deltaX / deltaTime) * 1000; // px/sec
@@ -189,25 +242,44 @@ export function useAndroidSwipeBack({
       }
 
       if (isHorizontalSwipeRef.current && (deltaX >= threshold || velocityX >= 350)) {
-        // Trigger dismiss animation
+        // Trigger velocity-inheriting spring dismiss animation
         clearTimers();
         setIsSnappingBack(false);
         isDismissingRef.current = true;
         setIsDismissing(true);
         const exitTarget = typeof window !== "undefined" ? window.innerWidth : 600;
-        dragXRef.current = exitTarget;
-        setDragX(exitTarget);
+        setReleaseMs(0);
         triggerHaptic("light");
-        dismissTimerRef.current = setTimeout(() => {
-          dismissTimerRef.current = null;
-          isDismissingRef.current = false;
-          onDismissRef.current();
-          setIsDismissing(false);
-          dragXRef.current = 0;
-          setDragX(0);
-        }, 165);
+        let completed = false;
+        const anim = animate(dragXRef.current, exitTarget, {
+          type: "spring",
+          duration: 0.36,
+          bounce: 0,
+          velocity: Math.max(velocityX, 450),
+          onUpdate: (latest) => {
+            if (!isMountedRef.current) return;
+            const clamped = Math.min(exitTarget, Math.max(0, Math.round(latest)));
+            if (clamped === dragXRef.current) return;
+            dragXRef.current = clamped;
+            setDragX(clamped);
+          },
+          onComplete: () => {
+            completed = true;
+            springAnimRef.current = null;
+            isDismissingRef.current = false;
+            if (!isMountedRef.current) return;
+            onDismissRef.current();
+            if (!isMountedRef.current) return;
+            setIsDismissing(false);
+            dragXRef.current = 0;
+            setDragX(0);
+          },
+        });
+        if (!completed) {
+          springAnimRef.current = anim;
+        }
       } else {
-        triggerSnapBack();
+        triggerSnapBack(velocityX);
       }
       isHorizontalSwipeRef.current = false;
     },
@@ -239,11 +311,11 @@ export function useAndroidSwipeBack({
       style.transform = `translateX(${dragX}px)`;
       style.boxShadow = "-16px 0 40px rgba(0, 0, 0, 0.65)";
     }
-    if (!isDragging && (isDismissing || isSnappingBack)) {
-      style.transition = "transform 0.16s cubic-bezier(0.16, 1, 0.3, 1)";
+    if (!isDragging && (isDismissing || isSnappingBack) && releaseMs > 0) {
+      style.transition = `transform ${releaseMs}ms cubic-bezier(0.32, 0.72, 0, 1)`;
     }
     return style;
-  }, [dragX, isDragging, isDismissing, isSnappingBack]);
+  }, [dragX, isDragging, isDismissing, isSnappingBack, releaseMs]);
 
   return {
     dragX,

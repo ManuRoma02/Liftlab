@@ -13,9 +13,13 @@ import {
 import { ExerciseMuscleVisual } from "./ExerciseMuscleVisual";
 import { ExerciseMedia } from "./ExerciseMedia";
 import { AccordionItem } from "./AccordionItem";
-import { isTimedExercise, normalizeExerciseImageUrl, getExerciseMediaCandidates } from "../../lib/workoutUtils";
+import { isTimedExercise, getExerciseMediaCandidates } from "../../lib/workoutUtils";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
+import { useIsNothingTheme } from "../../lib/theme";
+import { useLiftMotion } from "../../lib/useLiftMotion";
+import { rubberBandOffset } from "../../lib/motion";
+import { loadExerciseInstructions } from "../../data/exerciseCatalogCodec";
 
 export function ExerciseDetails({
   ex,
@@ -48,34 +52,87 @@ export function ExerciseDetails({
 
   const [posterIndex, setPosterIndex] = useState(0);
   const [posterLoaded, setPosterLoaded] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
 
   const [gifIndex, setGifIndex] = useState(0);
   const [gifLoaded, setGifLoaded] = useState(false);
   const [gifFailed, setGifFailed] = useState(false);
   const gifTimerRef = React.useRef<any>(null);
 
+  const isNothing = useIsNothingTheme();
+  const { reduce } = useLiftMotion();
   const [visualMode, setVisualMode] = useState<"demo" | "anatomy">("demo");
+  const carouselRef = React.useRef<HTMLDivElement>(null);
+  const touchStartXRef = React.useRef<number | null>(null);
+  const [rubberX, setRubberX] = useState(0);
+  const [isDraggingCarousel, setIsDraggingCarousel] = useState(false);
+
+  const inlineInstructions = React.useMemo(() => {
+    if (language === "en" && ex.instructionsByLang?.en?.length) {
+      return ex.instructionsByLang.en;
+    }
+    if (ex.instructions && ex.instructions.length > 0) {
+      return ex.instructions;
+    }
+    return null;
+  }, [ex.instructions, ex.instructionsByLang, language]);
+
+  const [lazyInstructions, setLazyInstructions] = useState<string[] | null>(null);
 
   React.useEffect(() => {
     setPosterIndex(0);
     setPosterLoaded(false);
+    setPosterFailed(false);
     setGifIndex(0);
     setGifLoaded(false);
     setGifFailed(false);
   }, [ex.id, ex.gifUrl, ex.image]);
 
+  React.useEffect(() => {
+    let cancelled = false;
+    if (inlineInstructions) {
+      setLazyInstructions(null);
+      return;
+    }
+    loadExerciseInstructions(ex.id, language)
+      .then((steps) => {
+        if (!cancelled) setLazyInstructions(steps);
+      })
+      .catch(() => {
+        if (!cancelled) setLazyInstructions(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ex.id, language, inlineInstructions]);
+
   const currentPosterUrl = posterCandidates[posterIndex] || null;
   const currentGifUrl = gifCandidates[gifIndex] || null;
   const posterUrlRef = React.useRef<string | null>(currentPosterUrl);
   const gifUrlRef = React.useRef<string | null>(currentGifUrl);
+  const posterImgRef = React.useRef<HTMLImageElement>(null);
+  const gifImgRef = React.useRef<HTMLImageElement>(null);
   posterUrlRef.current = currentPosterUrl;
   gifUrlRef.current = currentGifUrl;
 
   React.useEffect(() => {
+    const img = posterImgRef.current;
+    if (img && img.complete && img.getAttribute("src") === currentPosterUrl && img.naturalWidth > 0) {
+      setPosterLoaded(true);
+      return;
+    }
     setPosterLoaded(false);
   }, [currentPosterUrl]);
 
   React.useEffect(() => {
+    const img = gifImgRef.current;
+    if (img && img.complete && img.getAttribute("src") === currentGifUrl) {
+      if (img.naturalWidth > 0) {
+        if (gifTimerRef.current) clearTimeout(gifTimerRef.current);
+        setGifLoaded(true);
+        return;
+      }
+    }
     setGifLoaded(false);
   }, [currentGifUrl]);
 
@@ -105,68 +162,135 @@ export function ExerciseDetails({
     )
     .slice(0, 4);
 
+  const tapFeedbackClass = isNothing
+    ? "active:opacity-75 transition-[opacity,background-color,border-color,color] duration-150 ease-out"
+    : "active:scale-[0.97] transition-[transform,background-color,border-color,color,filter] duration-150 ease-out";
+
   return (
-    <div className="app-shell bg-black text-white min-h-[100dvh] pb-24 flex flex-col font-sans antialiased">
+    <div className="app-shell bg-[var(--surface-bg)] text-[var(--text-primary)] min-h-[100dvh] pb-24 flex flex-col font-sans antialiased">
       {/* Top Navigation Bar with Safe Area Inset */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        className="console-topbar sticky top-0 w-full z-40 bg-black/80 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))]"
+        className={`console-topbar sticky top-0 w-full z-40 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] ${
+          isNothing
+            ? "bg-black border-b border-[#262626]"
+            : "bg-[var(--surface-bg)]/85 backdrop-blur-xl border-b border-white/8"
+        }`}
       >
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             onBack();
           }}
-          className="min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-[#30D158] font-medium text-base hover:opacity-80 active:opacity-60 transition-opacity cursor-pointer shrink-0"
+          className="min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 font-medium text-base hover:opacity-80 active:opacity-60 transition-opacity cursor-pointer shrink-0 text-[var(--accent-text)]"
         >
-          <ChevronLeft className="w-5 h-5 -ml-1.5" />
+          <ChevronLeft className="w-5 h-5 -ml-1" />
           <span>{t("cancel") || "Back"}</span>
         </button>
 
-        <h1 className="font-bold text-base text-white truncate max-w-[200px] sm:max-w-md text-center px-2">
+        <h1 className="font-bold text-base text-[var(--text-primary)] truncate max-w-[200px] sm:max-w-md text-center px-2">
           {t(ex.title)}
         </h1>
 
         <div className="flex items-center gap-2 shrink-0">
           {onAddExercise && (
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("medium");
                 onAddExercise(ex);
               }}
-              className="min-h-[44px] bg-[#30D158] text-black font-bold text-xs px-4 py-2 rounded-full hover:brightness-105 active:scale-95 transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+              className={`min-h-[44px] font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1 shadow-sm cursor-pointer ${tapFeedbackClass} ${
+                isNothing
+                  ? "bg-[#D71921] text-white"
+                  : "bg-[#30D158] text-black hover:brightness-105"
+              }`}
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           )}
           <button
+            type="button"
             onClick={() => {
               triggerHaptic("light");
               window.open(
                 `https://www.youtube.com/results?search_query=${encodeURIComponent(t(ex.title) + " exercise tutorial")}`,
                 "_blank",
+                "noopener,noreferrer",
               );
             }}
-            className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center text-white cursor-pointer"
+            className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer ${tapFeedbackClass} ${
+              isNothing
+                ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-[#666666]"
+                : "bg-[var(--surface-raised)] hover:bg-white/15 border border-white/10 text-white"
+            }`}
             title="Watch tutorial on YouTube"
+            aria-label="Watch tutorial on YouTube"
           >
-            <Youtube className="w-4 h-4 text-red-400" />
+            <Youtube className="w-4 h-4 text-[var(--accent-text)]" />
           </button>
         </div>
       </header>
 
-      <main className="max-w-[1280px] mx-auto px-4 py-5 w-full flex flex-col gap-6">
+      <main className="max-w-[1280px] mx-auto px-4 py-6 w-full flex flex-col gap-6">
         {/* Muscle Group Chips */}
-        <section className="overflow-x-auto whitespace-nowrap pb-1 scrollbar-hide">
-          <div className="flex gap-2">
+        <section
+          ref={carouselRef}
+          onTouchStart={(e) => {
+            if (reduce) return;
+            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            setIsDraggingCarousel(true);
+          }}
+          onTouchMove={(e) => {
+            if (reduce || touchStartXRef.current === null || !carouselRef.current) return;
+            const el = carouselRef.current;
+            const currentX = e.touches[0]?.clientX ?? touchStartXRef.current;
+            const dx = currentX - touchStartXRef.current;
+            const atLeft = el.scrollLeft <= 1 && dx > 0;
+            const atRight = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && dx < 0;
+            if (atLeft) {
+              setRubberX(rubberBandOffset(dx));
+            } else if (atRight) {
+              setRubberX(-rubberBandOffset(-dx));
+            } else if (rubberX !== 0) {
+              setRubberX(0);
+            }
+          }}
+          onTouchEnd={() => {
+            touchStartXRef.current = null;
+            setIsDraggingCarousel(false);
+            if (rubberX !== 0) setRubberX(0);
+          }}
+          onTouchCancel={() => {
+            touchStartXRef.current = null;
+            setIsDraggingCarousel(false);
+            if (rubberX !== 0) setRubberX(0);
+          }}
+          className="overflow-x-auto snap-x snap-mandatory whitespace-nowrap pb-1 scrollbar-hide"
+        >
+          <div
+            className="flex gap-2"
+            style={{
+              transform: rubberX !== 0 ? `translate3d(${rubberX}px, 0, 0)` : undefined,
+              transition:
+                isDraggingCarousel || reduce
+                  ? "none"
+                  : "transform 250ms cubic-bezier(0.32, 0.72, 0, 1)",
+            }}
+          >
             {ex.muscleFocus ? (
               ex.muscleFocus.map((m, i) => (
                 <div
                   key={m}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                  className={`snap-start shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                     i === 0
-                      ? "bg-[#30D158]/15 text-[#30D158] border-[#30D158]/30"
-                      : "bg-white/5 text-[#8E8E93] border-white/8"
+                      ? isNothing
+                        ? "bg-[#D71921]/15 text-[var(--accent-text)] border-[#D71921]/35"
+                        : "bg-[#30D158]/15 text-[var(--accent-text)] border-[#30D158]/30"
+                      : isNothing
+                        ? "bg-[#111111] text-[#999999] border-[#262626]"
+                        : "bg-[var(--surface-card)] text-[var(--text-muted)] border-white/10"
                   }`}
                 >
                   {i === 0 && <Check className="w-3.5 h-3.5" />}
@@ -176,7 +300,13 @@ export function ExerciseDetails({
                 </div>
               ))
             ) : (
-              <div className="flex items-center gap-1.5 bg-[#30D158]/15 text-[#30D158] px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#30D158]/30">
+              <div
+                className={`snap-start shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border text-[var(--accent-text)] ${
+                  isNothing
+                    ? "bg-[#D71921]/15 border-[#D71921]/35"
+                    : "bg-[#30D158]/15 border-[#30D158]/30"
+                }`}
+              >
                 <Check className="w-3.5 h-3.5" />
                 <span>
                   {t((ex.category || "").toLowerCase())} (Primary)
@@ -189,19 +319,41 @@ export function ExerciseDetails({
         {/* Bento Layout for Details */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Visual Card (Animated Demo / Muscle Anatomy Toggle) */}
-          <div className="md:col-span-1 apple-glass-card rounded-3xl overflow-hidden flex flex-col min-h-[260px] relative shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
-            <div className="flex items-center justify-between p-3 border-b border-white/6 bg-black/20">
-              <div className="flex bg-black/40 rounded-full p-0.5 border border-white/10 text-xs font-semibold">
+          <div
+            className={`md:col-span-1 overflow-hidden flex flex-col min-h-[260px] relative ${
+              isNothing
+                ? "nothing-card rounded-2xl"
+                : "apple-glass-card rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+            }`}
+          >
+            <div
+              className={`flex items-center justify-between gap-2 p-4 border-b ${
+                isNothing
+                  ? "border-[#262626] bg-[#161616]"
+                  : "border-white/8 bg-[var(--surface-raised)]/50"
+              }`}
+            >
+              <div
+                className={`flex p-1 border text-xs font-semibold ${
+                  isNothing
+                    ? "bg-[#080808] rounded-lg border-[#262626]"
+                    : "bg-[var(--surface-bg)]/70 rounded-full border-white/10"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     setVisualMode("demo");
                   }}
-                  className={`px-3 py-1 rounded-full transition-all active:scale-95 text-xs font-bold ${
+                  className={`min-h-[44px] px-4 py-2 text-[13px] font-bold cursor-pointer ${tapFeedbackClass} ${
+                    isNothing ? "rounded" : "rounded-full"
+                  } ${
                     visualMode === "demo"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                      ? isNothing
+                        ? "bg-[#D71921] text-white"
+                        : "bg-[#30D158] text-black shadow-sm"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   Demo
@@ -212,30 +364,40 @@ export function ExerciseDetails({
                     triggerHaptic("light");
                     setVisualMode("anatomy");
                   }}
-                  className={`px-3 py-1 rounded-full transition-all active:scale-95 text-xs font-bold ${
+                  className={`min-h-[44px] px-4 py-2 text-[13px] font-bold cursor-pointer ${tapFeedbackClass} ${
+                    isNothing ? "rounded" : "rounded-full"
+                  } ${
                     visualMode === "anatomy"
-                      ? "bg-[#30D158] text-black shadow-sm"
-                      : "text-[#8E8E93] hover:text-white"
+                      ? isNothing
+                        ? "bg-[#D71921] text-white"
+                        : "bg-[#30D158] text-black shadow-sm"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   Anatomy
                 </button>
               </div>
               {ex.equipment && (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8E8E93] px-2.5 py-0.5 bg-white/5 rounded-full border border-white/8">
+                <span
+                  className={`text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 py-1 rounded-full border truncate ${
+                    isNothing ? "bg-[#111111] border-[#262626]" : "bg-white/5 border-white/10"
+                  }`}
+                >
                   {ex.equipment}
                 </span>
               )}
             </div>
 
-            <div className="flex-1 flex items-center justify-center p-3 bg-black/30 relative min-h-[220px]">
+            <div className="flex-1 flex items-center justify-center p-4 relative bg-[var(--surface-raised)]">
               {visualMode === "demo" && (currentPosterUrl || currentGifUrl) && (!gifFailed || posterLoaded) ? (
-                <div className="relative w-full h-full flex items-center justify-center min-h-[190px]">
+                <div className="relative w-full aspect-square max-h-[340px] flex items-center justify-center overflow-hidden rounded-xl">
                   {/* Dumbbell placeholder until poster or GIF arrives */}
                   {!posterLoaded && !gifLoaded && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 rounded-2xl animate-pulse">
-                      <Dumbbell className="w-8 h-8 text-[#30D158]/50 animate-bounce" />
-                      <span className="text-[11px] font-semibold text-[#8E8E93]">
+                    <div
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-[var(--surface-raised)] skeleton-shimmer"
+                    >
+                      <Dumbbell className="w-8 h-8 text-[var(--accent-text)] opacity-60" />
+                      <span className="text-[11px] font-semibold text-[var(--text-muted)]">
                         {t("loading_demo") || "Caricamento..."}
                       </span>
                     </div>
@@ -244,6 +406,7 @@ export function ExerciseDetails({
                   {/* 1. Static Poster Image (loads in <100ms) */}
                   {currentPosterUrl && (
                     <img
+                      ref={posterImgRef}
                       key={currentPosterUrl}
                       src={currentPosterUrl}
                       alt={ex.title}
@@ -256,9 +419,13 @@ export function ExerciseDetails({
                         if (posterIndex + 1 < posterCandidates.length) {
                           setPosterLoaded(false);
                           setPosterIndex((prev) => prev + 1);
+                        } else {
+                          setPosterFailed(true);
                         }
                       }}
-                      className={`max-h-[220px] w-auto max-w-full object-contain rounded-2xl shadow-sm transition-opacity duration-300 ${
+                      className={`w-full h-full object-contain ${
+                        reduce ? "" : "transition-opacity duration-200 ease-out"
+                      } ${
                         gifLoaded ? "opacity-0 absolute pointer-events-none" : (posterLoaded ? "opacity-100" : "opacity-0")
                       }`}
                     />
@@ -267,6 +434,7 @@ export function ExerciseDetails({
                   {/* 2. Looping Animated GIF (fades in as soon as ready) */}
                   {currentGifUrl && !gifFailed && (
                     <img
+                      ref={gifImgRef}
                       key={currentGifUrl}
                       src={currentGifUrl}
                       alt={ex.title}
@@ -285,7 +453,9 @@ export function ExerciseDetails({
                           setGifFailed(true);
                         }
                       }}
-                      className={`max-h-[220px] w-auto max-w-full object-contain rounded-2xl shadow-sm transition-opacity duration-300 ${
+                      className={`w-full h-full object-contain ${
+                        reduce ? "" : "transition-opacity duration-200 ease-out"
+                      } ${
                         gifLoaded ? "opacity-100" : "opacity-0 absolute pointer-events-none"
                       }`}
                     />
@@ -293,9 +463,45 @@ export function ExerciseDetails({
 
                   {/* Subtle GIF loading pill */}
                   {!gifLoaded && !gifFailed && currentGifUrl && (
-                    <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-mono text-[#8E8E93] border border-white/10 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#30D158] animate-ping" />
+                    <div
+                      className={`absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] tabular-nums text-[var(--text-muted)] border flex items-center gap-1 ${
+                        isNothing
+                          ? "bg-[#111111] border-[#262626]"
+                          : "bg-[var(--surface-modal)]/90 backdrop-blur-md border-white/10"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isNothing ? "bg-[#D71921]" : "bg-[#30D158]"
+                        }`}
+                      />
                       <span>GIF</span>
+                    </div>
+                  )}
+
+                  {/* Retry poster/GIF if all CDN mirrors failed */}
+                  {visualMode === "demo" && posterFailed && !posterLoaded && !gifLoaded && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-[var(--surface-raised)]">
+                      <Dumbbell className="w-8 h-8 text-[var(--text-muted)] opacity-60" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPosterFailed(false);
+                          setPosterLoaded(false);
+                          setPosterIndex(0);
+                          setGifFailed(false);
+                          setGifLoaded(false);
+                          setGifIndex(0);
+                        }}
+                        className={`min-h-[44px] px-4 py-2 rounded-full text-[13px] font-semibold border flex items-center gap-2 cursor-pointer transition-colors duration-150 ease-out ${
+                          isNothing
+                            ? "bg-[#161616] hover:bg-[#222222] border-[#333333] text-[#E8E8E8]"
+                            : "bg-[var(--surface-modal)] hover:bg-white/10 border-white/15 text-[var(--text-primary)]"
+                        }`}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t("retry") || "Riprova"}</span>
+                      </button>
                     </div>
                   )}
 
@@ -307,7 +513,11 @@ export function ExerciseDetails({
                         setGifFailed(false);
                         setGifIndex(0);
                       }}
-                      className="absolute bottom-2 right-2 bg-black/80 hover:bg-black px-2.5 py-1 rounded-full text-[10px] font-mono text-white/90 border border-white/20 flex items-center gap-1 cursor-pointer transition-colors"
+                      className={`hit-slop-44 absolute bottom-2 right-2 px-2 py-1 rounded-full text-[11px] tabular-nums text-[var(--text-primary)] border flex items-center gap-1 cursor-pointer transition-colors ${
+                        isNothing
+                          ? "bg-[#161616] hover:bg-[#222222] border-[#333333]"
+                          : "bg-[var(--surface-modal)] hover:bg-black border-white/20"
+                      }`}
                       title="Ricarica GIF animata"
                     >
                       <RotateCcw className="w-2.5 h-2.5" />
@@ -315,8 +525,31 @@ export function ExerciseDetails({
                     </button>
                   )}
                 </div>
+              ) : visualMode === "demo" && (currentPosterUrl || currentGifUrl) && gifFailed && !posterLoaded ? (
+                <div className="relative w-full aspect-square max-h-[340px] flex items-center justify-center overflow-hidden rounded-xl">
+                  <ExerciseMuscleVisual exercise={ex} className="w-full max-h-[340px]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPosterFailed(false);
+                      setPosterLoaded(false);
+                      setPosterIndex(0);
+                      setGifFailed(false);
+                      setGifLoaded(false);
+                      setGifIndex(0);
+                    }}
+                    className={`min-h-[44px] absolute bottom-2 right-2 px-4 py-2 rounded-full text-[13px] font-semibold border flex items-center gap-2 cursor-pointer transition-colors duration-150 ease-out ${
+                      isNothing
+                        ? "bg-[#161616] hover:bg-[#222222] border-[#333333] text-[#E8E8E8]"
+                        : "bg-[var(--surface-modal)] hover:bg-black border-white/20 text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{t("retry") || "Riprova"}</span>
+                  </button>
+                </div>
               ) : (
-                <ExerciseMuscleVisual exercise={ex} className="w-full h-full min-h-[190px]" />
+                <ExerciseMuscleVisual exercise={ex} className="w-full max-h-[340px]" />
               )}
             </div>
           </div>
@@ -324,11 +557,11 @@ export function ExerciseDetails({
           {/* Technical Cues Card */}
           <AccordionItem
             title={t("technical_cues")}
-            icon={<Zap className="w-5 h-5 text-[#30D158]" />}
-            className="md:col-span-3 apple-glass-card rounded-3xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+            icon={<Zap className="w-5 h-5 text-[var(--accent-text)]" />}
+            className="md:col-span-3"
             defaultOpen={true}
           >
-            <ul className="space-y-3.5 mt-2">
+            <ul className="space-y-4 mt-2">
               {(
                 ex.cues || [
                   "Maintain controlled movement speed",
@@ -336,60 +569,84 @@ export function ExerciseDetails({
                   "Ensure proper joint alignment",
                 ]
               ).map((cue, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="text-[#30D158] font-bold tabular-nums text-sm">
-                    {(i + 1).toString().padStart(2, "0")}
+                <li key={i} className="flex items-start gap-4">
+                  <span className="w-6 h-6 shrink-0 rounded-full bg-[var(--surface-raised)] border border-white/10 text-[var(--accent-text)] font-semibold tabular-nums text-[11px] flex items-center justify-center">
+                    {i + 1}
                   </span>
-                  <p className="text-white text-sm leading-relaxed">{cue}</p>
+                  <p className="text-[var(--text-primary)] text-sm leading-relaxed">{cue}</p>
                 </li>
               ))}
             </ul>
           </AccordionItem>
 
           {/* Personal Records Card */}
-          <div className="md:col-span-2 apple-glass-card rounded-3xl p-5 flex flex-col justify-between shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
+          <div
+            className={`md:col-span-2 p-4 sm:p-6 flex flex-col justify-between ${
+              isNothing
+                ? "nothing-card rounded-2xl"
+                : "apple-glass-card rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+            }`}
+          >
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <Trophy className="w-5 h-5 text-[#FF9F0A]" />
-                <h3 className="font-bold text-xs text-white uppercase tracking-wider">
+                <Trophy className={`w-5 h-5 ${isNothing ? "text-[#D4A843]" : "text-[#FF9F0A]"}`} />
+                <h3 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-wider">
                   {t("personal_records")}
                 </h3>
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-black/40 rounded-2xl p-3.5 border border-white/6 flex flex-col justify-center text-center">
-                  <p className="text-[#8E8E93] font-bold text-[10px] uppercase tracking-wider mb-1">
-                    {t("est_1rm")}
+              <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                <div
+                  className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
+                    isNothing
+                      ? "bg-[#161616] border-[#262626]"
+                      : "bg-[var(--surface-raised)] border-white/10"
+                  }`}
+                >
+                  <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
+                    <abbr title="One-Rep Max" className="no-underline">{t("est_1rm")}</abbr>
                   </p>
-                  <p className="text-2xl font-black text-[#30D158] leading-none tabular-nums">
+                  <p className="text-2xl font-black leading-none tabular-nums text-[var(--accent-text)]">
                     {ex.oneRepMax || 0}
-                    <span className="text-[11px] ml-1 font-normal text-[#8E8E93]">
+                    <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {unit.toLowerCase()}
                     </span>
                   </p>
                 </div>
-                <div className="bg-black/40 rounded-2xl p-3.5 border border-white/6 flex flex-col justify-center text-center">
-                  <p className="text-[#8E8E93] font-bold text-[10px] uppercase tracking-wider mb-1">
+                <div
+                  className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
+                    isNothing
+                      ? "bg-[#161616] border-[#262626]"
+                      : "bg-[var(--surface-raised)] border-white/10"
+                  }`}
+                >
+                  <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
                     {t("max_weight")}
                   </p>
-                  <p className="text-2xl font-black text-white leading-none tabular-nums">
+                  <p className="text-2xl font-black text-[var(--text-primary)] leading-none tabular-nums">
                     {ex.prWeight || 0}
-                    <span className="text-[11px] ml-1 font-normal text-[#8E8E93]">
+                    <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {unit.toLowerCase()}
                     </span>
                   </p>
                 </div>
-                <div className="bg-black/40 rounded-2xl p-3.5 border border-white/6 flex flex-col justify-center text-center">
-                  <p className="text-[#8E8E93] font-bold text-[10px] uppercase tracking-wider mb-1">
+                <div
+                  className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
+                    isNothing
+                      ? "bg-[#161616] border-[#262626]"
+                      : "bg-[var(--surface-raised)] border-white/10"
+                  }`}
+                >
+                  <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
                     {t("best_set")}
                   </p>
-                  <p className="text-2xl font-black text-white leading-none tabular-nums">
+                  <p className="text-2xl font-black text-[var(--text-primary)] leading-none tabular-nums">
                     {ex.prReps || 0}
-                    <span className="text-[11px] ml-1 font-normal text-[#8E8E93]">
+                    <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {isTimedExercise(ex) ? "s" : t("reps_upper")}
                     </span>
                   </p>
                   {ex.prRepsWeight && (
-                    <p className="text-[#8E8E93] text-[9px] mt-1">
+                    <p className="text-[var(--text-muted)] text-[11px] mt-1 tabular-nums">
                       @ {ex.prRepsWeight} {unit.toLowerCase()}
                     </p>
                   )}
@@ -401,31 +658,35 @@ export function ExerciseDetails({
           {/* Instructions Section */}
           <AccordionItem
             title={t("instructions")}
-            icon={<ClipboardList className="w-5 h-5 text-[#0A84FF]" />}
-            className="md:col-span-4 bg-[#141417] border border-white/[0.08] rounded-3xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
+            icon={<ClipboardList className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#0A84FF]"}`} />}
+            className="md:col-span-4"
           >
-            <div className="grid md:grid-cols-2 gap-x-8 gap-y-5 mt-3">
+            <div className="grid md:grid-cols-2 gap-x-8 gap-y-4 mt-4">
               {(
-                (language === "en" && ex.instructionsByLang?.en?.length)
-                  ? ex.instructionsByLang.en
-                  : (ex.instructions && ex.instructions.length > 0)
-                  ? ex.instructions
-                  : [
-                      "Setup the equipment to your height and comfort.",
-                      "Ensure proper starting position with neutral spine.",
-                      "Execute the concentric phase with explosive control.",
-                      "Lower the weight slowly during the eccentric phase.",
-                    ]
+                inlineInstructions ??
+                lazyInstructions ??
+                [
+                  "Setup the equipment to your height and comfort.",
+                  "Ensure proper starting position with neutral spine.",
+                  "Execute the concentric phase with explosive control.",
+                  "Lower the weight slowly during the eccentric phase.",
+                ]
               ).map((step, i) => (
-                <div key={i} className="flex gap-3.5">
-                  <div className="w-8 h-8 shrink-0 rounded-full bg-[#30D158]/15 border border-[#30D158]/30 flex items-center justify-center font-bold text-xs text-[#30D158]">
+                <div key={i} className="flex gap-4">
+                  <div
+                    className={`w-8 h-8 shrink-0 rounded-full border flex items-center justify-center font-bold text-xs tabular-nums text-[var(--accent-text)] ${
+                      isNothing
+                        ? "bg-[#D71921]/14 border-[#D71921]/35 font-space-mono"
+                        : "bg-[#30D158]/15 border-[#30D158]/30"
+                    }`}
+                  >
                     {i + 1}
                   </div>
                   <div>
-                    <h4 className="font-bold text-white mb-0.5 text-xs uppercase tracking-wider">
+                    <h4 className="font-bold text-[var(--text-primary)] mb-1 text-xs uppercase tracking-wider tabular-nums">
                       {t("step")} {i + 1}
                     </h4>
-                    <p className="text-[#8E8E93] text-sm leading-relaxed">
+                    <p className="text-[var(--text-muted)] text-sm leading-relaxed">
                       {step}
                     </p>
                   </div>
@@ -438,25 +699,30 @@ export function ExerciseDetails({
         {/* Related Variations section */}
         {variations.length > 0 && (
           <section className="mt-2 mb-8">
-            <h3 className="text-white font-bold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Dumbbell className="w-4 h-4 text-[#30D158]" />
+            <h3 className="text-[var(--text-primary)] font-bold text-xs uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Dumbbell className="w-4 h-4 text-[var(--accent-text)]" />
               Related Variations
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {variations.map((variant) => (
                 <button
                   key={variant.id}
+                  type="button"
                   onClick={() => {
                     triggerHaptic("light");
                     onSelectVariation?.(variant);
                   }}
-                  className="bg-[#18191e] border border-white/10 hover:border-white/20 rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 transition-all active:scale-95 group cursor-pointer shadow-sm"
+                  className={`rounded-2xl p-4 flex flex-col items-center text-center gap-2 group cursor-pointer ${tapFeedbackClass} ${
+                    isNothing
+                      ? "bg-[#111111] border border-[#262626] hover:border-[#333333]"
+                      : "bg-[var(--surface-card)] border border-white/10 hover:border-white/20 shadow-sm"
+                  }`}
                 >
                   <ExerciseMedia
                     exercise={variant}
-                    className="w-14 h-14 rounded-xl"
+                    className="w-14 h-14 rounded-lg"
                   />
-                  <span className="text-xs font-bold text-white line-clamp-2 group-hover:text-[#30D158] transition-colors">
+                  <span className="text-xs font-bold text-[var(--text-primary)] line-clamp-2 transition-colors group-hover:text-[var(--accent-text)]">
                     {t(variant.title)}
                   </span>
                 </button>

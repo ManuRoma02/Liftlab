@@ -170,28 +170,28 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
   const sizeMap = {
     xs: {
       mark: "w-5 h-5",
-      text: "text-xs tracking-tight",
-      gap: "gap-1.5",
+      text: "text-[11px] tracking-tight",
+      gap: "gap-2",
     },
     sm: {
       mark: "w-7 h-7",
-      text: "text-sm tracking-tight",
+      text: "text-[13px] tracking-tight",
       gap: "gap-2",
     },
     md: {
       mark: "w-9 h-9",
       text: "text-base tracking-tight",
-      gap: "gap-2.5",
+      gap: "gap-2",
     },
     lg: {
       mark: "w-11 h-11",
-      text: "text-xl tracking-tight",
-      gap: "gap-3",
+      text: "text-2xl tracking-tight",
+      gap: "gap-4",
     },
     xl: {
       mark: "w-14 h-14",
       text: "text-2xl tracking-tight",
-      gap: "gap-3.5",
+      gap: "gap-4",
     },
   };
 
@@ -202,7 +202,7 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`inline-flex items-center justify-center ${onClick ? (isNothing ? "cursor-pointer active:opacity-75 transition-opacity" : "cursor-pointer active:scale-95 transition-transform") : ""} ${className}`}
+        className={`inline-flex items-center justify-center ${onClick ? (isNothing ? "cursor-pointer active:opacity-75 transition-opacity" : "cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out") : ""} ${className}`}
       >
         <LiftLabMark sizeClass={currentSize.mark} withBackground={withBackground} />
       </div>
@@ -212,13 +212,13 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
   const wordmarkContent = isNothing ? (
     <div className={`flex items-center select-none font-space-mono font-bold uppercase tracking-[0.12em] ${currentSize.text}`}>
       <span className="text-white">LIFT</span>
-      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D71921] mx-1.5" aria-hidden="true" />
+      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] mx-2" aria-hidden="true" />
       <span className="text-[#E8E8E8]">LAB</span>
     </div>
   ) : (
     <div className={`flex items-baseline select-none font-sans font-black ${currentSize.text}`}>
       <span className="text-white tracking-[0.04em]">LIFT</span>
-      <span className="text-[#30D158] ml-1 tracking-[0.04em]">LAB</span>
+      <span className="text-[var(--accent-text)] ml-1 tracking-[0.04em]">LAB</span>
     </div>
   );
 
@@ -226,7 +226,7 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`inline-flex items-center ${onClick ? "cursor-pointer active:scale-95 transition-transform" : ""} ${className}`}
+        className={`inline-flex items-center ${onClick ? "cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out" : ""} ${className}`}
       >
         {wordmarkContent}
       </div>
@@ -237,7 +237,7 @@ export const LiftLabBrand: React.FC<LiftLabBrandProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center ${currentSize.gap} ${onClick ? "cursor-pointer active:scale-95 transition-transform" : ""} ${className}`}
+      className={`inline-flex items-center ${currentSize.gap} ${onClick ? "cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out" : ""} ${className}`}
     >
       <LiftLabMark sizeClass={currentSize.mark} withBackground={withBackground} />
       {wordmarkContent}

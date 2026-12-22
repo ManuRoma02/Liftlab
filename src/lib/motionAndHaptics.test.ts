@@ -12,6 +12,11 @@ import {
   CARTOON_SPRINGS,
   CARTOON_KEYFRAMES,
   pressTransition,
+  CURTAIN_EASE,
+  CURTAIN_TRANSITION,
+  getCurtainVariants,
+  getCurtainDragElastic,
+  shouldDismissCurtain,
 } from "./motion";
 import {
   triggerHaptic,
@@ -167,5 +172,31 @@ hapticPress({ type: "pointerdown", target: {} }, "heavy");
 assert.equal(lastVibration, 28, "hapticPress with event fallback should trigger defaultStyle");
 
 console.log("✓ hapticPress helper verified successfully");
+
+// --- Curtain Motion & Swipe-to-Dismiss Tests ---
+assert.deepEqual(CURTAIN_EASE, [0.32, 0.72, 0, 1]);
+assert.equal(CURTAIN_TRANSITION.duration, 0.25);
+
+const bottomCurtain = getCurtainVariants(1);
+assert.equal(bottomCurtain.initial.y, "100%");
+assert.equal(bottomCurtain.animate.y, 0);
+assert.equal(bottomCurtain.exit.y, "100%");
+
+const topCurtain = getCurtainVariants(-1);
+assert.equal(topCurtain.initial.y, "-100%");
+assert.equal(topCurtain.animate.y, 0);
+assert.equal(topCurtain.exit.y, "-100%");
+
+assert.deepEqual(getCurtainDragElastic(1), { top: 0.05, bottom: 0.6 });
+assert.deepEqual(getCurtainDragElastic(-1), { top: 0.6, bottom: 0.05 });
+
+assert.equal(shouldDismissCurtain(1, 90, 0), true);
+assert.equal(shouldDismissCurtain(1, -90, 0), false);
+assert.equal(shouldDismissCurtain(1, 20, 450), true);
+assert.equal(shouldDismissCurtain(-1, -90, 0), true);
+assert.equal(shouldDismissCurtain(-1, 90, 0), false);
+assert.equal(shouldDismissCurtain(-1, -20, -450), true);
+
+console.log("✓ Curtain helpers verified successfully");
 
 console.log("All motion & haptics unit tests passed successfully!");

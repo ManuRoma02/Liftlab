@@ -4,8 +4,10 @@ import { Trash2, Trophy, CheckCircle2, AlertTriangle } from "lucide-react";
 import { motion } from "motion/react";
 import { triggerHaptic } from "../../lib/haptics";
 import { useLiftMotion } from "../../lib/useLiftMotion";
+import { MODAL_SCALE_VARIANTS, MODAL_TRANSITION } from "../../lib/motion";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
+import { NOTHING_TRANSITIONS, useIsNothingTheme } from "../../lib/theme";
 
 export interface ConfirmModalProps {
   key?: React.Key;
@@ -38,6 +40,7 @@ export function ConfirmModal({
     : CheckCircle2;
 
   const { reduce, reducedFade } = useLiftMotion();
+  const isNothing = useIsNothingTheme();
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalDismiss(true, onCancel);
   useModalFocusTrap(true, dialogRef);
@@ -73,37 +76,43 @@ export function ConfirmModal({
           aria-describedby="confirm-modal-message"
           onClick={(e) => e.stopPropagation()}
           {...swipeHandlers}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 10 }}
-          animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 10 }}
-          transition={reduce ? reducedFade : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+          initial={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.initial}
+          animate={reduce ? { opacity: 1 } : MODAL_SCALE_VARIANTS.animate}
+          exit={reduce ? { opacity: 0 } : MODAL_SCALE_VARIANTS.exit}
+          transition={reduce ? reducedFade : isNothing ? NOTHING_TRANSITIONS.panel : MODAL_TRANSITION}
           style={swipeStyle}
-          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
+          className={
+            isNothing
+              ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm p-6 flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
+              : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
+          }
         >
           {/* iOS Alert Icon */}
           <div
-            className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
+            className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
               destructive
-                ? "bg-[#FF453A]/15 text-[#FF453A] border border-[#FF453A]/25"
-                : "bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/25"
+                ? "bg-[#FF453A]/15 text-[#FF6961] border border-[#FF453A]/25"
+                : isNothing
+                  ? "bg-white/10 text-white border border-[#333333]"
+                  : "bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/25"
             }`}
           >
-            <Icon className="w-7 h-7" strokeWidth={2.2} />
+            <Icon className="w-6 h-6" strokeWidth={2.2} />
           </div>
 
-          <div className="flex flex-col gap-1 w-full">
+          <div className="flex flex-col gap-2 w-full">
             {title && (
-              <h2 className="text-white font-bold text-lg tracking-tight">
+              <h2 className="text-white font-bold text-base tracking-tight text-balance">
                 {title}
               </h2>
             )}
-            <p id="confirm-modal-message" className="text-[#8E8E93] text-sm leading-relaxed">
+            <p id="confirm-modal-message" className="text-[var(--text-muted)] text-base leading-relaxed text-pretty">
               {message}
             </p>
           </div>
 
           {/* iOS Alert Actions */}
-          <div className="flex gap-2.5 w-full pt-2">
+          <div className="flex gap-2 w-full pt-2">
             <button
               type="button"
               autoFocus
@@ -111,7 +120,7 @@ export function ConfirmModal({
                 triggerHaptic("light");
                 onCancel();
               }}
-              className="flex-1 min-h-[44px] py-3 px-4 rounded-full font-semibold text-sm text-white bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[background-color,transform] duration-100 cursor-pointer flex items-center justify-center"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-semibold text-[13px] text-white bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out cursor-pointer flex items-center justify-center"
             >
               {cancelLabel}
             </button>
@@ -121,10 +130,12 @@ export function ConfirmModal({
                 triggerHaptic(destructive ? "warning" : "success");
                 onConfirm();
               }}
-              className={`flex-1 min-h-[44px] py-3 px-4 rounded-full font-bold text-sm active:scale-[0.97] transition-[filter,transform] duration-100 shadow-md cursor-pointer flex items-center justify-center ${
+              className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-bold text-[13px] active:scale-[0.97] transition-[filter,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
                 destructive
-                  ? "bg-[#FF453A] text-white hover:brightness-105 shadow-[0_4px_16px_rgba(255,69,58,0.3)]"
-                  : "bg-[#30D158] text-black hover:brightness-105 shadow-[0_4px_16px_rgba(48,209,88,0.3)]"
+                  ? "bg-[#D70015] text-white hover:brightness-105"
+                  : isNothing
+                    ? "bg-[#D71921] text-white hover:brightness-105"
+                    : "bg-[var(--accent-primary)] text-black hover:brightness-105"
               }`}
             >
               {finalConfirmLabel}

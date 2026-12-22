@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Calendar, Search, X, ChevronDown, ChevronUp, Trash2, Dumbbell } from "lucide-react";
+import { Calendar, Search, X, ChevronDown, Trash2, Dumbbell } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ConfirmModal } from "./ConfirmModal";
 import { getWorkoutLogDurationMinutes, getLogDate } from "../../lib/workoutUtils";
-import { triggerHaptic, hapticPress } from "../../lib/haptics";
-import { APPLE_SPRINGS } from "../../lib/motion";
+import { triggerHaptic } from "../../lib/haptics";
+import { MODAL_TRANSITION, MODAL_SCALE_VARIANTS } from "../../lib/motion";
+import { useIsNothingTheme } from "../../lib/theme";
+import { useLiftMotion } from "../../lib/useLiftMotion";
 import { useModalDismiss, useModalFocusTrap } from "../../lib/modalStack";
 import { createPortal } from "react-dom";
 import { useAndroidSwipeBack } from "../../lib/useAndroidSwipeBack";
@@ -30,6 +32,8 @@ export function FullWorkoutHistoryModal({
   const [expandedLogIds, setExpandedLogIds] = useState<Record<string, boolean>>({});
   const [pendingDeleteLogId, setPendingDeleteLogId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const isNothing = useIsNothingTheme();
+  const { reduce, reducedFade } = useLiftMotion();
 
   useModalDismiss(isOpen, onClose);
   useModalFocusTrap(isOpen, dialogRef);
@@ -93,6 +97,7 @@ export function FullWorkoutHistoryModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={reduce ? reducedFade : { duration: 0.18 }}
           style={{ opacity: dragX > 0 ? scrimOpacity : undefined }}
           className="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-4"
           onClick={(e) => {
@@ -105,39 +110,51 @@ export function FullWorkoutHistoryModal({
           aria-modal="true"
           aria-label={tr("full_workout_history", "Full Workout History")}
           {...swipeHandlers}
-          initial={{ opacity: 0, scale: 0.94, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 15 }}
-          transition={APPLE_SPRINGS.criticallyDamped}
+          variants={reduce ? undefined : MODAL_SCALE_VARIANTS}
+          initial={reduce ? { opacity: 0 } : "initial"}
+          animate={reduce ? { opacity: 1 } : "animate"}
+          exit={reduce ? { opacity: 0 } : "exit"}
+          transition={reduce ? reducedFade : MODAL_TRANSITION}
           style={{
             ...swipeStyle,
             willChange: "transform",
             transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#24252c] border border-white/16 rounded-3xl w-full max-w-2xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
+          className={`bg-[var(--surface-modal)] w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none ${
+            isNothing
+              ? "border border-[#262626] rounded-2xl"
+              : "border border-white/16 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+          }`}
         >
           {/* Header */}
-          <div className="p-5 border-b border-white/10 flex justify-between items-center bg-[#24252c] shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#30D158]/15 border border-[#30D158]/25 rounded-2xl flex items-center justify-center text-[#30D158]">
+          <div className="p-4 md:p-6 flex justify-between items-center shrink-0">
+            <div className="flex items-center gap-4">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
+                  isNothing
+                    ? "bg-[#D71921]/15 border-[#D71921]/30 text-[var(--accent-text)]"
+                    : "bg-[#30D158]/15 border-[#30D158]/25 text-[var(--accent-text)]"
+                }`}
+              >
                 <Calendar className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-base md:text-lg text-white tracking-tight">
+                <h3 className="font-bold text-base text-[var(--text-primary)] tracking-tight">
                   {tr("full_workout_history", "Full Workout History")}
                 </h3>
-                <p className="text-xs text-[#8E8E93]">
+                <p className="text-[13px] text-[var(--text-muted)] tabular-nums">
                   {filteredLogs.length} {filteredLogs.length === 1 ? "workout" : "workouts"} logged
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic("light");
                 onClose();
               }}
-              className="min-w-[44px] min-h-[44px] w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-[#8E8E93] hover:text-white transition-all cursor-pointer"
+              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -145,26 +162,37 @@ export function FullWorkoutHistoryModal({
           </div>
 
           {/* Search Bar */}
-          <div className="px-5 py-3 border-b border-white/6 shrink-0 bg-black/20">
+          <form
+            className="px-4 md:px-6 pb-4 shrink-0"
+            onSubmit={(e) => {
+              e.preventDefault();
+              (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.blur();
+            }}
+          >
             <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
               <input
                 type="text"
+                enterKeyHint="search"
                 placeholder={tr("search_workout_or_exercise", "Search workout or exercise...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full min-h-[44px] bg-black/40 border border-white/10 rounded-2xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#30D158] transition-all"
+                className={`w-full min-h-[44px] bg-[var(--surface-card)] border rounded-xl py-2 pl-10 pr-4 text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors duration-150 ${
+                  isNothing
+                    ? "border-[#262626] focus:border-[#D71921]"
+                    : "border-white/10 focus:border-[#30D158]"
+                }`}
               />
             </div>
-          </div>
+          </form>
 
         {/* Logs List */}
-        <div className="p-4 md:p-5 overflow-y-auto custom-scrollbar flex flex-col gap-2.5 flex-1">
+        <div className="p-4 md:p-6 pt-0 overflow-y-auto custom-scrollbar overscroll-contain flex flex-col gap-4 flex-1">
           {filteredLogs.length === 0 ? (
-            <div className="py-16 text-center flex flex-col items-center gap-3">
-              <Dumbbell className="w-10 h-10 text-[#8E8E93] opacity-30" />
-              <p className="text-[#8E8E93] text-sm">
-                {search ? `No workouts found matching "${search}"` : "No workout history found."}
+            <div className="py-16 text-center flex flex-col items-center gap-4">
+              <Dumbbell className="w-10 h-10 text-[var(--text-muted)] opacity-30" />
+              <p className="text-[var(--text-muted)] text-base">
+                {search ? `No workouts found matching “${search}”` : "No workout history found."}
               </p>
             </div>
           ) : (
@@ -217,105 +245,103 @@ export function FullWorkoutHistoryModal({
               const durationFormatted = getWorkoutLogDurationMinutes(log.duration);
 
               return (
-                <motion.div
+                <div
                   key={logId}
-                  whileTap={{ scale: 0.995 }}
-                  transition={{ duration: 0.1 }}
-                  className="bg-black/40 border border-white/6 rounded-2xl overflow-hidden hover:border-white/18 transition-all cursor-pointer"
-                  onClick={() => toggleExpand(logId)}
+                  className={`rounded-xl overflow-hidden transition-colors duration-150 ${
+                    isNothing
+                      ? "bg-[var(--surface-card)] border border-[#262626] hover:border-[#333333]"
+                      : "bg-[var(--surface-raised)] border border-white/8 hover:border-white/18"
+                  }`}
                 >
-                  <div className="p-4 flex items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-base text-white tracking-tight truncate">
-                        {log.routineName || log.name || "Workout"}
-                      </h4>
-                      <p className="text-xs text-[#8E8E93] flex flex-wrap items-center gap-2 mt-1">
-                        <span>{dateStr}</span>
-                        <span>•</span>
-                        <span>{durationFormatted} min</span>
-                        <span>•</span>
-                        <span>{totalCompletedSetsInLog} sets</span>
-                        <span>•</span>
-                        <span className="text-[#30D158] font-bold">{volumeFormatted}</span>
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 pr-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(logId)}
+                      aria-expanded={isExpanded}
+                      className="flex-1 min-w-0 p-4 flex items-center justify-between gap-4 text-left cursor-pointer active:scale-[0.97] duration-150 ease-out transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-xl"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-bold text-base text-[var(--text-primary)] tracking-tight truncate">
+                          {log.routineName || log.name || "Workout"}
+                        </h4>
+                        <p className="text-[13px] text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-1 tabular-nums">
+                          <span>{dateStr}</span>
+                          <span>•</span>
+                          <span>{durationFormatted} min</span>
+                          <span>•</span>
+                          <span>{totalCompletedSetsInLog} sets</span>
+                          <span>•</span>
+                          <span className="font-bold text-[var(--accent-text)]">
+                            {volumeFormatted}
+                          </span>
+                        </p>
+                      </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      {onDeleteWorkoutLog && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            triggerHaptic("warning");
-                            setPendingDeleteLogId(logId);
-                          }}
-                          className="min-w-[44px] min-h-[44px] p-2 rounded-xl text-[#8E8E93] hover:text-[#FF453A] hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center"
-                          title="Delete workout log"
-                          aria-label="Delete workout log"
-                        >
-                          <Trash2 className="w-4 h-4 text-[#FF453A]" />
-                        </button>
-                      )}
                       <motion.div
                         animate={{ rotate: isExpanded ? 180 : 0 }}
-                        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                        className="p-1 text-[#8E8E93]"
+                        transition={reduce ? reducedFade : { duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                        className="p-1 text-[var(--text-muted)] shrink-0"
                       >
                         <ChevronDown className="w-5 h-5" />
                       </motion.div>
-                    </div>
+                    </button>
+
+                    {onDeleteWorkoutLog && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("warning");
+                          setPendingDeleteLogId(logId);
+                        }}
+                        className="min-w-[44px] min-h-[44px] p-2 rounded-xl text-[var(--text-muted)] hover:text-[#FF6961] hover:bg-white/5 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color] cursor-pointer flex items-center justify-center shrink-0"
+                        title="Delete workout log"
+                        aria-label="Delete workout log"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#FF6961]" />
+                      </button>
+                    )}
                   </div>
 
-                  <AnimatePresence initial={false}>
-                    {isExpanded && validExercises.length > 0 && (
-                      <motion.div
-                        key={`modal-expanded-${logId}`}
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{
-                          height: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
-                          opacity: { duration: 0.22, ease: "easeOut" },
-                        }}
-                        className="overflow-hidden border-t border-white/5 bg-black/20"
-                      >
-                        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {validExercises.map((ex: any, exIdx: number) => {
-                            const setsToRender = ex.completedSets.length > 0 ? ex.completedSets : (ex.sets || []);
-                            return (
-                              <motion.div
-                                key={exIdx}
-                                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                transition={{
-                                  duration: 0.22,
-                                  delay: Math.min(exIdx * 0.03, 0.2),
-                                  ease: [0.16, 1, 0.3, 1],
-                                }}
-                                className="bg-white/5 p-3 rounded-xl border border-white/6 text-xs hover:border-white/12 transition-colors"
-                              >
-                                <p className="font-bold text-white truncate mb-1.5">
-                                  {tr(ex.title || ex.name || "", ex.title || ex.name || "Exercise")}
-                                </p>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {setsToRender.map((set: any, setIdx: number) => (
-                                    <span
-                                      key={setIdx}
-                                      className="bg-black/50 text-[#30D158] font-semibold px-2 py-0.5 rounded-md text-[11px] tabular-nums"
-                                    >
-                                      {set.weight !== undefined && set.weight !== "" ? `${set.weight}${unit}` : ""}
-                                      {set.reps !== undefined && set.reps !== "" ? ` × ${set.reps}` : ""}
-                                    </span>
-                                  ))}
-                                </div>
-                              </motion.div>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
+                  <div
+                    className="accordion-body overflow-clip"
+                    data-open={isExpanded && validExercises.length > 0 ? "true" : "false"}
+                  >
+                    <div className="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {validExercises.map((ex: any, exIdx: number) => {
+                        const setsToRender = ex.completedSets.length > 0 ? ex.completedSets : (ex.sets || []);
+                        return (
+                          <div
+                            key={exIdx}
+                            className={`p-4 rounded-lg border text-[13px] transition-colors bg-[var(--surface-raised)] ${
+                              isNothing
+                                ? "border-[#262626]"
+                                : "border-white/6 hover:border-white/12"
+                            }`}
+                          >
+                            <p className="font-bold text-[var(--text-primary)] truncate mb-2">
+                              {tr(ex.title || ex.name || "", ex.title || ex.name || "Exercise")}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {setsToRender.map((set: any, setIdx: number) => (
+                                <span
+                                  key={setIdx}
+                                  className={`font-semibold px-2 py-0.5 rounded-md text-[11px] tabular-nums bg-[var(--surface-raised)] border ${
+                                    isNothing
+                                      ? "border-[#262626] text-white"
+                                      : "border-white/10 text-[var(--accent-text)]"
+                                  }`}
+                                >
+                                  {set.weight !== undefined && set.weight !== "" ? `${set.weight}${unit}` : ""}
+                                  {set.reps !== undefined && set.reps !== "" ? ` × ${set.reps}` : ""}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               );
             })
           )}

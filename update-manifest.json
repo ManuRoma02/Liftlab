@@ -1,8 +1,8 @@
 {
-  "version": "1.0.42",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.42.zip",
-  "checksum": "1dd8b39eae455e8159081b79481ca8ef31b80c2a020cd4c794e6e9345164c030",
-  "releaseDate": "2026-11-30T18:53:13.836Z",
-  "notes": "• **Cambio Schermata Fluido**: eliminato lag al cambio tab con keep-alive, rimozione popLayout/layoutId e micro-transizioni CSS GPU a 110ms.\\n• **Ottimizzazione Render & Bundle**: windowing progressivo catalogo esercizi, grafici Progress/Dashboard istantanei, timer/card RoutineEditor memoizzati e chunk index ridotto del 42%.",
-  "bundleSizeMb": "12.64"
+  "version": "1.0.43",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.43.zip",
+  "checksum": "77f756903e0a8b2bb2f032be84e9cd1a032907b8333c64294a122b55d4baa3f0",
+  "releaseDate": "2026-12-22T14:49:10.227Z",
+  "notes": "• **UI/UX & Motion**: Tendine direzionali con swipe-to-dismiss (top/bottom) su modali, sheet, banner e dropdown.\\n• **Accessibilità & Contrasto**: WCAG AA su CTA distruttive, badge OTA, menu Escape e focus tastiera.\\n• **Privacy GDPR**: Gate consenso su font esterni e pulsante Solo essenziali nel Cookie Banner.\\n• **Design System**: Scala 8px/tipografica, raggi concentrici, rimozione glow e leak Nothing theme.",
+  "bundleSizeMb": "0.64"
 }
