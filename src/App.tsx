@@ -1199,7 +1199,7 @@ export default function App() {
               setActiveTab("live_editor");
             }}
             aria-label="Return to active workout"
-            className="fixed bottom-20 right-4 z-[100] min-h-[44px] bg-[var(--surface-modal)]/95 backdrop-blur-md border border-[var(--accent-primary)]/50 text-white px-4 py-2 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2 transition-transform duration-150 ease-out cursor-pointer group lg:bottom-6 lg:right-6"
+            className="fixed bottom-[calc(max(env(safe-area-inset-bottom,0px),24px)+72px)] right-4 z-[100] min-h-[44px] bg-[var(--surface-modal)]/95 backdrop-blur-md border border-[var(--accent-primary)]/50 text-white px-4 py-2 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2 transition-transform duration-150 ease-out cursor-pointer group lg:bottom-6 lg:right-6"
           >
             <div className="relative flex items-center justify-center">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]"></span>

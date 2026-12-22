@@ -220,7 +220,7 @@ const FloatingRestTimer = React.memo(function FloatingRestTimer({
             }
           }}
           className="fixed bottom-0 left-0 w-full z-[150] px-margin-mobile py-4 pointer-events-auto"
-          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+          style={{ paddingBottom: "calc(max(env(safe-area-inset-bottom, 0px), 24px) + 12px)" }}
         >
           <div className={isNothing ? "bg-[#111111] rounded-2xl px-4 py-2 sm:py-4 flex flex-col gap-2 border border-[#D71921]" : "bg-[var(--surface-modal)] rounded-2xl px-4 py-2 sm:py-3 flex flex-row items-center justify-between gap-2 border border-[var(--accent-primary)]/40 shadow-[0_16px_40px_rgba(0,0,0,0.85)]"}>
             <div className="flex flex-row items-center justify-between gap-2 w-full">
@@ -1923,12 +1923,13 @@ export function RoutineEditor({
     if (!isNativeAndroid()) {
       try {
         await LocalNotifications.cancel({ notifications: [{ id: 1001 }] });
+        const nextEx = routineToUse.exercises.find((ex) => ex.sets.some((s) => !s.completed));
         await LocalNotifications.schedule({
           notifications: [
             {
               id: 1001,
-              title: "Rest Over!",
-              body: "Time for your next set. Tap to resume workout.",
+              title: "Recupero terminato",
+              body: nextEx ? nextEx.title : "Pronto per la prossima serie",
               schedule: { at: new Date(Date.now() + duration * 1000) },
               sound: "beep.wav",
             },
@@ -1950,8 +1951,9 @@ export function RoutineEditor({
       }
       return;
     }
-    const title = `Rest ${formatTime(seconds)}`;
-    const body = "LiftLab rest timer running.";
+    const nextEx = routine.exercises.find((ex) => ex.sets.some((s) => !s.completed));
+    const title = `Recupero · ${formatTime(seconds)}`;
+    const body = nextEx ? nextEx.title : "Prossima serie";
     try {
       if (activeNotificationRef.current) {
         activeNotificationRef.current.close();
@@ -3868,7 +3870,7 @@ export function RoutineEditor({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={reduce ? reducedFade : MODAL_TRANSITION}
-              className="fixed inset-0 bg-black/80 z-[200] flex items-end sm:items-center justify-center p-4"
+              className="fixed inset-0 bg-black/80 z-[200] flex items-end sm:items-center justify-center p-4 pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+16px)] sm:p-4"
               onClick={() => setWarmupModalExercise(null)}
             >
               <motion.div

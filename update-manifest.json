@@ -1,8 +1,8 @@
 {
-  "version": "1.0.44",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.44.zip",
-  "checksum": "95c7a61a40f90ba890afe640264af760a07eec0cc19ddbee15ab8cee0c9a9afa",
-  "releaseDate": "2026-12-22T19:18:09.972Z",
-  "notes": "• **Performance 120Hz & GPU**: Ridotto backdrop-blur-xl a md sugli header sticky e rimosse transizioni CSS filter: brightness per animazioni più fluide su WebView Android.\\n• **Compositor Hygiene**: Isolato il layer grain con contain: strict e rimosso will-change permanente superfluo.",
+  "version": "1.0.45",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.45.zip",
+  "checksum": "f82ac66209ea8c9f75958f25d72785f00c52e5fb16b69e136cafa93cc1306c31",
+  "releaseDate": "2026-12-22T19:24:37.566Z",
+  "notes": "• **Safe Area Android**: Risolta sovrapposizione pulsanti inferiori con la barra gesture su WarmupModal, pillola Live Session, AppleBottomSheet e FloatingRestTimer.\\n• **Notifiche Workout**: Copy coerente, conciso e senza ridondanze con il nome del prossimo esercizio reale.",
   "bundleSizeMb": "0.64"
 }

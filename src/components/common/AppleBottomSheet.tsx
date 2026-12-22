@@ -219,7 +219,7 @@ export function AppleBottomSheet({
               isNothing
                 ? "bg-[var(--surface-modal)] border-t border-[#333333] rounded-t-2xl md:rounded-2xl md:border md:border-[#333333]"
                 : "bg-[var(--surface-modal)] border-t border-white/16 shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] rounded-t-[32px] md:rounded-3xl md:border md:border-white/16 md:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
-            } pb-[calc(env(safe-area-inset-bottom,0px)+16px)] md:pb-6 relative ${className}`}
+            } pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+16px)] md:pb-6 relative ${className}`}
           >
             {/* Top Drag Handle Header (Interactive Direct Manipulation Area) */}
             <div
