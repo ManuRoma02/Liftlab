@@ -1068,15 +1068,26 @@ export function normalizeExerciseImageUrl(url?: string): string | undefined {
   );
 }
 
+const MEDIA_URL_FIXES: Record<string, string> = {
+  "0314-8N3V73d": "0314-ns0SIbU",
+  "0155-k5yJvjN": "0155-0CXGHya",
+};
+
 /**
  * Returns an array of candidate fallback URLs for an exercise image/gif across multiple CDNs.
  */
 export function getExerciseMediaCandidates(url?: string): string[] {
   if (typeof url !== "string" || !url.trim()) return [];
+  let normalizedUrl = url;
+  for (const [bad, good] of Object.entries(MEDIA_URL_FIXES)) {
+    if (normalizedUrl.includes(bad)) {
+      normalizedUrl = normalizedUrl.replace(bad, good);
+    }
+  }
   const candidates: string[] = [];
 
   // Match dataset paths like images/0025-EIeI8Vf.jpg or videos/0025-EIeI8Vf.gif
-  const datasetMatch = url.match(/(?:hasaneyldrm\/exercises-dataset(?:@main|\/main)?\/)(.+)$/);
+  const datasetMatch = normalizedUrl.match(/(?:hasaneyldrm\/exercises-dataset(?:@main|\/main)?\/)(.+)$/);
   if (datasetMatch) {
     const subPath = datasetMatch[1];
     candidates.push(`https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/${subPath}`);
@@ -1084,7 +1095,7 @@ export function getExerciseMediaCandidates(url?: string): string[] {
     candidates.push(`https://fastly.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/${subPath}`);
     candidates.push(`https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/${subPath}`);
   } else {
-    candidates.push(url);
+    candidates.push(normalizedUrl);
   }
 
   return [...new Set(candidates)];

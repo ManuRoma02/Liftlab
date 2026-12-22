@@ -1,8 +1,8 @@
 {
-  "version": "1.0.47",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.47.zip",
-  "checksum": "160c898e386fd6ed1a82d322af9b3e1467c2934d9093b9d6099162623939b7f7",
-  "releaseDate": "2026-12-22T20:35:29.506Z",
-  "notes": "• **Dashboard**: Card Prossimo Allenamento simmetrica e pulita (rimossi pillola, anteprima troncata e frasi superflue).\\n• **Sezioni Minimal**: Rimossi sottotitoli esplicativi inutili da TabHero, Bento inferiore e Settings.",
+  "version": "1.0.48",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.48.zip",
+  "checksum": "be98585b10186d0070da70441511c969414688740d12d8dc0d084dc1ab7f2d62",
+  "releaseDate": "2026-12-22T23:29:28.090Z",
+  "notes": "• **Demo & Immagini**: Corretti URL 404 (Panca Inclinata Manubri e Cable Cross-Over), auto-riparazione URL legacy e timeout CDN esteso a 8s.\\n• **Paginazione & Safe Area**: Spaziatura inferiore sopra dock/gesture bar e scrim status bar.\\n• **Rimbalzo Scroll 120Hz**: Rubber-band overscroll elastico fluido a inizio/fine pagina.",
   "bundleSizeMb": "0.64"
 }

@@ -89,7 +89,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
     return () => observer.disconnect();
   }, [currentUrl, hasError]);
 
-  // Auto-advance to next CDN mirror after 4.5 seconds if network hangs
+  // Auto-advance to next CDN mirror after 8 seconds if network hangs
   useEffect(() => {
     if (!isInView || !currentUrl || isLoaded || hasError) return;
     timerRef.current = setTimeout(() => {
@@ -99,7 +99,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
       } else {
         setHasError(true);
       }
-    }, 4500);
+    }, 8000);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -154,6 +154,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
         src={currentUrl}
         alt={alt || exercise.title}
         loading="lazy"
+        decoding="async"
         onLoad={(event) => {
           if (event.currentTarget.getAttribute("src") !== expectedUrlRef.current) return;
           if (timerRef.current) clearTimeout(timerRef.current);

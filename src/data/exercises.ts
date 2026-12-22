@@ -123,8 +123,8 @@ export const BASIC_EXERCISES: ExerciseData[] = [
     muscleFocus: ["Chest", "Shoulders", "Triceps"],
     targetMuscle: "Chest",
     secondaryMuscles: ["Shoulders", "Triceps"],
-    image: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/images/0314-8N3V73d.jpg",
-    gifUrl: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/videos/0314-8N3V73d.gif",
+    image: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/images/0314-ns0SIbU.jpg",
+    gifUrl: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/videos/0314-ns0SIbU.gif",
     instructions: [
       "Siediti su una panca inclinata (30-45 gradi) con un manubrio in ciascuna mano appoggiato sulle cosce.",
       "Aiutati con le ginocchia per portare i manubri all'altezza del petto.",
@@ -160,8 +160,8 @@ export const BASIC_EXERCISES: ExerciseData[] = [
     muscleFocus: ["Chest", "Shoulders"],
     targetMuscle: "Chest",
     secondaryMuscles: ["Shoulders"],
-    image: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/images/0155-k5yJvjN.jpg",
-    gifUrl: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/videos/0155-k5yJvjN.gif",
+    image: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/images/0155-0CXGHya.jpg",
+    gifUrl: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/videos/0155-0CXGHya.gif",
     instructions: [
       "Posiziona le pulegge dei cavi all'altezza desiderata e afferra una maniglia con ciascuna mano.",
       "Fai un passo avanti mantenendo una posizione sfalsata e una leggera inclinazione del busto.",

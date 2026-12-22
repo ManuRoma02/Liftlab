@@ -9,6 +9,7 @@ import { Dumbbell, LayoutDashboard, Database, Scale, Save, LineChart as LucideLi
 import { useWorkoutData } from "./hooks/useWorkoutData";
 import { subscribeOtaEvents, reloadOtaApp, type OtaManifest } from "./lib/otaUpdate";
 import { useAndroidSwipeBack } from "./lib/useAndroidSwipeBack";
+import { useOverscrollBounce } from "./lib/useOverscrollBounce";
 
 import { Dashboard } from "./components/Dashboard";
 import { Workout } from "./components/Workout";
@@ -516,20 +517,29 @@ export default function App() {
     lastSubviewRef.current = currentSubview;
   }
 
+  const mainContentRef = useRef<HTMLDivElement>(null);
+  useOverscrollBounce(mainContentRef, isMainTab);
+
   const renderAppContent = () => {
 
     return (
       <div
-        className="app-shell bg-[var(--surface-bg)] text-on-background min-h-[100dvh] pb-24 sm:pb-24 lg:pb-0 lg:pl-24 overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container"
+        className="app-shell bg-[var(--surface-bg)] text-on-background min-h-[100dvh] pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+96px)] lg:pb-0 lg:pl-24 overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container"
         style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
       >
+        {/* Subtle fixed status-bar scrim so scrolling content stays legible */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 inset-x-0 z-40 pointer-events-none bg-[var(--surface-bg)]/90"
+          style={{ height: "env(safe-area-inset-top, 0px)" }}
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[600] focus:rounded-xl focus:bg-primary-fixed focus:px-4 focus:py-3 focus:font-bold focus:text-black"
         >
           Skip to main content
         </a>
-        <div id="main-content" tabIndex={-1} style={mainContentStyle}>
+        <div id="main-content" ref={mainContentRef} tabIndex={-1} style={mainContentStyle}>
         {theme === "nothing" && (
           <header className="lg:hidden max-w-6xl mx-auto px-4 pt-2 pb-2 flex items-center justify-between border-b border-[#262626]">
             <div className="flex items-center gap-2">
