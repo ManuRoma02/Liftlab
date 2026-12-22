@@ -55,14 +55,14 @@ const LibraryExerciseCard = React.memo(function LibraryExerciseCard({
       }}
       className={
         isNothing
-          ? "w-full text-left nothing-card rounded-2xl overflow-hidden flex hover:border-[#333333] active:opacity-75 transition-[opacity,border-color] duration-150 ease-out group cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_88px]"
-          : "w-full text-left apple-glass-card rounded-3xl overflow-hidden flex hover:border-white/20 active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out group cursor-pointer shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_88px]"
+          ? "w-full text-left nothing-card rounded-2xl overflow-hidden flex items-center p-3 gap-3 hover:border-[#333333] active:opacity-75 transition-[opacity,border-color] duration-150 ease-out group cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_104px]"
+          : "w-full text-left apple-glass-card rounded-3xl overflow-hidden flex items-center p-3 gap-3 hover:border-white/20 active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out group cursor-pointer shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_104px]"
       }
     >
-      <div className="flex-shrink-0">
-        <ExerciseMedia exercise={ex} className="w-24 h-24" />
+      <div className="flex-shrink-0 w-20 h-20 rounded-2xl overflow-hidden bg-white">
+        <ExerciseMedia exercise={ex} className="w-full h-full" />
       </div>
-      <div className="p-4 flex flex-col justify-center flex-grow min-w-0">
+      <div className="flex flex-col justify-center flex-grow min-w-0">
         <h3 className="text-base font-bold text-[var(--text-primary)] card-title-clamp tracking-tight">
           {titleLabel}
         </h3>
@@ -81,7 +81,7 @@ const LibraryExerciseCard = React.memo(function LibraryExerciseCard({
           </div>
         )}
       </div>
-      <div className="px-4 flex items-center justify-center">
+      <div className="pl-1 pr-2 flex items-center justify-center shrink-0">
         <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors" />
       </div>
     </button>

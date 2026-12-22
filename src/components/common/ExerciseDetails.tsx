@@ -392,7 +392,7 @@ export function ExerciseDetails({
 
             <div className="flex-1 flex items-center justify-center p-4 relative bg-[var(--surface-raised)]">
               {visualMode === "demo" && (currentPosterUrl || currentGifUrl) && (!gifFailed || posterLoaded) ? (
-                <div className="relative w-full aspect-square max-h-[340px] flex items-center justify-center overflow-hidden rounded-xl">
+                <div className={`relative w-full aspect-square max-h-[340px] flex items-center justify-center overflow-hidden rounded-2xl ${posterLoaded || gifLoaded ? "bg-white" : "bg-[var(--surface-raised)]"}`}>
                   {/* Dumbbell placeholder until poster or GIF arrives */}
                   {!posterLoaded && !gifLoaded && (
                     <div
@@ -425,10 +425,10 @@ export function ExerciseDetails({
                           setPosterFailed(true);
                         }
                       }}
-                      className={`w-full h-full object-contain ${
+                      className={`absolute inset-0 w-full h-full object-contain object-center ${
                         reduce ? "" : "transition-opacity duration-200 ease-out"
                       } ${
-                        gifLoaded ? "opacity-0 absolute pointer-events-none" : (posterLoaded ? "opacity-100" : "opacity-0")
+                        gifLoaded ? "opacity-0 pointer-events-none" : (posterLoaded ? "opacity-100" : "opacity-0")
                       }`}
                     />
                   )}
@@ -455,10 +455,10 @@ export function ExerciseDetails({
                           setGifFailed(true);
                         }
                       }}
-                      className={`w-full h-full object-contain ${
+                      className={`absolute inset-0 w-full h-full object-contain object-center ${
                         reduce ? "" : "transition-opacity duration-200 ease-out"
                       } ${
-                        gifLoaded ? "opacity-100" : "opacity-0 absolute pointer-events-none"
+                        gifLoaded ? "opacity-100" : "opacity-0 pointer-events-none"
                       }`}
                     />
                   )}

@@ -21,43 +21,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LiftLab" />
 
-    <!-- Optional external fonts are loaded only after explicit user consent (GDPR) -->
+    <!-- Single primary dark theme pre-paint setup (zero external font downloads) -->
     <script>
       (function() {
         try {
-          if (localStorage.getItem("liftlab_cookie_consent") === "true") {
-            var pre1 = document.createElement("link");
-            pre1.rel = "preconnect";
-            pre1.href = "https://fonts.googleapis.com";
-            document.head.appendChild(pre1);
-            var pre2 = document.createElement("link");
-            pre2.rel = "preconnect";
-            pre2.href = "https://fonts.gstatic.com";
-            pre2.crossOrigin = "anonymous";
-            document.head.appendChild(pre2);
-            var gf = document.createElement("link");
-            gf.id = "liftlab-optional-fonts";
-            gf.rel = "stylesheet";
-            gf.href = "https://fonts.googleapis.com/css2?family=Doto:wght@400..900&family=Space+Grotesk:wght@300..700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap";
-            document.head.appendChild(gf);
-          }
           var raw = localStorage.getItem("liftlab_guest_data");
           var parsed = raw ? JSON.parse(raw) : null;
-          var theme = parsed ? parsed.theme : null;
           if (parsed && (parsed.language === "it" || parsed.language === "en" || parsed.language === "es")) {
             document.documentElement.lang = parsed.language;
           }
-          if (!theme) theme = localStorage.getItem("liftlab_theme");
-          if (theme === "nothing") {
-            document.documentElement.setAttribute("data-theme", "nothing");
-            document.documentElement.classList.add("theme-nothing");
-            document.documentElement.style.backgroundColor = "#000000";
-            var metaTheme = document.querySelector('meta[name="theme-color"]');
-            if (metaTheme) metaTheme.setAttribute("content", "#000000");
-          } else {
-            document.documentElement.setAttribute("data-theme", "default");
-            document.documentElement.style.backgroundColor = "#05090d";
-          }
+          document.documentElement.setAttribute("data-theme", "default");
+          document.documentElement.style.backgroundColor = "#05090d";
           if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
             document.documentElement.classList.add("capacitor-native");
           }
@@ -87,11 +61,6 @@
       }
       html.capacitor-native .liftlab-splash-wrap {
         display: none;
-      }
-      html[data-theme="nothing"],
-      html[data-theme="nothing"] body,
-      html[data-theme="nothing"] .liftlab-splash-wrap {
-        background-color: #000000 !important;
       }
       .liftlab-splash-badge {
         position: relative;

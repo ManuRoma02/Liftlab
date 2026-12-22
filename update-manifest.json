@@ -1,8 +1,8 @@
 {
-  "version": "1.0.49",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.49.zip",
-  "checksum": "ef8cfa9e4a0452bc3450cc2f877b2cad5ede95ba73815115d6a98772f803b761",
-  "releaseDate": "2026-12-22T23:34:19.050Z",
-  "notes": "• **Rimbalzo Elastico 120Hz (Momentum)**: Nuovo motore a molla smorzata guidato dalla velocità di scroll — funziona sia con flick veloce a fine pagina sia con trazione manuale, interrompibile e 100% GPU.",
+  "version": "1.0.50",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.50.zip",
+  "checksum": "f7bb3d98234ee2dc8c286f58f77c417b136d79e0550fa1e97b181862b9202138",
+  "releaseDate": "2026-12-22T23:51:25.024Z",
+  "notes": "• **Tema Unico**: Rimosso completamente il tema Nothing OS (-50% CSS sorgente, zero Google Fonts esterni, bundle più leggero).\\n• **Impaginazione GIF & Thumbnail**: Centratura verticale simmetrica nelle card Libreria, object-contain centrato senza tagli e crossfade poster/GIF bloccato al centro.",
   "bundleSizeMb": "0.64"
 }

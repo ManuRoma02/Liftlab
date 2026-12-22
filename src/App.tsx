@@ -53,7 +53,7 @@ import {
   shouldDismissCurtain,
 } from "./lib/motion";
 import { useLiftMotion } from "./lib/useLiftMotion";
-import { NOTHING_TRANSITIONS, loadOptionalGoogleFonts } from "./lib/theme";
+import { NOTHING_TRANSITIONS } from "./lib/theme";
 
 export default function App() {
   const { reduce, pressTransition, reducedFade } = useLiftMotion();
@@ -968,7 +968,6 @@ export default function App() {
           isOpen={showCookieConsent}
           onAccept={() => {
             localStorage.setItem("liftlab_cookie_consent", "true");
-            loadOptionalGoogleFonts();
             setShowCookieConsent(false);
           }}
           onDecline={() => {

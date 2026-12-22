@@ -17,7 +17,7 @@ export interface ExerciseMediaProps {
 export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   exercise,
   className = "w-full h-full",
-  imageClassName = "w-full h-full object-cover",
+  imageClassName = "w-full h-full object-contain object-center",
   preferGif = false,
   alt,
 }) => {
@@ -139,7 +139,7 @@ export const ExerciseMedia: React.FC<ExerciseMediaProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative aspect-square overflow-hidden flex items-center justify-center bg-[var(--surface-raised)] ${className}`}
+      className={`relative aspect-square overflow-hidden flex items-center justify-center ${isLoaded ? "bg-white" : "bg-[var(--surface-raised)]"} ${className}`}
     >
       {!isLoaded && (
         <div
