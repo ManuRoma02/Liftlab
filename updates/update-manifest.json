@@ -1,8 +1,8 @@
 {
-  "version": "1.0.50",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.50.zip",
-  "checksum": "f7bb3d98234ee2dc8c286f58f77c417b136d79e0550fa1e97b181862b9202138",
-  "releaseDate": "2026-12-22T23:51:25.024Z",
-  "notes": "• **Tema Unico**: Rimosso completamente il tema Nothing OS (-50% CSS sorgente, zero Google Fonts esterni, bundle più leggero).\\n• **Impaginazione GIF & Thumbnail**: Centratura verticale simmetrica nelle card Libreria, object-contain centrato senza tagli e crossfade poster/GIF bloccato al centro.",
+  "version": "1.0.51",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.51.zip",
+  "checksum": "954f68305b6d86d71390f19b68312b10ee3456d339f013006730ca5c6f6a0963",
+  "releaseDate": "2026-12-22T23:57:18.062Z",
+  "notes": "• **Transizione Orizzontale Live (Pattern FoodLab)**: Anteprima 1:1 in tempo reale delle tab adiacenti durante lo swipe con profondità GPU (scale 0.97 / alpha 0.85), spring reattivo (stiffness 650, damping 44) e feedback aptico.\\n• **Parallax Dettagli**: Push/pop subview con parallax +16% / -12% ease-out.",
   "bundleSizeMb": "0.64"
 }

@@ -10,6 +10,7 @@ import { useWorkoutData } from "./hooks/useWorkoutData";
 import { subscribeOtaEvents, reloadOtaApp, type OtaManifest } from "./lib/otaUpdate";
 import { useAndroidSwipeBack } from "./lib/useAndroidSwipeBack";
 import { useOverscrollBounce } from "./lib/useOverscrollBounce";
+import { FoodLabPager } from "./components/common/FoodLabPager";
 
 import { Dashboard } from "./components/Dashboard";
 import { Workout } from "./components/Workout";
@@ -277,49 +278,17 @@ export default function App() {
           userSelect: "none",
         }
       : {
-          transform: `scale(${0.94 + subviewBackProgress * 0.06}) translateX(${-24 + subviewBackProgress * 24}px)`,
-          transformOrigin: "center center",
-          opacity: 0.7 + subviewBackProgress * 0.3,
-          transition: subviewSwipe.isDragging ? "none" : "transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s",
+          transform: `translateX(${-12 + subviewBackProgress * 12}%)`,
+          opacity: 0.85 + subviewBackProgress * 0.15,
+          transition: subviewSwipe.isDragging ? "none" : "transform 0.2s ease-out, opacity 0.16s ease-out",
           willChange: subviewSwipe.isDragging ? "transform, opacity" : "auto",
           pointerEvents: "none",
           userSelect: "none",
         }
     : {};
   const MAIN_NAV_TABS = ["dashboard", "library", "workout", "progress"] as const;
-  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([effectiveTab]));
-  const [navMeta, setNavMeta] = useState<{ tab: string; dir: number; switched: boolean }>({
-    tab: effectiveTab,
-    dir: 0,
-    switched: false,
-  });
-  if (navMeta.tab !== effectiveTab) {
-    const oldIdx = MAIN_NAV_TABS.indexOf(navMeta.tab as any);
-    const newIdx = MAIN_NAV_TABS.indexOf(effectiveTab as any);
-    const dir = oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx ? (newIdx > oldIdx ? 1 : -1) : 0;
-    setNavMeta({ tab: effectiveTab, dir, switched: true });
-  }
-  const isTabMounted = (tab: string) => effectiveTab === tab || visitedTabs.has(tab);
-  const tabAnimClass = !navMeta.switched
-    ? ""
-    : reduce || theme === "nothing" || navMeta.dir === 0
-      ? "tab-enter-fade"
-      : navMeta.dir > 0
-        ? "tab-enter-right"
-        : "tab-enter-left";
-
-  const touchStartXRef = useRef<number | null>(null);
-  const touchStartYRef = useRef<number | null>(null);
+  const activeTabIndex = Math.max(0, MAIN_NAV_TABS.indexOf(effectiveTab as any));
   const weightInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setVisitedTabs((prev) => {
-      if (prev.has(effectiveTab)) return prev;
-      const next = new Set(prev);
-      next.add(effectiveTab);
-      return next;
-    });
-  }, [effectiveTab]);
 
   useEffect(() => {
     const preload = () => {
@@ -347,45 +316,6 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [isWeightModalOpen]);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!isMainTab || isSubview) return;
-    if (e.touches.length !== 1) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, [data-no-swipe], .overflow-x-auto, canvas, [role='slider']")) {
-      return;
-    }
-    touchStartXRef.current = e.touches[0].clientX;
-    touchStartYRef.current = e.touches[0].clientY;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartXRef.current === null || touchStartYRef.current === null || !isMainTab || isSubview) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const touchEndY = e.changedTouches[0].clientY;
-    const deltaX = touchEndX - touchStartXRef.current;
-    const deltaY = touchEndY - touchStartYRef.current;
-
-    touchStartXRef.current = null;
-    touchStartYRef.current = null;
-
-    if (Math.abs(deltaX) >= 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4) {
-      const currentIndex = MAIN_NAV_TABS.indexOf(effectiveTab as any);
-      if (currentIndex === -1) return;
-
-      if (deltaX < 0) {
-        if (currentIndex < MAIN_NAV_TABS.length - 1) {
-          triggerHaptic("selection");
-          navigateTo(MAIN_NAV_TABS[currentIndex + 1]);
-        }
-      } else {
-        if (currentIndex > 0) {
-          triggerHaptic("selection");
-          navigateTo(MAIN_NAV_TABS[currentIndex - 1]);
-        }
-      }
-    }
-  };
 
   const [pendingOtaUpdate, setPendingOtaUpdate] = useState<OtaManifest | null>(null);
   const [isOtaRestartConfirmOpen, setIsOtaRestartConfirmOpen] = useState(false);
@@ -558,108 +488,90 @@ export default function App() {
             )}
           </header>
         )}
-        {/* Main Content Area — Keep-Alive Tabs + Pure CSS GPU Compositor Switch */}
-        <div className="w-full touch-pan-y" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          {isTabMounted("dashboard") && (
-            <div
-              className={effectiveTab === "dashboard" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
-              style={{ display: effectiveTab === "dashboard" ? "block" : "none" }}
-              aria-hidden={effectiveTab !== "dashboard"}
-            >
-              <Dashboard
-                isActive={effectiveTab === "dashboard"}
-                userName={userName}
-                language={language}
+        {/* Main Content Area — FoodLab Live Adjacent Horizontal Pager (120Hz GPU-only) */}
+        <FoodLabPager
+          activeIndex={activeTabIndex}
+          pageKeys={MAIN_NAV_TABS}
+          enabled={isMainTab && !isSubview}
+          onIndexChange={(idx) => {
+            const nextTab = MAIN_NAV_TABS[idx];
+            if (nextTab && nextTab !== effectiveTab) {
+              navigateTo(nextTab);
+            }
+          }}
+          pages={[
+            <Dashboard
+              key="dashboard"
+              isActive={effectiveTab === "dashboard"}
+              userName={userName}
+              language={language}
+              t={t}
+              unit={unit}
+              navigateTo={navigateTo}
+              onSelectRoutine={setActiveRoutineId}
+              onStartLiveWorkout={handleStartLiveWorkout}
+              routines={routines}
+              currentWeight={currentWeight}
+              setCurrentWeight={setAppWeight}
+              onUpdateWeight={handleOpenWeightModal}
+              dashboardStats={dashboardStats}
+              setDashboardStats={setAppDashboardStats}
+              exercises={exercises}
+              workoutLogs={workoutLogs}
+              weightLogs={weightLogs}
+              weeklyGoal={weeklyGoal}
+              setWeeklyGoal={setWeeklyGoal}
+              onDeleteLog={handleDeleteWorkoutLog}
+            />,
+            <React.Suspense key="library" fallback={null}>
+              <Library
+                isActive={effectiveTab === "library"}
                 t={t}
                 unit={unit}
-                navigateTo={navigateTo}
-                onSelectRoutine={setActiveRoutineId}
-                onStartLiveWorkout={handleStartLiveWorkout}
-                routines={routines}
-                currentWeight={currentWeight}
-                setCurrentWeight={setAppWeight}
-                onUpdateWeight={handleOpenWeightModal}
-                dashboardStats={dashboardStats}
-                setDashboardStats={setAppDashboardStats}
+                exercises={exercises}
+                isCatalogLoading={isExerciseCatalogLoading}
+                onAddExercise={() => navigateTo("add_exercise")}
+                onOpenDetail={handleOpenExerciseDetails}
+                onOpenSettings={() => navigateTo("settings")}
+              />
+            </React.Suspense>,
+            <Workout
+              key="workout"
+              isActive={effectiveTab === "workout"}
+              t={t}
+              unit={unit}
+              routines={routines}
+              workoutLogs={workoutLogs}
+              onDuplicateRoutine={handleDuplicateRoutine}
+              onDeleteRoutine={handleDeleteRoutine}
+              navigateTo={navigateTo}
+              onSelectRoutine={setActiveRoutineId}
+              onStartLiveWorkout={handleStartLiveWorkout}
+              onToggleFavoriteRoutine={handleToggleFavoriteRoutine}
+              onCreate={handleCreateRoutine}
+              onImportRoutine={handleImportRoutine}
+              activeRoutineId={activeRoutineId}
+              onShareRoutine={setSharingRoutine}
+              onOpenImportCode={() => setIsImportCodeOpen(true)}
+              onLoadStarterRoutines={loadStarterRoutines}
+            />,
+            <React.Suspense key="progress" fallback={null}>
+              <Progress
+                isActive={effectiveTab === "progress"}
+                t={t}
+                unit={unit}
                 exercises={exercises}
                 workoutLogs={workoutLogs}
                 weightLogs={weightLogs}
-                weeklyGoal={weeklyGoal}
-                setWeeklyGoal={setWeeklyGoal}
-                onDeleteLog={handleDeleteWorkoutLog}
-              />
-            </div>
-          )}
-          {isTabMounted("library") && (
-            <div
-              className={effectiveTab === "library" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
-              style={{ display: effectiveTab === "library" ? "block" : "none" }}
-              aria-hidden={effectiveTab !== "library"}
-            >
-              <React.Suspense fallback={null}>
-                <Library
-                  isActive={effectiveTab === "library"}
-                  t={t}
-                  unit={unit}
-                  exercises={exercises}
-                  isCatalogLoading={isExerciseCatalogLoading}
-                  onAddExercise={() => navigateTo("add_exercise")}
-                  onOpenDetail={handleOpenExerciseDetails}
-                  onOpenSettings={() => navigateTo("settings")}
-                />
-              </React.Suspense>
-            </div>
-          )}
-          {isTabMounted("workout") && (
-            <div
-              className={effectiveTab === "workout" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
-              style={{ display: effectiveTab === "workout" ? "block" : "none" }}
-              aria-hidden={effectiveTab !== "workout"}
-            >
-              <Workout
-                isActive={effectiveTab === "workout"}
-                t={t}
-                unit={unit}
-                routines={routines}
-                workoutLogs={workoutLogs}
-                onDuplicateRoutine={handleDuplicateRoutine}
-                onDeleteRoutine={handleDeleteRoutine}
                 navigateTo={navigateTo}
-                onSelectRoutine={setActiveRoutineId}
-                onStartLiveWorkout={handleStartLiveWorkout}
-                onToggleFavoriteRoutine={handleToggleFavoriteRoutine}
-                onCreate={handleCreateRoutine}
-                onImportRoutine={handleImportRoutine}
-                activeRoutineId={activeRoutineId}
-                onShareRoutine={setSharingRoutine}
-                onOpenImportCode={() => setIsImportCodeOpen(true)}
-                onLoadStarterRoutines={loadStarterRoutines}
+                onUpdateWeight={handleOpenWeightModal}
+                userData={userData}
+                onDeleteWorkoutLog={handleDeleteWorkoutLog}
+                oneRepMaxFormula={oneRepMaxFormula}
               />
-            </div>
-          )}
-          {isTabMounted("progress") && (
-            <div
-              className={effectiveTab === "progress" && tabAnimClass ? `w-full ${tabAnimClass}` : "w-full"}
-              style={{ display: effectiveTab === "progress" ? "block" : "none" }}
-              aria-hidden={effectiveTab !== "progress"}
-            >
-              <React.Suspense fallback={null}>
-                <Progress
-                  isActive={effectiveTab === "progress"}
-                  t={t}
-                  unit={unit}
-                  exercises={exercises}
-                  workoutLogs={workoutLogs}
-                  weightLogs={weightLogs}
-                  navigateTo={navigateTo}
-                  onUpdateWeight={handleOpenWeightModal}
-                  userData={userData}
-                  onDeleteWorkoutLog={handleDeleteWorkoutLog}
-                  oneRepMaxFormula={oneRepMaxFormula}
-                />
-              </React.Suspense>
-            </div>
-          )}
+            </React.Suspense>,
+          ]}
+        />
 
         <React.Suspense fallback={null}>
           <AnimatePresence>
@@ -706,7 +618,6 @@ export default function App() {
         </React.Suspense>
 
 
-        </div>
         </div>
 
         {/* Weight Modal */}
@@ -929,22 +840,23 @@ export default function App() {
           {isSubview && (
             <motion.div
               key={activeTab}
-              initial={reduce ? { opacity: 0 } : { x: "100%" }}
-              animate={reduce ? { opacity: 1 } : { x: 0 }}
+              initial={reduce ? { opacity: 0 } : { x: "16%", opacity: 0.85 }}
+              animate={reduce ? { opacity: 1 } : { x: 0, opacity: 1 }}
               exit={
                 reduce
                   ? { opacity: 0, transition: { duration: 0.08 } }
                   : {
-                      x: "100%",
-                      transition: { duration: 0.11, ease: [0.22, 1, 0.36, 1] },
+                      x: "16%",
+                      opacity: 0.85,
+                      transition: { duration: 0.16, ease: "easeOut" },
                     }
               }
               transition={
                 reduce
                   ? { duration: 0.09 }
                   : {
-                      duration: 0.13,
-                      ease: [0.22, 1, 0.36, 1],
+                      duration: 0.2,
+                      ease: "easeOut",
                     }
               }
               className="fixed inset-0 z-[120] bg-[var(--surface-bg)] overflow-y-auto overscroll-contain"
