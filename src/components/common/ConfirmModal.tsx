@@ -84,17 +84,17 @@ export function ConfirmModal({
           className={
             isNothing
               ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm p-6 flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
-              : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
+              : "bg-[var(--surface-modal)] border border-white/[0.06] rounded-3xl w-full max-w-sm p-6 shadow-[0_24px_60px_rgba(0,0,0,0.72)] flex flex-col items-center text-center gap-4 relative overflow-hidden select-none"
           }
         >
           {/* iOS Alert Icon */}
           <div
             className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
               destructive
-                ? "bg-[#FF453A]/15 text-[#FF6961] border border-[#FF453A]/25"
+                ? "bg-[#FF453A]/14 text-[#FF6961]"
                 : isNothing
                   ? "bg-white/10 text-white border border-[#333333]"
-                  : "bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/25"
+                  : "bg-[#30D158]/14 text-[#30D158]"
             }`}
           >
             <Icon className="w-6 h-6" strokeWidth={2.2} />
@@ -120,7 +120,7 @@ export function ConfirmModal({
                 triggerHaptic("light");
                 onCancel();
               }}
-              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-semibold text-[13px] text-white bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out cursor-pointer flex items-center justify-center"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-semibold text-[13px] text-white bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out cursor-pointer flex items-center justify-center"
             >
               {cancelLabel}
             </button>
@@ -130,12 +130,12 @@ export function ConfirmModal({
                 triggerHaptic(destructive ? "warning" : "success");
                 onConfirm();
               }}
-              className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-full font-bold text-[13px] active:scale-[0.97] hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
+              className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-full text-[13px] active:scale-[0.97] hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
                 destructive
-                  ? "bg-[#D70015] text-white hover:brightness-105"
+                  ? "bg-[#D70015] text-white font-bold hover:brightness-105"
                   : isNothing
-                    ? "bg-[#D71921] text-white hover:brightness-105"
-                    : "bg-[var(--accent-primary)] text-black hover:brightness-105"
+                    ? "bg-[#D71921] text-white font-bold hover:brightness-105"
+                    : "bg-[#30D158] text-[#041008] font-extrabold hover:brightness-105"
               }`}
             >
               {finalConfirmLabel}

@@ -29,15 +29,15 @@ export function TabHero({
       className={
         isNothing
           ? "nothing-card rounded-2xl relative z-20"
-          : "apple-glass-card rounded-3xl relative z-20"
+          : "relative z-20"
       }
     >
-      <div className="p-4 sm:p-6 flex items-center gap-4 relative z-10">
+      <div className="py-2 sm:py-3 px-1 flex items-center gap-4 relative z-10">
         <div
           className={
             isNothing
               ? "w-12 h-12 rounded-xl border border-[#262626] bg-[var(--surface-raised)] text-[#E8E8E8] flex items-center justify-center shrink-0"
-              : "w-12 h-12 rounded-2xl border border-[var(--accent-primary)]/15 bg-[var(--accent-primary)]/12 text-[var(--accent-text)] flex items-center justify-center shrink-0"
+              : "w-12 h-12 rounded-2xl bg-[#30D158]/10 text-[#30D158] flex items-center justify-center shrink-0"
           }
         >
           {icon}
@@ -72,7 +72,7 @@ export function TabHero({
               className={
                 isNothing
                   ? "w-11 h-11 rounded-full bg-[var(--surface-raised)] border border-[#333333] text-[#999999] hover:text-white hover:border-[#666666] flex items-center justify-center transition-[border-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
-                  : "w-11 h-11 rounded-full bg-white/8 border border-white/10 text-[var(--text-muted)] hover:text-white hover:bg-white/14 flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
+                  : "w-11 h-11 rounded-full bg-[var(--surface-raised)] border border-white/[0.06] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer"
               }
             >
               <SettingsIcon className="w-4 h-4" />
@@ -85,7 +85,7 @@ export function TabHero({
           initial={reduce || isNothing ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: reduce || isNothing ? 0 : 0.08, duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="px-4 sm:px-6 pb-4 sm:pb-6 relative z-10"
+          className="px-1 pt-3 pb-1 relative z-10"
         >
           {action}
         </motion.div>

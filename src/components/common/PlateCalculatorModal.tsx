@@ -23,23 +23,23 @@ const getPlateStyle = (plateVal: number, isLbs: boolean) => {
     const lbsMap: Record<number, { bg: string; text: string; height: string }> = {
       45: { bg: "bg-red-600 border-red-400", text: "text-white font-bold", height: "h-28" },
       35: { bg: "bg-amber-500 border-amber-300", text: "text-black font-black", height: "h-22" },
-      25: { bg: "bg-emerald-600 border-emerald-400", text: "text-white font-bold", height: "h-18" },
+      25: { bg: "bg-emerald-600 border-emerald-400", text: "text-[#041008] font-extrabold", height: "h-18" },
       10: { bg: "bg-zinc-200 border-zinc-400", text: "text-black font-black", height: "h-14" },
       5: { bg: "bg-zinc-700 border-zinc-500", text: "text-white font-bold", height: "h-11" },
       2.5: { bg: "bg-zinc-400 border-zinc-300", text: "text-black font-black", height: "h-9" },
     };
-    return lbsMap[plateVal] || { bg: "bg-[#30D158] border-[#30D158]", text: "text-black font-bold", height: "h-16" };
+    return lbsMap[plateVal] || { bg: "bg-[#30D158] border-[#30D158]", text: "text-[#041008] font-extrabold", height: "h-16" };
   }
   const kgMap: Record<number, { bg: string; text: string; height: string }> = {
     25: { bg: "bg-red-600 border-red-400", text: "text-white font-bold", height: "h-28" },
     20: { bg: "bg-blue-600 border-blue-400", text: "text-white font-bold", height: "h-24" },
     15: { bg: "bg-amber-500 border-amber-300", text: "text-black font-black", height: "h-20" },
-    10: { bg: "bg-emerald-600 border-emerald-400", text: "text-white font-bold", height: "h-16" },
+    10: { bg: "bg-emerald-600 border-emerald-400", text: "text-[#041008] font-extrabold", height: "h-16" },
     5: { bg: "bg-zinc-200 border-zinc-400", text: "text-black font-black", height: "h-12" },
     2.5: { bg: "bg-zinc-700 border-zinc-500", text: "text-white font-bold", height: "h-10" },
     1.25: { bg: "bg-zinc-400 border-zinc-300", text: "text-black font-black", height: "h-8" },
   };
-  return kgMap[plateVal] || { bg: "bg-[#30D158] border-[#30D158]", text: "text-black font-bold", height: "h-16" };
+  return kgMap[plateVal] || { bg: "bg-[#30D158] border-[#30D158]", text: "text-[#041008] font-extrabold", height: "h-16" };
 };
 
 export function PlateCalculatorModal({
@@ -132,19 +132,19 @@ export function PlateCalculatorModal({
             transform: dragX > 0 ? `translateX(${dragX}px)` : undefined,
           }}
           onClick={(e) => e.stopPropagation()}
-          className={`bg-[var(--surface-modal)] w-full max-w-lg overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col select-none border ${
+          className={`bg-[var(--surface-modal)] w-full max-w-lg overflow-hidden flex flex-col select-none border ${
             isNothing
               ? "border-[#333333] rounded-2xl"
-              : "border-white/16 rounded-3xl"
+              : "border-white/[0.06] rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
           }`}
         >
           {/* Header */}
-          <div className={`p-6 border-b flex justify-between items-center bg-[var(--surface-modal)] ${isNothing ? "border-[#333333]" : "border-white/10"}`}>
+          <div className={`p-6 border-b flex justify-between items-center bg-[var(--surface-modal)] ${isNothing ? "border-[#333333]" : "border-white/[0.06]"}`}>
             <div className="flex items-center gap-4">
-              <div className={`w-10 h-10 flex items-center justify-center border ${
+              <div className={`w-10 h-10 flex items-center justify-center ${
                 isNothing
-                  ? "bg-[var(--surface-raised)] border-[#333333] rounded-lg text-[var(--accent-text)]"
-                  : "bg-[#30D158]/15 border-[#30D158]/25 rounded-xl text-[var(--accent-text)]"
+                  ? "bg-[var(--surface-raised)] border border-[#333333] rounded-lg text-[var(--accent-text)]"
+                  : "bg-[#30D158]/12 rounded-xl text-[#30D158]"
               }`}>
                 <Disc className="w-5 h-5" />
               </div>
@@ -164,7 +164,7 @@ export function PlateCalculatorModal({
                 onClose();
               }}
               className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer ${
-                isNothing ? "bg-[var(--surface-raised)] border border-[#333333] hover:border-[#666666]" : "bg-white/10 hover:bg-white/15"
+                isNothing ? "bg-[var(--surface-raised)] border border-[#333333] hover:border-[#666666]" : "bg-white/[0.06] hover:bg-white/[0.12]"
               }`}
               aria-label="Close"
             >
@@ -206,7 +206,7 @@ export function PlateCalculatorModal({
                   className={`flex items-center gap-2 p-2 border ${
                     isNothing
                       ? "bg-[var(--surface-raised)] border-[#333333] focus-within:border-[#D71921] rounded-lg"
-                      : "bg-white/[0.04] border-white/10 focus-within:border-[#30D158] rounded-xl"
+                      : "bg-[var(--surface-card)] border-white/[0.06] focus-within:border-[#30D158]/60 rounded-xl"
                   }`}
                 >
                   <button
@@ -219,7 +219,7 @@ export function PlateCalculatorModal({
                       setTargetInput(String(next));
                     }}
                     className={`min-w-[44px] min-h-[44px] touch-manipulation rounded-full flex items-center justify-center text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer ${
-                      isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/10 hover:bg-white/15"
+                      isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/[0.06] hover:bg-white/[0.12]"
                     }`}
                   >
                     <Minus className="w-4 h-4" />
@@ -257,7 +257,7 @@ export function PlateCalculatorModal({
                       setTargetInput(String(next));
                     }}
                     className={`min-w-[44px] min-h-[44px] touch-manipulation rounded-full flex items-center justify-center text-white active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer ${
-                      isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/10 hover:bg-white/15"
+                      isNothing ? "bg-[#1C1C1C] border border-[#333333] hover:border-[#666666]" : "bg-white/[0.06] hover:bg-white/[0.12]"
                     }`}
                   >
                     <Plus className="w-4 h-4" />
@@ -283,10 +283,10 @@ export function PlateCalculatorModal({
                         barWeight === b
                           ? isNothing
                             ? "bg-[#D71921] text-white border-[#D71921] font-space-mono shadow-sm"
-                            : "bg-[#30D158] text-black border-[#30D158] shadow-sm"
+                            : "bg-[#30D158] text-[#041008] font-extrabold border-[#30D158]"
                           : isNothing
                             ? "bg-[var(--surface-raised)] border-[#333333] text-[var(--text-muted)] hover:text-white font-space-mono"
-                            : "bg-white/[0.04] border-white/10 text-[var(--text-muted)] hover:text-white"
+                            : "bg-[var(--surface-card)] border-white/[0.06] text-[var(--text-muted)] hover:text-white"
                       }`}
                     >
                       {b} {unit}
@@ -302,7 +302,7 @@ export function PlateCalculatorModal({
                 {t("barbell_rack_view") || "Barbell Rack View (Per Side)"}
               </span>
               <div className={`relative w-full py-6 px-4 flex items-center justify-center overflow-x-auto overscroll-x-contain min-h-[140px] border ${
-                isNothing ? "bg-[var(--surface-raised)] border-[#262626] rounded-lg" : "bg-white/[0.04] border-white/10 rounded-xl"
+                isNothing ? "bg-[var(--surface-raised)] border-[#262626] rounded-lg" : "bg-[var(--surface-card)] border-white/[0.06] rounded-xl"
               }`}>
                 <div className="flex items-center">
                   {/* Bar Inner Stopper */}
@@ -338,7 +338,7 @@ export function PlateCalculatorModal({
 
             {/* Summary Text */}
             <div className={`p-4 text-center border ${
-              isNothing ? "bg-[var(--surface-raised)] border-[#262626] rounded-lg" : "bg-white/[0.04] border-white/10 rounded-xl"
+              isNothing ? "bg-[var(--surface-raised)] border-[#262626] rounded-lg" : "bg-[var(--surface-card)] border-white/[0.06] rounded-xl"
             }`}>
               <p className={`text-base font-semibold text-white tabular-nums ${isNothing ? "font-space-mono" : ""}`}>
                 {t("per_side") || "Per side:"}{" "}
@@ -360,15 +360,15 @@ export function PlateCalculatorModal({
           </div>
 
           {/* Footer */}
-          <div className={`p-4 border-t bg-[var(--surface-modal)] flex justify-end ${isNothing ? "border-[#333333]" : "border-white/10"}`}>
+          <div className={`p-4 border-t bg-[var(--surface-modal)] flex justify-end ${isNothing ? "border-[#333333]" : "border-white/[0.06]"}`}>
             <button
               type="button"
               onPointerDown={hapticPress("light")}
               onClick={onClose}
-              className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out text-base cursor-pointer shadow-sm flex items-center justify-center btn-caps ${
+              className={`w-full sm:w-auto px-6 py-2 min-h-[44px] rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out text-base cursor-pointer flex items-center justify-center btn-caps ${
                 isNothing
-                  ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em]"
-                  : "bg-[#30D158] text-black"
+                  ? "bg-[#D71921] text-white font-bold font-space-mono uppercase tracking-[0.06em]"
+                  : "bg-[#30D158] text-[#041008] font-extrabold"
               }`}
             >
               {t("close") || "Close"}

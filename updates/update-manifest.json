@@ -1,8 +1,8 @@
 {
-  "version": "1.0.51",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.51.zip",
-  "checksum": "954f68305b6d86d71390f19b68312b10ee3456d339f013006730ca5c6f6a0963",
-  "releaseDate": "2026-12-22T23:57:18.062Z",
-  "notes": "• **Transizione Orizzontale Live (Pattern FoodLab)**: Anteprima 1:1 in tempo reale delle tab adiacenti durante lo swipe con profondità GPU (scale 0.97 / alpha 0.85), spring reattivo (stiffness 650, damping 44) e feedback aptico.\\n• **Parallax Dettagli**: Push/pop subview con parallax +16% / -12% ease-out.",
+  "version": "1.0.52",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.52.zip",
+  "checksum": "14ccea91c1e479cf6bb1e5ceb941ac4de5370f98c087f5fca0060382e88eceba",
+  "releaseDate": "2026-12-23T09:13:57.963Z",
+  "notes": "• **Nuova Home Athletic Ring (Whoop/Oura)**: Anello obiettivo centrale, canvas borderless e sezione statistiche/grafici strettamente sotto lo scroll.\\n• **Coerenza Globale**: Intera app e tutti i modali allineati al linguaggio matte obsidian (#05080c → #0e141b → #141c26 → #1a232f) con accento unico emerald.\\n• **Fix QA & Safe Area**: Safe-area dock mobile Android, axis-lock overscroll vs pager orizzontale, drag reduced-motion, contrasto dischi e pulizia CSS/vecchi zip.",
   "bundleSizeMb": "0.64"
 }

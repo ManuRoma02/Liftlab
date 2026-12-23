@@ -280,7 +280,7 @@ export const Settings = React.memo(function Settings({
 
   const sectionCardClass = isNothing
     ? "bg-[var(--surface-card)] border border-[#262626] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden"
-    : "bg-[var(--surface-card)] border border-white/[0.08] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]";
+    : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-2 flex flex-col gap-1 overflow-hidden";
 
   return (
     <div className="app-shell bg-[var(--surface-bg)] text-white min-h-[100dvh] antialiased flex flex-col w-full pb-24">
@@ -290,7 +290,7 @@ export const Settings = React.memo(function Settings({
         className={
           isNothing
             ? "sticky top-0 z-40 bg-black border-b border-[#262626] min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
-            : "sticky top-0 z-40 bg-[var(--surface-bg)]/95 backdrop-blur-md border-b border-white/5 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
+            : "sticky top-0 z-40 bg-[var(--surface-bg)]/95 backdrop-blur-md border-b border-white/[0.06] min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] px-4 flex items-center justify-between"
         }
       >
         <button
@@ -340,7 +340,7 @@ export const Settings = React.memo(function Settings({
             {setLanguage && (
               <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                     <Languages className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
@@ -350,7 +350,7 @@ export const Settings = React.memo(function Settings({
                   </div>
                 </div>
 
-                <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
+                <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-white/[0.045] rounded-full border border-white/[0.06] text-xs shrink-0"}>
                   {[
                     { code: "en", label: "EN" },
                     { code: "it", label: "IT" },
@@ -369,7 +369,7 @@ export const Settings = React.memo(function Settings({
                               language === code ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                             }`
                           : `rounded-full ${
-                              language === code ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
+                              language === code ? "bg-[#30D158] text-[#041008]" : "text-[var(--text-muted)] hover:text-white"
                             }`
                       }`}
                     >
@@ -383,7 +383,7 @@ export const Settings = React.memo(function Settings({
             {/* Preference Item: Weight Unit */}
             <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Scale className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -393,7 +393,7 @@ export const Settings = React.memo(function Settings({
                 </div>
               </div>
 
-              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
+              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-white/[0.045] rounded-full border border-white/[0.06] text-xs shrink-0"}>
                 <button
                   type="button"
                   onClick={() => {
@@ -406,7 +406,7 @@ export const Settings = React.memo(function Settings({
                           unit.toUpperCase() === "KG" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          unit.toUpperCase() === "KG" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
+                          unit.toUpperCase() === "KG" ? "bg-[#30D158] text-[#041008]" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -424,7 +424,7 @@ export const Settings = React.memo(function Settings({
                           unit.toUpperCase() === "LBS" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          unit.toUpperCase() === "LBS" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
+                          unit.toUpperCase() === "LBS" ? "bg-[#30D158] text-[#041008]" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -436,7 +436,7 @@ export const Settings = React.memo(function Settings({
             {/* Preference Item: Rest Timer */}
             <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Timer className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -449,7 +449,7 @@ export const Settings = React.memo(function Settings({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 bg-[var(--surface-raised)] border border-white/10 rounded-full p-1 shrink-0">
+              <div className="flex items-center gap-1 bg-white/[0.045] border border-white/[0.06] rounded-full p-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -487,10 +487,10 @@ export const Settings = React.memo(function Settings({
                 triggerHaptic("light");
                 setShowRpe(!showRpe);
               }}
-              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer select-none"
+              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer select-none"
             >
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -515,10 +515,10 @@ export const Settings = React.memo(function Settings({
                 if (next) triggerHaptic("medium");
                 else triggerHaptic("light");
               }}
-              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer select-none"
+              className="w-full min-h-[44px] text-left flex items-center justify-between gap-4 p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer select-none"
             >
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Vibrate className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -534,7 +534,7 @@ export const Settings = React.memo(function Settings({
             {/* Preference Item: 1RM Formula */}
             <div className="flex items-center justify-between gap-4 p-4 rounded-lg">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -544,7 +544,7 @@ export const Settings = React.memo(function Settings({
                 </div>
               </div>
 
-              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-[var(--surface-raised)] rounded-full border border-white/10 text-xs shrink-0"}>
+              <div className={isNothing ? "flex p-1 bg-[var(--surface-raised)] rounded-lg border border-[#262626] text-xs shrink-0" : "flex p-1 bg-white/[0.045] rounded-full border border-white/[0.06] text-xs shrink-0"}>
                 <button
                   type="button"
                   onClick={() => {
@@ -557,7 +557,7 @@ export const Settings = React.memo(function Settings({
                           oneRepMaxFormula === "epley" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          oneRepMaxFormula === "epley" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
+                          oneRepMaxFormula === "epley" ? "bg-[#30D158] text-[#041008]" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -575,7 +575,7 @@ export const Settings = React.memo(function Settings({
                           oneRepMaxFormula === "brzycki" ? "bg-white text-black" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-full ${
-                          oneRepMaxFormula === "brzycki" ? "bg-[#30D158] text-black shadow-sm" : "text-[var(--text-muted)] hover:text-white"
+                          oneRepMaxFormula === "brzycki" ? "bg-[#30D158] text-[#041008]" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -592,10 +592,10 @@ export const Settings = React.memo(function Settings({
                   triggerHaptic("light");
                   onReplayTutorial();
                 }}
-                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col min-w-0">
@@ -626,10 +626,10 @@ export const Settings = React.memo(function Settings({
                 triggerHaptic("light");
                 onOpenPrivacy();
               }}
-              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
@@ -645,10 +645,10 @@ export const Settings = React.memo(function Settings({
                 triggerHaptic("light");
                 onOpenTOS();
               }}
-              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
@@ -664,10 +664,10 @@ export const Settings = React.memo(function Settings({
                 triggerHaptic("light");
                 onExportData();
               }}
-              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
@@ -683,10 +683,10 @@ export const Settings = React.memo(function Settings({
                 triggerHaptic("light");
                 importInputRef.current?.click();
               }}
-              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+              className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Upload className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-semibold text-white">
@@ -717,10 +717,10 @@ export const Settings = React.memo(function Settings({
                   triggerHaptic("light");
                   onRestoreBackup();
                 }}
-                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-white/[0.045] active:bg-white/[0.08] active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-[#FF9F0A] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-[#FF9F0A] shrink-0">
                     <RotateCcw className="w-4 h-4" />
                   </div>
                   <span className="text-sm font-semibold text-[#FF9F0A]">
@@ -743,7 +743,7 @@ export const Settings = React.memo(function Settings({
             {/* Version & Status */}
             <div className="p-4 flex items-center justify-between gap-4 rounded-lg">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <Radio className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -764,7 +764,7 @@ export const Settings = React.memo(function Settings({
                   )}
                 </div>
               </div>
-              <span className="px-4 py-1 rounded-full text-xs font-bold bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 tabular-nums shrink-0">
+              <span className="px-4 py-1 rounded-full text-xs font-bold bg-[#30D158]/14 text-[#30D158] tabular-nums shrink-0">
                 v{otaStatus?.version || "1.0.0"}
               </span>
             </div>
@@ -783,7 +783,7 @@ export const Settings = React.memo(function Settings({
               className="w-full min-h-[44px] text-left p-4 rounded-lg flex items-center justify-between gap-4 hover:bg-white/5 active:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer select-none"
             >
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/80 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-white/[0.045] flex items-center justify-center text-white/80 shrink-0">
                   <CloudDownload className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -803,7 +803,7 @@ export const Settings = React.memo(function Settings({
                 transition={reduce ? reducedFade : pressTransition}
                 disabled={isCheckingOta || isDownloadingOta}
                 onClick={() => handleCheckOta()}
-                className="w-full min-h-[44px] bg-white/10 hover:bg-white/15 text-white font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer border border-white/10 disabled:opacity-50"
+                className="w-full min-h-[44px] bg-white/[0.045] hover:bg-white/[0.08] text-white font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 transition-colors cursor-pointer border border-white/[0.06] disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${!reduce && isCheckingOta ? "animate-spin text-[var(--accent-text)]" : "text-[var(--accent-text)]"}`} />
                 <span>
@@ -816,7 +816,7 @@ export const Settings = React.memo(function Settings({
               {otaCheckError && (
                 <div
                   role="alert"
-                  className="p-4 bg-[#FF453A]/10 border border-[#FF453A]/35 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-4 bg-[#FF453A]/[0.08] border border-[#FF453A]/20 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div className="flex items-start gap-2 min-w-0">
                     <AlertCircle className="w-4 h-4 text-[#FF6961] shrink-0 mt-1" />
@@ -843,7 +843,7 @@ export const Settings = React.memo(function Settings({
                     animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
                     exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
                     transition={reduce ? reducedFade : APPLE_SPRINGS.snappy}
-                    className="p-4 bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/30 rounded-lg flex flex-col gap-2"
+                    className="p-4 bg-[#30D158]/[0.08] border border-[#30D158]/20 rounded-2xl flex flex-col gap-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-[var(--accent-text)]">
@@ -854,7 +854,7 @@ export const Settings = React.memo(function Settings({
                       </div>
                       <span
                         className={`text-xs font-bold px-2 py-0.5 rounded-full tabular-nums ${
-                          isNothing ? "bg-[#D71921] text-white" : "bg-[#30D158] text-black"
+                          isNothing ? "bg-[#D71921] text-white" : "bg-[#30D158] text-[#041008]"
                         }`}
                       >
                         v{otaUpdate.version}
@@ -862,7 +862,7 @@ export const Settings = React.memo(function Settings({
                     </div>
 
                     {otaUpdate.notes && (
-                      <div className="p-4 bg-[var(--surface-raised)] rounded-lg border border-white/5">
+                      <div className="p-4 bg-white/[0.045] rounded-xl">
                         <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--text-muted)] mb-2 block">
                           Novità della Versione
                         </span>
@@ -872,7 +872,7 @@ export const Settings = React.memo(function Settings({
 
                     {!otaReady ? (
                       isDownloadingOta ? (
-                        <div className="flex flex-col gap-2 p-4 bg-[var(--surface-raised)] border border-[var(--accent-primary)]/30 rounded-lg">
+                        <div className="flex flex-col gap-2 p-4 bg-white/[0.045] border border-white/[0.06] rounded-xl">
                           <div className="flex items-center justify-between text-xs font-semibold">
                             <span className="flex items-center gap-2 text-white">
                               <CloudDownload className="w-3.5 h-3.5 text-[var(--accent-text)]" />
@@ -922,7 +922,7 @@ export const Settings = React.memo(function Settings({
                           className={
                             isNothing
                               ? "min-h-[44px] bg-[#D71921] text-white font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
-                              : "min-h-[44px] bg-[#30D158] text-black font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 cursor-pointer btn-caps"
+                              : "min-h-[44px] bg-[#30D158] text-[#041008] font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
                           }
                         >
                           <CloudDownload className="w-4 h-4" />
@@ -938,7 +938,7 @@ export const Settings = React.memo(function Settings({
                         className={
                           isNothing
                             ? "min-h-[44px] bg-[#D71921] text-white font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
-                            : "min-h-[44px] bg-[#30D158] text-black font-bold text-xs py-2 px-4 rounded-lg flex items-center justify-center gap-2 cursor-pointer btn-caps"
+                            : "min-h-[44px] bg-[#30D158] text-[#041008] font-bold text-xs py-2 px-4 rounded-full flex items-center justify-center gap-2 cursor-pointer btn-caps"
                         }
                       >
                         <RefreshCw className="w-4 h-4" />
@@ -974,7 +974,7 @@ export const Settings = React.memo(function Settings({
                       setOtaManifestUrl(manifestUrlInput);
                       handleCheckOta(manifestUrlInput.trim() || DEFAULT_MANIFEST_URL);
                     }}
-                    className="flex flex-col gap-2 p-4 bg-[var(--surface-raised)] rounded-lg border border-white/10 text-xs"
+                    className="flex flex-col gap-2 p-4 bg-white/[0.045] rounded-2xl border border-white/[0.06] text-xs"
                   >
                     <label
                       htmlFor="ota-manifest-url-input"
@@ -1009,10 +1009,10 @@ export const Settings = React.memo(function Settings({
                           }
                         }}
                         placeholder={DEFAULT_MANIFEST_URL}
-                        className={`w-full min-h-[44px] bg-[var(--surface-bg)] border rounded-md px-4 py-2 text-white font-mono text-base focus:outline-none disabled:opacity-50 ${
+                        className={`w-full min-h-[44px] bg-[#0e141b] border rounded-xl px-4 py-2 text-white font-mono text-base focus:outline-none disabled:opacity-50 ${
                           otaUrlError
                             ? "border-[#FF453A] focus:border-[#FF6961]"
-                            : "border-white/15 focus:border-[var(--accent-primary)]"
+                            : "border-white/[0.06] focus:border-[#30D158]/60"
                         }`}
                       />
                     </motion.div>
@@ -1025,7 +1025,7 @@ export const Settings = React.memo(function Settings({
                       <button
                         type="submit"
                         disabled={isCheckingOta}
-                        className="min-h-[44px] px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 text-white font-semibold text-xs cursor-pointer active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out disabled:opacity-50"
+                        className="min-h-[44px] px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-white font-semibold text-xs cursor-pointer active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out disabled:opacity-50"
                       >
                         {t("save_and_check") || "Applica e verifica"}
                       </button>
@@ -1060,7 +1060,7 @@ export const Settings = React.memo(function Settings({
               className={
                 isNothing
                   ? "bg-[var(--surface-card)] border border-[#FF453A]/40 rounded-2xl p-2 overflow-hidden"
-                  : "bg-[var(--surface-card)] border border-[#FF453A]/30 rounded-2xl p-2 overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  : "bg-[#0e141b] border border-[#FF453A]/20 rounded-3xl p-2 overflow-hidden"
               }
             >
               <button
@@ -1069,10 +1069,10 @@ export const Settings = React.memo(function Settings({
                   triggerHaptic("warning");
                   onDeleteAccount();
                 }}
-                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-lg hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
+                className="w-full min-h-[44px] flex justify-between items-center p-4 rounded-2xl hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-[#FF453A]/15 border border-[#FF453A]/25 flex items-center justify-center text-[#FF6961] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#FF453A]/12 flex items-center justify-center text-[#FF6961] shrink-0">
                     <Trash2 className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col">

@@ -581,10 +581,10 @@ export const Progress = React.memo(function Progress({
         onOpenSettings={() => navigateTo("settings")}
         metric={
           <span
-            className={`inline-flex text-[13px] font-bold uppercase tracking-wider text-[var(--accent-text)] border rounded-full px-4 py-2 tabular-nums ${
+            className={`inline-flex text-[13px] font-bold uppercase tracking-wider rounded-full px-4 py-2 tabular-nums ${
               isNothing
-                ? "bg-[#D71921]/14 border-[#D71921]/35 font-space-mono"
-                : "bg-[#30D158]/12 border-[#30D158]/25"
+                ? "bg-[#D71921]/14 border border-[#D71921]/35 text-[var(--accent-text)] font-space-mono"
+                : "bg-[#30D158]/12 text-[#30D158]"
             }`}
           >
             {totalLoggedSets} {t("set")?.toLowerCase() || "serie totali"}
@@ -593,7 +593,7 @@ export const Progress = React.memo(function Progress({
       />
 
       {/* Segmented Control (Panoramica, Grafici, Storico) */}
-      <div className={isNothing ? "w-full bg-[#080808] p-1 rounded-lg border border-[#262626]" : "w-full bg-[var(--surface-card)] p-2 rounded-2xl border border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.4)]"}>
+      <div className={isNothing ? "w-full bg-[#080808] p-1 rounded-lg border border-[#262626]" : "w-full bg-[#0e141b] p-1 rounded-2xl"}>
         <div className="grid grid-cols-3 gap-1">
           {[
             { id: "overview" as const, label: "Panoramica", icon: BarChart2 },
@@ -610,18 +610,18 @@ export const Progress = React.memo(function Progress({
                   triggerHaptic("selection");
                   selectSection(tab.id);
                 }}
-                className={`relative min-h-[44px] py-2 px-4 ${isNothing ? "rounded font-space-mono uppercase tracking-[0.06em] text-[11px]" : "rounded-lg text-[13px]"} font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                className={`relative min-h-[44px] py-2 px-4 ${isNothing ? "rounded font-space-mono uppercase tracking-[0.06em] text-[11px]" : "rounded-xl text-[13px]"} font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isTabActive
                     ? isNothing
                       ? "text-white font-bold"
-                      : "text-black font-extrabold"
+                      : "text-[#041008] font-extrabold"
                     : "text-[var(--text-muted)] hover:text-white"
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`absolute inset-0 transition-[transform,opacity] duration-150 ease-out ${
-                    isNothing ? "bg-[#D71921] rounded" : "bg-[#30D158] rounded-lg"
+                    isNothing ? "bg-[#D71921] rounded" : "bg-[#30D158] rounded-xl"
                   } ${isTabActive ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"}`}
                 />
                 <span className="relative z-10 flex items-center gap-2">
@@ -659,7 +659,7 @@ export const Progress = React.memo(function Progress({
                 triggerHaptic("light");
                 openLiftPicker("best");
               }}
-              className="text-left w-full apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97]"
+              className="text-left w-full bg-[#0e141b] hover:bg-[#131b24] rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97]"
             >
               <div className="flex items-center justify-between text-[var(--text-muted)] mb-4 w-full">
                 <div className="flex items-center gap-2">
@@ -689,20 +689,20 @@ export const Progress = React.memo(function Progress({
                 triggerHaptic("light");
                 selectSection("history");
               }}
-              className="text-left w-full apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97]"
+              className="text-left w-full bg-[#0e141b] hover:bg-[#131b24] rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97]"
             >
               <div className="flex items-center justify-between text-[var(--text-muted)] mb-4 w-full">
                 <div className="flex items-center gap-2">
-                  <Calendar className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#0A84FF]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
+                  <Calendar className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
                   <span className="text-[11px] font-bold uppercase tracking-wider">{t("workouts") || "Sessioni"}</span>
                 </div>
-                <ArrowUpRight className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#0A84FF]"}`} />
+                <ArrowUpRight className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
               </div>
               <div className="w-full">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
                   {workoutLogs.length}
                 </div>
-                <div className={`text-[13px] font-semibold mt-1 flex items-center gap-1 ${isNothing ? "text-[var(--text-muted)]" : "text-[#0A84FF]"}`}>
+                <div className="text-[13px] font-semibold mt-1 flex items-center gap-1 text-[var(--text-muted)]">
                   <span>{t("completed_sessions_count") ? "Completati" : "Registrati"}</span>
                 </div>
               </div>
@@ -715,14 +715,14 @@ export const Progress = React.memo(function Progress({
                 triggerHaptic("light");
                 onUpdateWeight();
               }}
-              className="text-left w-full apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] group"
+              className="text-left w-full bg-[#0e141b] hover:bg-[#131b24] rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] group"
             >
               <div className="flex items-center justify-between text-[var(--text-muted)] mb-4 w-full">
                 <div className="flex items-center gap-2">
-                  <Scale className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#FF9F0A]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
+                  <Scale className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
                   <span className="text-[11px] font-bold uppercase tracking-wider">{t("current_weight") || "Peso"}</span>
                 </div>
-                <Edit2 className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#FF9F0A]"}`} />
+                <Edit2 className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
               </div>
               <div className="w-full">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
@@ -733,7 +733,7 @@ export const Progress = React.memo(function Progress({
                     {unit.toLowerCase()}
                   </span>
                 </div>
-                <div className={`text-[13px] font-semibold mt-1 flex items-center gap-1 ${isNothing ? "text-[var(--text-muted)]" : "text-[#FF9F0A]"}`}>
+                <div className={`text-[13px] font-semibold mt-1 flex items-center gap-1 ${isNothing ? "text-[var(--text-muted)]" : "text-[#30D158]"}`}>
                   <span>{t("morning_weigh_in") || "Registra peso"}</span>
                 </div>
               </div>
@@ -747,14 +747,14 @@ export const Progress = React.memo(function Progress({
                 selectSection("charts");
                 setActiveChartMetric("volume");
               }}
-              className="text-left w-full apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97]"
+              className="text-left w-full bg-[#0e141b] hover:bg-[#131b24] rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden group transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97]"
             >
               <div className="flex items-center justify-between text-[var(--text-muted)] mb-4 w-full">
                 <div className="flex items-center gap-2">
-                  <Zap className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#64D2FF]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
+                  <Zap className={`w-4 h-4 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2.2} />
                   <span className="text-[11px] font-bold uppercase tracking-wider">{t("total_volume") || "Volume"}</span>
                 </div>
-                <ArrowUpRight className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#64D2FF]"}`} />
+                <ArrowUpRight className={`w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
               </div>
               <div className="w-full">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight tabular-nums leading-tight">
@@ -763,25 +763,17 @@ export const Progress = React.memo(function Progress({
                     {unit.toLowerCase()}
                   </span>
                 </div>
-                <div className={`text-[13px] font-semibold mt-1 flex items-center gap-1 ${isNothing ? "text-[var(--text-muted)]" : "text-[#64D2FF]"}`}>
-                  <span>Carico sollevato</span>
-                </div>
               </div>
             </button>
           </div>
 
           {/* Personal Records Bento Pods */}
-          <div className="apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+          <div className="bg-[#0e141b] rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-[#FF9F0A]" />
-                  {t("personal_records") || "Record Personali"}
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-1">
-                  I tuoi 3 esercizi chiave monitorati dallo storico allenamenti.
-                </p>
-              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-[#30D158]" />
+                {t("personal_records") || "Record Personali"}
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -793,10 +785,10 @@ export const Progress = React.memo(function Progress({
                     triggerHaptic("light");
                     openLiftPicker(`record-${index}`);
                   }}
-                  className="bg-[var(--surface-raised)] border border-white/6 hover:border-white/20 rounded-2xl p-4 flex flex-col justify-between gap-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[0.97] cursor-pointer group shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_112px]"
+                  className="bg-white/[0.045] hover:bg-white/[0.075] rounded-2xl p-4 flex flex-col justify-between gap-4 text-left transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] cursor-pointer group [content-visibility:auto] [contain-intrinsic-size:auto_112px]"
                 >
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-white truncate group-hover:text-[var(--accent-text)] transition-colors">
+                    <p className="font-bold text-sm text-white truncate group-hover:text-[#30D158] transition-colors">
                       {exercise ? t(exercise.title) : `Esercizio ${index + 1}`}
                     </p>
                     <p className="text-xs text-[var(--text-muted)] mt-1 truncate tabular-nums">
@@ -805,7 +797,7 @@ export const Progress = React.memo(function Progress({
                         : "Tocca per selezionare l’esercizio"}
                     </p>
                   </div>
-                  <div className="flex items-end justify-between gap-2 pt-2 border-t border-white/5">
+                  <div className="flex items-end justify-between gap-2 pt-2 border-t border-white/[0.06]">
                     <div className="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1 group-hover:text-white transition-colors">
                       <Edit2 className="w-3 h-3 text-[var(--accent-text)]" />
                       Cambia
@@ -826,10 +818,10 @@ export const Progress = React.memo(function Progress({
 
           {/* Quick Momentum / Latest Session Glance */}
           {sortedLogsDescending.length > 0 && (
-            <div className="apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+            <div className="bg-[#0e141b] rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#30D158]/15 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
+                  <div className="w-8 h-8 rounded-xl bg-[#30D158]/12 flex items-center justify-center text-[#30D158]">
                     <Activity className="w-4 h-4" />
                   </div>
                   <div>
@@ -856,7 +848,7 @@ export const Progress = React.memo(function Progress({
                 </button>
               </div>
 
-              <div className="bg-[var(--surface-raised)] rounded-2xl p-4 border border-white/6 flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-white/[0.045] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h4 className="font-extrabold text-white text-base">
                     {sortedLogsDescending[0].routineName || sortedLogsDescending[0].name || "Sessione Allenamento"}
@@ -871,10 +863,10 @@ export const Progress = React.memo(function Progress({
                     <span className="block text-[var(--text-muted)] text-[11px] uppercase font-bold">Durata</span>
                     <span className="text-white font-bold">{getWorkoutLogDurationMinutes(sortedLogsDescending[0].duration)} min</span>
                   </div>
-                  <div className="w-[1px] h-6 bg-white/10" />
+                  <div className="w-[1px] h-6 bg-white/[0.06]" />
                   <div className="text-right">
                     <span className="block text-[var(--text-muted)] text-[11px] uppercase font-bold">Volume</span>
-                    <span className="text-[var(--accent-text)] font-bold">
+                    <span className="text-[#30D158] font-bold">
                       {latestWorkoutVolume}{" "}
                       {unit.toLowerCase()}
                     </span>
@@ -891,29 +883,26 @@ export const Progress = React.memo(function Progress({
               triggerHaptic("light");
               setIsAchievementsOpen(true);
             }}
-            className="text-left w-full apple-glass-card rounded-3xl p-4 md:p-6 hover:border-white/20 active:scale-[0.97] transition-[transform,color,border-color] duration-150 ease-out cursor-pointer group flex flex-col md:flex-row items-start md:items-center justify-between gap-4 [content-visibility:auto] [contain-intrinsic-size:auto_96px]"
+            className="text-left w-full bg-[#0e141b] hover:bg-[#131b24] rounded-3xl p-4 md:p-6 active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out cursor-pointer group flex flex-col md:flex-row items-start md:items-center justify-between gap-4 [content-visibility:auto] [contain-intrinsic-size:auto_96px]"
           >
             <div className="flex items-center gap-4">
               <div
-                className={`p-2 rounded-2xl border shrink-0 ${
+                className={`p-3 rounded-2xl shrink-0 ${
                   isNothing
-                    ? "bg-[#161616] border-[#333333] text-[#E8E8E8]"
-                    : "bg-[#FF9F0A]/15 border-[#FF9F0A]/25 text-[#FF9F0A]"
+                    ? "bg-[#161616] border border-[#333333] text-[#E8E8E8]"
+                    : "bg-[#30D158]/12 text-[#30D158]"
                 }`}
               >
-                <Medal className="w-7 h-7" />
+                <Medal className="w-6 h-6" />
               </div>
               <div>
                 <h2 className="text-base md:text-lg font-bold text-white tracking-tight flex items-center gap-2 tabular-nums">
-                  <span>🏆 {unlockedAchievements.length} di {ACHIEVEMENTS.length} Traguardi Sbloccati</span>
+                  <span>{unlockedAchievements.length} di {ACHIEVEMENTS.length} Traguardi Sbloccati</span>
                 </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-1">
-                  Tocca per visualizzare la bacheca trofei e i badge legacy
-                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/5">
+            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/[0.06]">
               <div className="flex items-center gap-2">
                 {top3Unlocked.length > 0 ? (
                   top3Unlocked.map((ach) => {
@@ -921,8 +910,8 @@ export const Progress = React.memo(function Progress({
                     return (
                       <div
                         key={ach.id}
-                        className={`p-2 rounded-xl bg-[var(--surface-raised)] border border-white/10 shadow-sm ${
-                          isNothing ? "text-[#E8E8E8]" : "text-[#FF9F0A]"
+                        className={`p-2 rounded-xl bg-white/[0.045] ${
+                          isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"
                         }`}
                         title={ach.title}
                       >
@@ -931,10 +920,10 @@ export const Progress = React.memo(function Progress({
                     );
                   })
                 ) : (
-                  <div className="w-32 bg-white/5 h-2 rounded-full overflow-hidden">
+                  <div className="w-32 bg-white/[0.06] h-2 rounded-full overflow-hidden">
                     <div
                       className={`w-full h-full rounded-full origin-left ${
-                        isNothing ? "bg-[#D71921]" : "bg-[#FF9F0A]"
+                        isNothing ? "bg-[#D71921]" : "bg-[#30D158]"
                       } ${reduce ? "" : "transition-transform duration-500 ease-out"}`}
                       style={{
                         transform: `scaleX(${Math.max(0, Math.min(1, unlockedAchievements.length / ACHIEVEMENTS.length))})`,
@@ -962,7 +951,7 @@ export const Progress = React.memo(function Progress({
         >
           {/* Sub-Segmented Control: Select Metric to Analyze */}
           <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
-            <div className={isNothing ? "grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto p-1 bg-[#080808] rounded-lg border border-[#262626]" : "grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto p-2 bg-[var(--surface-card)] rounded-2xl border border-white/10 shadow-sm"}>
+            <div className={isNothing ? "grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto p-1 bg-[#080808] rounded-lg border border-[#262626]" : "grid grid-cols-2 sm:grid-cols-4 gap-1 w-full sm:w-auto p-1 bg-[#0e141b] rounded-2xl"}>
               {[
                 { id: "strength" as const, label: "Forza & 1RM", icon: Dumbbell },
                 { id: "volume" as const, label: "Volume Sessione", icon: Zap },
@@ -979,16 +968,16 @@ export const Progress = React.memo(function Progress({
                       triggerHaptic("selection");
                       setActiveChartMetric(m.id);
                     }}
-                    className={`relative min-h-[44px] px-4 py-2 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.05em] text-[11px]" : "rounded-lg text-xs"} font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 text-center ${
+                    className={`relative min-h-[44px] px-4 py-2 ${isNothing ? "rounded-md font-space-mono uppercase tracking-[0.05em] text-[11px]" : "rounded-xl text-xs"} font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 text-center ${
                       isSelected
-                        ? isNothing ? "text-white" : "text-black font-extrabold"
+                        ? isNothing ? "text-white" : "text-[#041008] font-extrabold"
                         : "text-[var(--text-muted)] hover:text-white"
                     }`}
                   >
                     <span
                       aria-hidden="true"
                       className={`absolute inset-0 transition-[transform,opacity] duration-150 ease-out ${
-                        isNothing ? "bg-[#D71921] rounded-md" : "bg-[#30D158] rounded-lg"
+                        isNothing ? "bg-[#D71921] rounded-md" : "bg-[#30D158] rounded-xl"
                       } ${isSelected ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"}`}
                     />
                     <span className="relative z-10 flex items-center gap-2">
@@ -1003,7 +992,7 @@ export const Progress = React.memo(function Progress({
             </div>
 
             {/* Timeframe Filter (30D, 90D, 1Y, ALL) */}
-            <div className={isNothing ? "flex self-end sm:self-auto p-1 bg-[#080808] rounded-lg border border-[#262626]" : "flex self-end sm:self-auto p-1 bg-[var(--surface-card)] rounded-2xl border border-white/10"}>
+            <div className={isNothing ? "flex self-end sm:self-auto p-1 bg-[#080808] rounded-lg border border-[#262626]" : "flex self-end sm:self-auto p-1 bg-[#0e141b] rounded-2xl"}>
               {[
                 { id: "30D" as const, label: "30G" },
                 { id: "90D" as const, label: "90G" },
@@ -1023,7 +1012,7 @@ export const Progress = React.memo(function Progress({
                           timeframe === f.id ? "bg-[#D71921] text-white" : "text-[var(--text-muted)] hover:text-white"
                         }`
                       : `rounded-xl ${
-                          timeframe === f.id ? "bg-white text-black shadow-sm font-extrabold" : "text-[var(--text-muted)] hover:text-white"
+                          timeframe === f.id ? "bg-[#30D158] text-[#041008] font-extrabold" : "text-[var(--text-muted)] hover:text-white"
                         }`
                   }`}
                 >
@@ -1036,7 +1025,7 @@ export const Progress = React.memo(function Progress({
           </div>
 
           {/* Metric Context Highlight Pod */}
-          <div className="apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+          <div className="bg-[#0e141b] rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
             {/* Top Bar with specific metric controls */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
@@ -1049,19 +1038,19 @@ export const Progress = React.memo(function Progress({
                   )}
                   {activeChartMetric === "volume" && (
                     <>
-                      <Zap className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#64D2FF]"}`} />
+                      <Zap className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
                       <span>{t("volume_trend") || "Andamento Volume"}</span>
                     </>
                   )}
                   {activeChartMetric === "muscles" && (
                     <>
-                      <Layers className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#0A84FF]"}`} />
+                      <Layers className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
                       <span>Ripartizione Gruppi Muscolari</span>
                     </>
                   )}
                   {activeChartMetric === "weight" && (
                     <>
-                      <Scale className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#FF9F0A]"}`} />
+                      <Scale className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />
                       <span>{t("body_weight_tracker") || "Andamento Peso Corporeo"}</span>
                     </>
                   )}
@@ -1078,7 +1067,7 @@ export const Progress = React.memo(function Progress({
               {activeChartMetric === "strength" && (
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Curve Toggle (Max, 1RM, Both) */}
-                  <div className={isNothing ? "flex p-1 bg-[#080808] rounded-lg border border-[#262626] text-[13px]" : "flex p-1 bg-[var(--surface-raised)] rounded-xl border border-white/10 text-[13px]"}>
+                  <div className={isNothing ? "flex p-1 bg-[#080808] rounded-lg border border-[#262626] text-[13px]" : "flex p-1 bg-white/[0.045] rounded-2xl text-[13px]"}>
                     {(["max", "1rm", "both"] as const).map((m) => {
                       const label = m === "max" ? "Max" : m === "1rm" ? "1RM" : "Entrambi";
                       return (
@@ -1094,8 +1083,8 @@ export const Progress = React.memo(function Progress({
                               ? `rounded-md font-space-mono ${
                                   chartCurveType === m ? "bg-[#D71921] text-white" : "text-[var(--text-muted)] hover:text-white"
                                 }`
-                              : `rounded-lg ${
-                                  chartCurveType === m ? "bg-[#30D158] text-black shadow-sm font-extrabold" : "text-[var(--text-muted)] hover:text-white"
+                              : `rounded-xl ${
+                                  chartCurveType === m ? "bg-[#30D158] text-[#041008] font-extrabold" : "text-[var(--text-muted)] hover:text-white"
                                 }`
                           }`}
                         >
@@ -1114,7 +1103,7 @@ export const Progress = React.memo(function Progress({
                       triggerHaptic("light");
                       openLiftPicker("strength");
                     }}
-                    className="min-h-[44px] flex items-center gap-2 px-4 py-2 border border-white/10 rounded-xl bg-white/5 hover:bg-white/10 text-white active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-white active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out text-xs font-semibold cursor-pointer"
                   >
                     <span className="truncate max-w-[140px]">{t(strengthLiftEx?.title || "Seleziona")}</span>
                     <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
@@ -1129,10 +1118,10 @@ export const Progress = React.memo(function Progress({
                     triggerHaptic("light");
                     onUpdateWeight();
                   }}
-                  className={`min-h-[44px] px-4 py-2 rounded-xl border active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out text-[13px] font-bold flex items-center gap-2 cursor-pointer ${
+                  className={`min-h-[44px] px-4 py-2 rounded-full active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out text-[13px] font-bold flex items-center gap-2 cursor-pointer ${
                     isNothing
-                      ? "bg-[#161616] border-[#333333] text-[#E8E8E8] hover:bg-[#222222]"
-                      : "bg-[#FF9F0A]/15 border-[#FF9F0A]/30 text-[#FF9F0A] hover:bg-[#FF9F0A]/25"
+                      ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:bg-[#222222]"
+                      : "bg-[#30D158]/14 text-[#30D158] hover:bg-[#30D158]/22"
                   }`}
                 >
                   <Scale className="w-3.5 h-3.5" />
@@ -1142,18 +1131,18 @@ export const Progress = React.memo(function Progress({
             </div>
 
             {/* Quick KPI stats banner inside the chart card */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-[var(--surface-raised)] rounded-2xl p-4 border border-white/5 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-white/[0.045] rounded-2xl p-4 text-xs">
               {activeChartMetric === "strength" && (
                 <>
                   <div>
                     <span className="text-[var(--text-muted)] text-[11px] uppercase font-bold block">Massimale Stimato</span>
-                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#0A84FF]"}`}>
+                    <span className="text-lg font-extrabold tabular-nums text-white">
                       {Math.round(strengthPeak1RM)} {unit.toLowerCase()}
                     </span>
                   </div>
                   <div>
                     <span className="text-[var(--text-muted)] text-[11px] uppercase font-bold block">Carico Massimo Sollevato</span>
-                    <span className="text-lg font-extrabold text-[var(--accent-text)] tabular-nums">
+                    <span className="text-lg font-extrabold text-[#30D158] tabular-nums">
                       {Math.round(strengthPeakWeight)} {unit.toLowerCase()}
                     </span>
                   </div>
@@ -1170,7 +1159,7 @@ export const Progress = React.memo(function Progress({
                 <>
                   <div>
                     <span className="text-[var(--text-muted)] text-[11px] uppercase font-bold block">Volume nel Periodo</span>
-                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#64D2FF]"}`}>
+                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#30D158]"}`}>
                       {periodTotalVolume >= 1000
                         ? `${(periodTotalVolume / 1000).toFixed(1)}k`
                         : periodTotalVolume}{" "}
@@ -1199,7 +1188,7 @@ export const Progress = React.memo(function Progress({
                 <>
                   <div>
                     <span className="text-[var(--text-muted)] text-[11px] uppercase font-bold block">Gruppi Coinvolti</span>
-                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#0A84FF]"}`}>
+                    <span className="text-lg font-extrabold tabular-nums text-white">
                       {muscleVolumeData.length} distretti
                     </span>
                   </div>
@@ -1241,9 +1230,9 @@ export const Progress = React.memo(function Progress({
                     <span
                       className={`text-lg font-extrabold tabular-nums ${
                         weightDelta !== null && weightDelta < 0
-                          ? "text-[var(--accent-text)]"
+                          ? "text-[#30D158]"
                           : weightDelta !== null && weightDelta > 0
-                          ? isNothing ? "text-[#E8E8E8]" : "text-[#FF9F0A]"
+                          ? isNothing ? "text-[#E8E8E8]" : "text-white/90"
                           : "text-white"
                       }`}
                     >
@@ -1252,7 +1241,7 @@ export const Progress = React.memo(function Progress({
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <span className="text-[var(--text-muted)] text-[11px] uppercase font-bold block">Registrazioni</span>
-                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#FF9F0A]"}`}>
+                    <span className={`text-lg font-extrabold tabular-nums ${isNothing ? "text-white" : "text-[#30D158]"}`}>
                       {weightDataForChart.length} pesate
                     </span>
                   </div>
@@ -1266,7 +1255,7 @@ export const Progress = React.memo(function Progress({
               {activeChartMetric === "strength" && (
                 <>
                   {progressData.length === 0 || !progressData.some((p) => p.liftWeight || p.estimated1RM) ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-2xl bg-[var(--surface-raised)]">
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-white/[0.03]">
                       <LucideLineChart className="w-8 h-8 text-[var(--text-muted)] mb-2" />
                       <p className="text-sm font-semibold text-white">{t("no_data_yet") || "Nessun dato registrato"}</p>
                       <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs">
@@ -1283,8 +1272,8 @@ export const Progress = React.memo(function Progress({
                               <stop offset="95%" stopColor="#30D158" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="color1RMGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.35} />
-                              <stop offset="95%" stopColor="#0A84FF" stopOpacity={0} />
+                              <stop offset="5%" stopColor="#FFFFFF" stopOpacity={0.18} />
+                              <stop offset="95%" stopColor="#FFFFFF" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                         )}
@@ -1340,9 +1329,9 @@ export const Progress = React.memo(function Progress({
                             type="monotone"
                             dataKey="estimated1RM"
                             name="1RM Stimato"
-                            stroke={isNothing ? "#FFFFFF" : "#0A84FF"}
-                            strokeWidth={isNothing ? 1.5 : 2.5}
-                            strokeDasharray={isNothing ? "4 4" : undefined}
+                            stroke={isNothing ? "#FFFFFF" : "rgba(255,255,255,0.75)"}
+                            strokeWidth={isNothing ? 1.5 : 2}
+                            strokeDasharray="4 4"
                             fillOpacity={isNothing ? 0 : 1}
                             fill={isNothing ? "none" : "url(#color1RMGradient)"}
                             connectNulls
@@ -1359,7 +1348,7 @@ export const Progress = React.memo(function Progress({
               {activeChartMetric === "volume" && (
                 <>
                   {volumeData.length === 0 || !volumeData.some((v) => v.volume > 0) ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-2xl bg-[var(--surface-raised)]">
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-white/[0.03]">
                       <Zap className="w-8 h-8 text-[var(--text-muted)] mb-2" />
                       <p className="text-sm font-semibold text-white">{t("no_volume_yet") || "Nessun dato di volume registrato"}</p>
                     </div>
@@ -1398,12 +1387,12 @@ export const Progress = React.memo(function Progress({
                                 }
                           }
                           cursor={{ fill: isNothing ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.05)" }}
-                          itemStyle={{ color: isNothing ? "#FFFFFF" : "#64D2FF" }}
+                          itemStyle={{ color: isNothing ? "#FFFFFF" : "#30D158" }}
                         />
                         <Bar
                           dataKey="volume"
                           name="Volume Sessione"
-                          fill={isNothing ? "#FFFFFF" : "#64D2FF"}
+                          fill={isNothing ? "#FFFFFF" : "#30D158"}
                           radius={isNothing ? [0, 0, 0, 0] : [6, 6, 0, 0]}
                           maxBarSize={38}
                           isAnimationActive={false}
@@ -1426,7 +1415,7 @@ export const Progress = React.memo(function Progress({
                       const percent = maxMuscleVolume > 0 ? (item.volume / maxMuscleVolume) * 100 : 0;
                       const colors = isNothing
                         ? ["#D71921", "#FFFFFF", "#CCCCCC", "#999999", "#777777", "#555555"]
-                        : ["#30D158", "#0A84FF", "#00C7BE", "#FF9F0A", "#FF453A", "#64D2FF"];
+                        : ["#30D158", "rgba(48,209,88,0.72)", "rgba(48,209,88,0.48)", "rgba(255,255,255,0.68)", "rgba(255,255,255,0.45)", "rgba(255,255,255,0.28)"];
                       const barColor = colors[idx % colors.length];
                       return (
                         <div key={item.name} className="flex flex-col gap-2">
@@ -1434,7 +1423,7 @@ export const Progress = React.memo(function Progress({
                             <span className={isNothing ? "font-space-mono uppercase text-[11px] text-[#E8E8E8]" : "text-white font-bold"}>
                               {t(item.name.toLowerCase()) || item.name}
                             </span>
-                            <span className="font-extrabold tabular-nums" style={{ color: barColor }}>
+                            <span className={`font-extrabold tabular-nums ${idx === 0 && !isNothing ? "text-[#30D158]" : "text-white"}`}>
                               {item.volume >= 1000 ? `${(item.volume / 1000).toFixed(1)}k` : item.volume} {unit.toLowerCase()}
                             </span>
                           </div>
@@ -1458,7 +1447,7 @@ export const Progress = React.memo(function Progress({
               {activeChartMetric === "weight" && (
                 <>
                   {weightDataForChart.length === 0 ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-2xl bg-[var(--surface-raised)]">
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-white/[0.03]">
                       <Scale className="w-8 h-8 text-[var(--text-muted)] mb-2" />
                       <p className="text-sm font-semibold text-white">Nessuna pesata registrata</p>
                       <button
@@ -1467,7 +1456,7 @@ export const Progress = React.memo(function Progress({
                           triggerHaptic("light");
                           onUpdateWeight();
                         }}
-                        className={isNothing ? "mt-4 min-h-[44px] px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer" : "mt-4 min-h-[44px] px-4 py-2 bg-[#FF9F0A] text-black font-bold rounded-xl text-xs hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer"}
+                        className={isNothing ? "mt-4 min-h-[44px] px-4 py-2 bg-[#D71921] text-white font-space-mono uppercase font-bold rounded-full text-xs active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer" : "mt-4 min-h-[44px] px-5 py-2 bg-[#30D158] text-[#041008] font-extrabold rounded-full text-xs hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer"}
                       >
                         Registra il tuo peso iniziale
                       </button>
@@ -1478,8 +1467,8 @@ export const Progress = React.memo(function Progress({
                         {!isNothing && (
                           <defs>
                             <linearGradient id="weightGradientPill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#FF9F0A" stopOpacity={0.35} />
-                              <stop offset="95%" stopColor="#FF9F0A" stopOpacity={0} />
+                              <stop offset="5%" stopColor="#30D158" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#30D158" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                         )}
@@ -1515,13 +1504,13 @@ export const Progress = React.memo(function Progress({
                                   fontVariantNumeric: "tabular-nums",
                                 }
                           }
-                          itemStyle={{ color: isNothing ? "#D71921" : "#FF9F0A" }}
+                          itemStyle={{ color: isNothing ? "#D71921" : "#30D158" }}
                         />
                         <Area
                           type="monotone"
                           dataKey="weight"
                           name="Peso Corporeo"
-                          stroke={isNothing ? "#D71921" : "#FF9F0A"}
+                          stroke={isNothing ? "#D71921" : "#30D158"}
                           strokeWidth={isNothing ? 2 : 2.5}
                           fillOpacity={isNothing ? 0 : 1}
                           fill={isNothing ? "none" : "url(#weightGradientPill)"}
@@ -1564,10 +1553,10 @@ export const Progress = React.memo(function Progress({
                 placeholder="Cerca per nome scheda o esercizio..."
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
-                className={`w-full min-h-[44px] bg-[var(--surface-card)] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] focus:ring-1 outline-none transition-colors shadow-sm ${
+                className={`w-full min-h-[44px] bg-[#0e141b] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] outline-none transition-colors ${
                   isNothing
-                    ? "rounded-lg border-[#262626] focus:ring-[#D71921] focus:border-[#D71921]"
-                    : "rounded-2xl border-white/10 focus:ring-[#30D158] focus:border-[#30D158]"
+                    ? "rounded-lg border-[#262626] focus:border-[#D71921]"
+                    : "rounded-2xl border-transparent focus:border-[#30D158]/50"
                 }`}
               />
               {historySearch && (
@@ -1585,7 +1574,7 @@ export const Progress = React.memo(function Progress({
               )}
             </form>
 
-            <div className="text-xs font-semibold text-[var(--text-muted)] px-4 py-2 bg-[var(--surface-raised)] rounded-xl border border-white/5 self-end sm:self-auto shrink-0 tabular-nums">
+            <div className="text-xs font-semibold text-[var(--text-muted)] px-4 py-2 bg-white/[0.045] rounded-full self-end sm:self-auto shrink-0 tabular-nums">
               {filteredHistoryLogs.length} di {workoutLogs.length} sessioni
             </div>
           </div>
@@ -1594,11 +1583,11 @@ export const Progress = React.memo(function Progress({
           {workoutLogs.length === 0 ? (
             <div
               data-testid="progress-logs-empty-state"
-              className={`py-16 px-6 text-center border bg-[var(--surface-card)] flex flex-col items-center justify-center gap-4 shadow-[0_8px_32px_rgba(0,0,0,0.3)] ${
-                isNothing ? "border-[#262626] rounded-2xl" : "border-white/10 rounded-3xl"
+              className={`py-16 px-6 text-center flex flex-col items-center justify-center gap-4 ${
+                isNothing ? "border border-[#262626] bg-[var(--surface-card)] rounded-2xl" : "bg-[#0e141b] rounded-3xl"
               }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[var(--text-muted)]">
+              <div className="w-14 h-14 rounded-2xl bg-white/[0.045] flex items-center justify-center text-[var(--text-muted)]">
                 <Calendar className="w-7 h-7" />
               </div>
               <p className="text-base font-bold text-white">
@@ -1609,7 +1598,7 @@ export const Progress = React.memo(function Progress({
               </p>
             </div>
           ) : filteredHistoryLogs.length === 0 ? (
-            <div className={`py-12 px-4 text-center flex flex-col items-center gap-2 border bg-[var(--surface-card)] ${isNothing ? "border-[#262626] rounded-xl" : "border-white/10 rounded-2xl"}`}>
+            <div className={`py-12 px-4 text-center flex flex-col items-center gap-2 ${isNothing ? "border border-[#262626] bg-[var(--surface-card)] rounded-xl" : "bg-[#0e141b] rounded-2xl"}`}>
               <Search className="w-8 h-8 text-[var(--text-muted)] opacity-60 mb-1" />
               <p className="text-white text-sm font-semibold">Nessuna sessione trovata</p>
               <p className="text-xs text-[var(--text-muted)]">Nessun allenamento corrisponde a “{historySearch}”</p>
@@ -1674,7 +1663,7 @@ export const Progress = React.memo(function Progress({
                 return (
                   <div
                     key={logId}
-                    className="apple-glass-card rounded-2xl overflow-hidden hover:border-white/20 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_80px]"
+                    className="bg-[#0e141b] hover:bg-[#131b24] rounded-2xl overflow-hidden transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_80px]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <button
@@ -1733,14 +1722,14 @@ export const Progress = React.memo(function Progress({
                       className="accordion-body overflow-clip"
                       data-open={isExpanded && validExercises.length > 0 ? "true" : "false"}
                     >
-                      <div className="border-t border-white/5 bg-[var(--surface-raised)]">
+                      <div className="border-t border-white/[0.06] bg-[#0a0f15]">
                         <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                           {validExercises.map((ex: any, exIdx: number) => {
                             const setsToRender = ex.completedSets.length > 0 ? ex.completedSets : (ex.sets || []);
                             return (
                               <div
                                 key={exIdx}
-                                className="bg-[var(--surface-modal)] p-4 rounded-xl border border-white/8 text-[13px] hover:border-white/15 transition-colors"
+                                className="bg-white/[0.04] p-4 rounded-xl text-[13px]"
                               >
                                 <p className="font-bold text-white truncate mb-2">
                                   {t(ex.title)}
@@ -1749,7 +1738,7 @@ export const Progress = React.memo(function Progress({
                                   {setsToRender.map((set: any, setIdx: number) => (
                                     <span
                                       key={setIdx}
-                                      className="bg-white/[0.06] text-[var(--accent-text)] font-semibold px-2 py-0.5 rounded-md text-[11px] tabular-nums border border-white/10"
+                                      className="bg-white/[0.06] text-[#30D158] font-semibold px-2 py-0.5 rounded-md text-[11px] tabular-nums"
                                     >
                                       {set.weight !== undefined && set.weight !== "" ? `${set.weight}${unit}` : ""}
                                       {set.reps !== undefined && set.reps !== "" ? ` × ${set.reps}` : ""}
@@ -1773,7 +1762,7 @@ export const Progress = React.memo(function Progress({
                     triggerHaptic("light");
                     setIsFullHistoryOpen(true);
                   }}
-                  className="w-full min-h-[44px] py-2 px-4 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider btn-caps rounded-2xl transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] mt-2 shadow-sm tabular-nums"
+                  className="w-full min-h-[44px] py-2 px-4 bg-white/[0.06] hover:bg-white/[0.1] text-white font-bold text-xs uppercase tracking-wider btn-caps rounded-full transition-[transform,color,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] mt-2 tabular-nums"
                 >
                   <Calendar className="w-4 h-4 text-[#30D158]" />
                   {t("view_full_workout_history")
@@ -1854,10 +1843,10 @@ export const Progress = React.memo(function Progress({
               className={
                 isNothing
                   ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-lg flex flex-col max-h-[85vh] overflow-hidden"
-                  : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-lg flex flex-col shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] max-h-[85vh] overflow-hidden"
+                  : "bg-[#121922] border border-white/[0.06] rounded-3xl w-full max-w-lg flex flex-col shadow-[0_16px_48px_rgba(0,0,0,0.7)] max-h-[85vh] overflow-hidden"
               }
             >
-              <div className={`p-4 sm:p-6 border-b ${isNothing ? "border-[#262626]" : "border-white/10"} flex flex-col gap-4 bg-[var(--surface-modal)]`}>
+              <div className={`p-4 sm:p-6 border-b ${isNothing ? "border-[#262626] bg-[var(--surface-modal)]" : "border-white/[0.06] bg-[#121922]"} flex flex-col gap-4`}>
                 <div className="flex justify-between items-center">
                   <h3 className={`font-bold text-lg text-white tracking-tight ${isNothing ? "font-space-mono uppercase text-base tracking-[0.04em]" : ""}`}>
                     {pickerTarget.startsWith("record-")
@@ -1891,10 +1880,10 @@ export const Progress = React.memo(function Progress({
                     type="text"
                     enterKeyHint="search"
                     placeholder={t("search_exercise_placeholder") || "Search exercise..."}
-                    className={`w-full min-h-[44px] bg-[var(--surface-card)] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] focus:ring-1 outline-none transition-colors ${
+                    className={`w-full min-h-[44px] bg-[#0e141b] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] outline-none transition-colors ${
                       isNothing
-                        ? "rounded-lg border-[#262626] focus:ring-[#D71921] focus:border-[#D71921]"
-                        : "rounded-2xl border-white/10 focus:ring-[#30D158] focus:border-[#30D158]"
+                        ? "rounded-lg border-[#262626] focus:border-[#D71921]"
+                        : "rounded-2xl border-transparent focus:border-[#30D158]/50"
                     }`}
                     value={liftSearch}
                     onChange={(e) => setLiftSearch(e.target.value)}
@@ -1954,16 +1943,16 @@ export const Progress = React.memo(function Progress({
                           }
                           closeLiftPicker();
                         }}
-                        className={`flex items-center gap-4 p-4 border transition-[transform,border-color,background-color] duration-150 ease-out text-left relative group overflow-hidden active:scale-[0.97] cursor-pointer ${
-                          isNothing ? "rounded-xl" : "rounded-2xl"
+                        className={`flex items-center gap-4 p-4 transition-[transform,background-color] duration-150 ease-out text-left relative group overflow-hidden active:scale-[0.97] cursor-pointer ${
+                          isNothing ? "rounded-xl border" : "rounded-2xl"
                         } ${
                           isSelected
                             ? isNothing
                               ? "border-[#D71921] bg-[#D71921]/10 ring-1 ring-[#D71921]"
-                              : "border-[#30D158] bg-[#30D158]/10 ring-1 ring-[#30D158]"
+                              : "bg-[#30D158]/12 ring-1 ring-[#30D158]"
                             : isNothing
                               ? "border-[#262626] hover:border-white/25 bg-[var(--surface-card)]"
-                              : "border-white/6 hover:border-white/20 bg-[var(--surface-card)]"
+                              : "bg-white/[0.04] hover:bg-white/[0.08]"
                         }`}
                       >
                         <ExerciseMuscleVisual
@@ -2000,7 +1989,7 @@ export const Progress = React.memo(function Progress({
                       triggerHaptic("light");
                       setPickerLimit((prev) => prev + 50);
                     }}
-                    className="w-full min-h-[44px] py-2 mb-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-bold text-white uppercase tracking-wider btn-caps active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out cursor-pointer tabular-nums"
+                    className="w-full min-h-[44px] py-2 mb-2 bg-white/[0.06] hover:bg-white/[0.1] rounded-full text-xs font-bold text-white uppercase tracking-wider btn-caps active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out cursor-pointer tabular-nums"
                   >
                     {t("load_more") || "Carica altri"} ({filteredPickerExercises.length - pickerLimit})
                   </button>
@@ -2059,7 +2048,7 @@ export const Progress = React.memo(function Progress({
               className={
                 isNothing
                   ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl p-4 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center"
-                  : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl p-4 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "bg-[#121922] border border-white/[0.06] rounded-3xl p-4 sm:p-6 max-w-[320px] w-full text-center flex flex-col items-center shadow-[0_16px_48px_rgba(0,0,0,0.7)]"
               }
             >
               <div className="relative mb-4">
@@ -2081,7 +2070,7 @@ export const Progress = React.memo(function Progress({
                     }}
                   />
                 ))}
-                <div className={isNothing ? "p-4 rounded-lg bg-[#161616] text-white border border-[#D71921]" : "p-4 rounded-2xl bg-[#30D158]/15 text-[var(--accent-text)] border border-[#30D158]/35"}>
+                <div className={isNothing ? "p-4 rounded-lg bg-[#161616] text-white border border-[#D71921]" : "p-4 rounded-2xl bg-[#30D158]/12 text-[#30D158]"}>
                   {React.createElement(unlockedCelebration.icon || Trophy, {
                     className: isNothing ? "w-7 h-7 text-[var(--accent-text)]" : "w-8 h-8 text-[#30D158]",
                     strokeWidth: isNothing ? 1.5 : 2,
@@ -2098,7 +2087,7 @@ export const Progress = React.memo(function Progress({
               </h3>
 
               {unlockedCelebration.level && (
-                <span className={isNothing ? "inline-block px-2 py-0.5 mb-2 text-[11px] font-space-mono font-bold uppercase tracking-[0.08em] rounded border border-[#333333] bg-[var(--surface-raised)] text-[#E8E8E8]" : "inline-block px-2 py-0.5 mb-2 text-[11px] font-bold uppercase tracking-wider rounded-full bg-[#30D158]/15 text-[var(--accent-text)] border border-[#30D158]/30"}>
+                <span className={isNothing ? "inline-block px-2 py-0.5 mb-2 text-[11px] font-space-mono font-bold uppercase tracking-[0.08em] rounded border border-[#333333] bg-[var(--surface-raised)] text-[#E8E8E8]" : "inline-block px-2 py-0.5 mb-2 text-[11px] font-bold uppercase tracking-wider rounded-full bg-[#30D158]/12 text-[#30D158]"}>
                   {unlockedCelebration.level}
                 </span>
               )}
@@ -2116,7 +2105,7 @@ export const Progress = React.memo(function Progress({
                 className={
                   isNothing
                     ? "w-full py-2 bg-[#D71921] text-white font-space-mono font-bold rounded-full uppercase tracking-[0.06em] btn-caps text-xs active:scale-[0.97] transition-transform duration-150 ease-out cursor-pointer min-h-[44px]"
-                    : "w-full py-2 bg-[#30D158] hover:brightness-105 active:scale-[0.97] text-black font-extrabold rounded-full uppercase tracking-wider btn-caps text-xs transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out cursor-pointer min-h-[44px]"
+                    : "w-full py-2 bg-[#30D158] hover:opacity-92 active:scale-[0.97] text-[#041008] font-extrabold rounded-full uppercase tracking-wider btn-caps text-xs transition-[transform,opacity] duration-150 ease-out cursor-pointer min-h-[44px]"
                 }
               >
                 {t("awesome_btn") || "Awesome!"}

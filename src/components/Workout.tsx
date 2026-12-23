@@ -364,7 +364,7 @@ export const Workout = React.memo(function Workout({
             className={
               isNothing
                 ? "hidden sm:inline-flex text-[13px] font-space-mono font-bold uppercase tracking-wider text-[var(--accent-text)] bg-[#D71921]/12 border border-[#D71921]/30 rounded px-4 py-2 tabular-nums"
-                : "hidden sm:inline-flex text-[13px] font-bold uppercase tracking-wider text-[var(--accent-text)] bg-[#30D158]/12 border border-[#30D158]/25 rounded-full px-4 py-2 tabular-nums"
+                : "hidden sm:inline-flex text-[13px] font-bold uppercase tracking-wider text-[#30D158] bg-[#30D158]/12 rounded-full px-4 py-2 tabular-nums"
             }
           >
             {routinesToday > 0 ? `${routinesToday} ${t("today")?.toLowerCase() || "oggi"}` : `${routines.length} ${t("routines")?.toLowerCase() || "schede"}`}
@@ -383,7 +383,7 @@ export const Workout = React.memo(function Workout({
               className={
                 isNothing
                   ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.05em] text-[11px] sm:text-[13px] font-bold min-h-[44px] px-4 rounded-full hover:opacity-90 transition-opacity duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
-                  : "bg-[#30D158] text-black text-[11px] sm:text-[13px] font-bold min-h-[44px] px-4 rounded-full hover:opacity-95 transition-[color,background-color,border-color,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
+                  : "bg-[#30D158] text-[#041008] text-[11px] sm:text-[13px] font-extrabold min-h-[44px] px-4 rounded-full hover:opacity-92 transition-opacity duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
               }
             >
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
@@ -400,7 +400,7 @@ export const Workout = React.memo(function Workout({
               className={
                 isNothing
                   ? "bg-[#111111] text-[#E8E8E8] border border-[#333333] hover:border-[#666666] font-space-mono uppercase tracking-[0.05em] text-[11px] sm:text-[13px] font-bold min-h-[44px] px-4 rounded-full transition-colors duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
-                  : "bg-white/8 text-white border border-white/10 text-[11px] sm:text-[13px] font-semibold min-h-[44px] px-4 rounded-full hover:bg-white/12 transition-[color,background-color,border-color,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
+                  : "bg-white/[0.06] text-white text-[11px] sm:text-[13px] font-semibold min-h-[44px] px-4 rounded-full hover:bg-white/[0.1] transition-[color,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer shrink min-w-0 btn-caps touch-manipulation"
               }
             >
               <Plus className={`w-3.5 h-3.5 shrink-0 ${isNothing ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"}`} strokeWidth={2} />
@@ -418,7 +418,7 @@ export const Workout = React.memo(function Workout({
               className={
                 isNothing
                   ? "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#111111] hover:border-[#666666] border border-[#333333] text-[var(--text-muted)] hover:text-[#E8E8E8] transition-[color,border-color] duration-150 ease-out flex items-center justify-center cursor-pointer shrink-0"
-                  : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/6 hover:bg-white/10 border border-white/10 text-[var(--text-muted)] hover:text-white transition-[color,background-color] duration-150 ease-out flex items-center justify-center cursor-pointer shrink-0"
+                  : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/[0.045] hover:bg-white/[0.09] text-[var(--text-muted)] hover:text-white transition-[color,background-color] duration-150 ease-out flex items-center justify-center cursor-pointer shrink-0"
               }
               title={t("upload_routine_file") || "Import"}
               aria-label={t("upload_routine_file") || "Import"}
@@ -453,7 +453,7 @@ export const Workout = React.memo(function Workout({
               className={
                 isNothing
                   ? "flex items-center justify-between gap-2 min-h-[44px] px-4 py-2 bg-[#111111] border border-[#262626] rounded-xl text-[13px] font-space-mono font-bold text-[#E8E8E8] pointer-events-none group-focus-within:border-[#D71921] transition-colors"
-                  : "flex items-center justify-between gap-2 min-h-[44px] px-4 py-2 bg-[var(--surface-card)] border border-white/10 rounded-2xl text-[13px] font-bold text-[var(--text-primary)] shadow-sm pointer-events-none group-focus-within:border-[#30D158] transition-colors"
+                  : "flex items-center justify-between gap-2 min-h-[44px] px-4 py-2 bg-[#0e141b] border border-transparent rounded-2xl text-[13px] font-bold text-[var(--text-primary)] pointer-events-none group-focus-within:border-[#30D158]/50 transition-colors"
               }
             >
               <div className="flex items-center gap-2">
@@ -506,14 +506,14 @@ export const Workout = React.memo(function Workout({
             className={
               isNothing
                 ? "md:col-span-3 flex flex-col items-center justify-center gap-6 py-12 px-6 border border-[#262626] rounded-2xl bg-[#111111]"
-                : "md:col-span-3 flex flex-col items-center justify-center gap-6 py-12 px-6 apple-glass-card rounded-3xl"
+                : "md:col-span-3 flex flex-col items-center justify-center gap-6 py-12 px-6 bg-[#0e141b] rounded-3xl"
             }
           >
             <div
               className={
                 isNothing
                   ? "w-16 h-16 bg-[#161616] border border-[#333333] rounded-2xl flex items-center justify-center text-[var(--accent-text)]"
-                  : "w-16 h-16 bg-[#30D158]/12 border border-[#30D158]/25 rounded-2xl flex items-center justify-center text-[var(--accent-text)]"
+                  : "w-16 h-16 bg-[#30D158]/12 rounded-2xl flex items-center justify-center text-[#30D158]"
               }
             >
               <ClipboardList className="w-8 h-8" />
@@ -536,7 +536,7 @@ export const Workout = React.memo(function Workout({
                   className={
                     isNothing
                       ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold min-h-[44px] px-6 py-2 rounded-full hover:opacity-90 transition-opacity duration-150 ease-out text-[13px] flex items-center justify-center gap-2 cursor-pointer btn-caps"
-                      : "bg-[#30D158] text-black font-extrabold min-h-[44px] px-6 py-2 rounded-full hover:opacity-90 transition-opacity duration-150 ease-out text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer btn-caps"
+                      : "bg-[#30D158] text-[#041008] font-extrabold min-h-[44px] px-6 py-2 rounded-full hover:opacity-92 transition-opacity duration-150 ease-out text-[13px] tracking-tight flex items-center justify-center gap-2 cursor-pointer btn-caps"
                   }
                 >
                   <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
@@ -552,7 +552,7 @@ export const Workout = React.memo(function Workout({
                   className={
                     isNothing
                       ? "bg-[#161616] text-[#E8E8E8] border border-[#333333] hover:border-[#666666] font-space-mono uppercase tracking-[0.06em] font-bold min-h-[44px] px-6 py-2 rounded-full transition-colors duration-150 ease-out text-[13px] cursor-pointer flex items-center justify-center btn-caps"
-                      : "bg-white/8 text-white border border-white/10 font-bold min-h-[44px] px-6 py-2 rounded-full hover:bg-white/12 transition-colors duration-150 ease-out text-[13px] tracking-tight cursor-pointer flex items-center justify-center"
+                      : "bg-white/[0.06] text-white font-bold min-h-[44px] px-6 py-2 rounded-full hover:bg-white/[0.1] transition-colors duration-150 ease-out text-[13px] tracking-tight cursor-pointer flex items-center justify-center"
                   }
                 >
                   {t("create_new") || "Crea Nuova Scheda"}
@@ -568,7 +568,7 @@ export const Workout = React.memo(function Workout({
                     className={
                       isNothing
                         ? "bg-[#161616] text-[#E8E8E8] border border-[#333333] hover:border-[#666666] font-space-mono uppercase tracking-[0.06em] font-bold min-h-[44px] px-6 py-2 rounded-full transition-colors duration-150 ease-out text-[13px] cursor-pointer flex items-center justify-center gap-2 btn-caps"
-                        : "bg-white/10 text-white border border-white/15 font-bold min-h-[44px] px-6 py-2 rounded-full hover:bg-white/16 transition-colors duration-150 ease-out text-[13px] tracking-tight cursor-pointer flex items-center justify-center gap-2"
+                        : "bg-white/[0.06] text-white font-bold min-h-[44px] px-6 py-2 rounded-full hover:bg-white/[0.1] transition-colors duration-150 ease-out text-[13px] tracking-tight cursor-pointer flex items-center justify-center gap-2"
                     }
                   >
                     <Sparkles className="w-4 h-4 text-[var(--accent-text)]" />
@@ -626,13 +626,13 @@ export const Workout = React.memo(function Workout({
                           : "bg-[#111111] border border-[#262626] hover:border-[#333333]"
                     : isSelectionMode
                       ? isSelected
-                        ? "border border-[#30D158] bg-[var(--surface-raised)] cursor-pointer"
-                        : "apple-glass-card hover:border-white/25 cursor-pointer"
+                        ? "ring-1 ring-[#30D158] bg-[#111921] cursor-pointer"
+                        : "bg-[#0e141b] hover:bg-[#131b24] cursor-pointer"
                       : isToday
-                        ? "bg-[var(--surface-raised)] border border-[#30D158]/70"
+                        ? "bg-[#111921] ring-1 ring-[#30D158]/50"
                         : activeRoutineId === routine.id
-                          ? "apple-glass-card border-[#30D158]"
-                          : "apple-glass-card hover:border-white/20"
+                          ? "bg-[#111921] ring-1 ring-[#30D158]/60"
+                          : "bg-[#0e141b] hover:bg-[#131b24]"
                 } ${isMenuActive ? "z-[60]" : "z-10"}`}
               >
               <div className="flex flex-col gap-2">
@@ -650,12 +650,12 @@ export const Workout = React.memo(function Workout({
                       )}
                       {routine.scheduledDay != null && (
                         isToday ? (
-                          <span className={isNothing ? "bg-[#D71921] text-white border border-[#D71921] rounded px-2 py-1 text-[11px] font-space-mono font-bold uppercase tracking-[0.06em] flex items-center gap-2 shrink-0" : "bg-[#30D158] text-black border border-[#30D158] rounded-full px-2 py-1 text-[11px] font-black uppercase tracking-wider flex items-center gap-2 shadow-sm shrink-0"}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${isNothing ? "bg-white" : "bg-black"} shrink-0`} />
+                          <span className={isNothing ? "bg-[#D71921] text-white border border-[#D71921] rounded px-2 py-1 text-[11px] font-space-mono font-bold uppercase tracking-[0.06em] flex items-center gap-2 shrink-0" : "bg-[#30D158] text-[#041008] rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0"}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${isNothing ? "bg-white" : "bg-[#041008]"} shrink-0`} />
                             {`${t("today") || "OGGI"} · ${scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}`}
                           </span>
                         ) : (
-                          <span className={isNothing ? "bg-[#161616] text-[var(--text-muted)] border border-[#333333] rounded px-2 py-1 text-[11px] font-space-mono uppercase shrink-0" : "bg-[#30D158]/15 text-[var(--accent-text)] border border-[#30D158]/30 rounded-lg px-2 py-1 text-[11px] font-bold uppercase shrink-0"}>
+                          <span className={isNothing ? "bg-[#161616] text-[var(--text-muted)] border border-[#333333] rounded px-2 py-1 text-[11px] font-space-mono uppercase shrink-0" : "bg-[#30D158]/12 text-[#30D158] rounded-full px-2 py-0.5 text-[11px] font-bold uppercase shrink-0"}>
                             {scheduleLabels[Number(routine.scheduledDay)].toUpperCase()}
                           </span>
                         )
@@ -688,8 +688,8 @@ export const Workout = React.memo(function Workout({
                           isSelected
                             ? isNothing
                               ? "bg-[#D71921] border-2 border-[#D71921] text-white"
-                              : "bg-[#30D158] border-2 border-[#30D158] text-black"
-                            : "border-2 border-white/25 bg-black/40 text-transparent hover:border-white/40"
+                              : "bg-[#30D158] border-2 border-[#30D158] text-[#041008]"
+                            : "border-2 border-white/20 bg-white/[0.04] text-transparent hover:border-white/35"
                         }`}
                       >
                         <Check className={`w-4 h-4 stroke-[3] transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
@@ -773,7 +773,7 @@ export const Workout = React.memo(function Workout({
                               className={
                                 isNothing
                                   ? "bg-[#161616] border border-[#333333] rounded-xl p-1 flex flex-col gap-1"
-                                  : "bg-[var(--surface-modal)] border border-white/15 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] p-1 flex flex-col gap-1"
+                                  : "bg-[#121922] border border-white/[0.06] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.6)] p-1 flex flex-col gap-1"
                               }
                             >
                               <button
@@ -845,7 +845,7 @@ export const Workout = React.memo(function Workout({
                     className={
                       isNothing
                         ? "min-h-[44px] border border-[#333333] bg-transparent hover:border-[#666666] active:scale-[0.97] text-[#E8E8E8] font-space-mono uppercase tracking-[0.06em] text-[13px] font-bold py-2 rounded-full transition-[transform,border-color] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2 btn-caps"
-                        : "min-h-[44px] border border-white/10 bg-white/5 hover:bg-white/10 active:scale-[0.97] text-white text-[13px] font-semibold py-2 rounded-full transition-[transform,background-color] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
+                        : "min-h-[44px] bg-white/[0.055] hover:bg-white/[0.1] active:scale-[0.97] text-white text-[13px] font-semibold py-2 rounded-full transition-[transform,background-color] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
                     }
                   >
                     <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={isNothing ? 1.5 : 2} />
@@ -863,14 +863,10 @@ export const Workout = React.memo(function Workout({
                         ? `min-h-[44px] font-space-mono uppercase tracking-[0.06em] text-[13px] font-bold py-2 rounded-full transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 btn-caps ${
                             isToday ? "bg-[#D71921] text-white" : "bg-white text-black"
                           }`
-                        : `min-h-[44px] text-black text-[13px] font-bold py-2 rounded-full hover:opacity-90 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2 ${
-                            isToday
-                              ? "bg-[#30D158] font-black"
-                              : "bg-[#30D158]"
-                          }`
+                        : "min-h-[44px] bg-[#30D158] text-[#041008] text-[13px] font-extrabold py-2 rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
                     }
                   >
-                    <Play className={`w-3.5 h-3.5 translate-x-[1px] ${isNothing ? (isToday ? "fill-white" : "fill-black") : "fill-black"}`} />
+                    <Play className={`w-3.5 h-3.5 translate-x-[1px] ${isNothing ? (isToday ? "fill-white" : "fill-black") : "fill-[#041008]"}`} />
                     <span>{isToday ? (t("start_today_routine") || "Avvia Oggi") : (t("start") || "Inizia")}</span>
                   </button>
                 </div>
@@ -935,7 +931,7 @@ export const Workout = React.memo(function Workout({
               className={
                 isNothing
                   ? "max-w-[640px] mx-auto bg-[#161616] rounded-2xl p-4 flex items-center justify-between gap-2 border border-[#333333]"
-                  : "max-w-[640px] mx-auto bg-[var(--surface-raised)]/95 backdrop-blur-md rounded-3xl p-4 sm:px-6 flex items-center justify-between gap-2 border border-white/15 shadow-[0_20px_60px_rgba(0,0,0,0.85)]"
+                  : "max-w-[640px] mx-auto bg-[#121922]/95 backdrop-blur-md rounded-3xl p-4 sm:px-6 flex items-center justify-between gap-2 border border-white/[0.06] shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
               }
             >
               {/* Left: Close & Count */}
@@ -985,7 +981,7 @@ export const Workout = React.memo(function Workout({
                   transition={reduce ? reducedFade : pressTransition}
                   disabled={selectedRoutineIds.size === 0}
                   onClick={() => setIsBulkDeleteConfirmOpen(true)}
-                  className="min-h-[44px] px-4 rounded-full bg-[#FF453A]/15 hover:bg-[#FF453A]/25 border border-[#FF453A]/30 text-[#FF6961] font-bold text-[13px] flex items-center gap-2 transition-colors duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="min-h-[44px] px-4 rounded-full bg-[#FF453A]/14 hover:bg-[#FF453A]/22 text-[#FF6961] font-bold text-[13px] flex items-center gap-2 transition-colors duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Elimina</span>
@@ -1000,7 +996,7 @@ export const Workout = React.memo(function Workout({
                   className={
                     isNothing
                       ? "min-h-[44px] px-4 sm:px-6 rounded-full bg-[#D71921] hover:opacity-90 text-white font-space-mono uppercase font-bold text-[13px] flex items-center gap-2 transition-opacity duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed tabular-nums btn-caps"
-                      : "min-h-[44px] px-4 sm:px-6 rounded-full bg-[#30D158] hover:brightness-105 text-black font-extrabold text-[13px] flex items-center gap-2 transition-[filter,opacity] duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed tabular-nums"
+                      : "min-h-[44px] px-4 sm:px-6 rounded-full bg-[#30D158] hover:opacity-92 text-[#041008] font-extrabold text-[13px] flex items-center gap-2 transition-opacity duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed tabular-nums"
                   }
                 >
                   <Share2 className="w-4 h-4 stroke-[2.5]" />
@@ -1045,20 +1041,20 @@ export const Workout = React.memo(function Workout({
             className={
               isNothing
                 ? "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-lg bg-[#161616] hover:border-[#666666] active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out text-left border border-[#262626] cursor-pointer group"
-                : "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left border border-white/8 cursor-pointer group"
+                : "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out text-left cursor-pointer group"
             }
           >
             <div
               className={
                 isNothing
                   ? "w-12 h-12 rounded-lg bg-[#D71921]/15 border border-[#D71921]/30 flex items-center justify-center text-[var(--accent-text)] shrink-0"
-                  : "w-12 h-12 rounded-lg bg-[#30D158]/15 border border-[#30D158]/30 flex items-center justify-center text-[var(--accent-text)] shrink-0 shadow-sm"
+                  : "w-12 h-12 rounded-xl bg-[#30D158]/12 flex items-center justify-center text-[#30D158] shrink-0"
               }
             >
               <Upload className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-base font-bold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-text)]">
+              <div className="text-base font-bold text-[var(--text-primary)] transition-colors group-hover:text-[#30D158]">
                 {t("upload_routine_file") || "Carica File Scheda"}
               </div>
               <div className="text-[13px] text-[var(--text-muted)] mt-1 truncate">
@@ -1078,14 +1074,14 @@ export const Workout = React.memo(function Workout({
             className={
               isNothing
                 ? "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-lg bg-[#161616] hover:border-[#666666] active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out text-left border border-[#262626] cursor-pointer group"
-                : "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-2xl bg-white/6 hover:bg-white/10 active:scale-[0.97] transition-[transform,color,background-color,border-color,opacity] duration-150 ease-out text-left border border-white/8 cursor-pointer group"
+                : "w-full min-h-[44px] flex items-center gap-4 p-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out text-left cursor-pointer group"
             }
           >
             <div
               className={
                 isNothing
                   ? "w-12 h-12 rounded-lg bg-[#262626]/60 border border-[#333333] flex items-center justify-center text-[#E8E8E8] shrink-0"
-                  : "w-12 h-12 rounded-lg bg-[#0A84FF]/15 border border-[#0A84FF]/30 flex items-center justify-center text-[#0A84FF] shrink-0 shadow-sm"
+                  : "w-12 h-12 rounded-xl bg-white/[0.06] flex items-center justify-center text-white shrink-0"
               }
             >
               <LinkIcon className="w-6 h-6 stroke-[2.2]" />
@@ -1095,7 +1091,7 @@ export const Workout = React.memo(function Workout({
                 className={
                   isNothing
                     ? "text-base font-bold text-[var(--text-primary)] group-hover:text-white transition-colors"
-                    : "text-base font-bold text-[var(--text-primary)] group-hover:text-[#0A84FF] transition-colors"
+                    : "text-base font-bold text-[var(--text-primary)] group-hover:text-[#30D158] transition-colors"
                 }
               >
                 {t("import_routine_code") || "Incolla Testo o Codice"}
@@ -1116,7 +1112,7 @@ export const Workout = React.memo(function Workout({
             className={
               isNothing
                 ? "w-full mt-2 min-h-[48px] rounded-full bg-[#161616] border border-[#333333] hover:border-[#666666] active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out text-[#E8E8E8] font-space-mono uppercase font-bold text-[13px] flex items-center justify-center cursor-pointer btn-caps"
-                : "w-full mt-2 min-h-[48px] rounded-2xl bg-white/8 hover:bg-white/12 active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out text-white font-semibold text-base flex items-center justify-center cursor-pointer"
+                : "w-full mt-2 min-h-[48px] rounded-full bg-white/[0.06] hover:bg-white/[0.1] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out text-white font-semibold text-base flex items-center justify-center cursor-pointer"
             }
           >
             {t("cancel") || "Annulla"}

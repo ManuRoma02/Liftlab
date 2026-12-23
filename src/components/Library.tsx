@@ -56,10 +56,10 @@ const LibraryExerciseCard = React.memo(function LibraryExerciseCard({
       className={
         isNothing
           ? "w-full text-left nothing-card rounded-2xl overflow-hidden flex items-center p-3 gap-3 hover:border-[#333333] active:opacity-75 transition-[opacity,border-color] duration-150 ease-out group cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_104px]"
-          : "w-full text-left apple-glass-card rounded-3xl overflow-hidden flex items-center p-3 gap-3 hover:border-white/20 active:scale-[0.97] transition-[transform,border-color] duration-150 ease-out group cursor-pointer shadow-sm [content-visibility:auto] [contain-intrinsic-size:auto_104px]"
+          : "w-full text-left bg-[#0e141b] hover:bg-[#131b24] rounded-3xl overflow-hidden flex items-center p-4 gap-4 active:scale-[0.97] transition-[transform,background-color] duration-150 ease-out group cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_104px]"
       }
     >
-      <div className="flex-shrink-0 w-20 h-20 rounded-2xl overflow-hidden bg-white">
+      <div className="flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden bg-white">
         <ExerciseMedia exercise={ex} className="w-full h-full" />
       </div>
       <div className="flex flex-col justify-center flex-grow min-w-0">
@@ -72,8 +72,8 @@ const LibraryExerciseCard = React.memo(function LibraryExerciseCard({
         {ex.equipment && (
           <div className="flex items-center gap-1 mt-2">
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border text-[var(--text-muted)] tracking-wider uppercase truncate ${
-                isNothing ? "border-[#262626]" : "border-white/10"
+              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold text-[var(--text-muted)] tracking-wider uppercase truncate ${
+                isNothing ? "border border-[#262626]" : "bg-white/[0.045]"
               }`}
             >
               {ex.equipment}
@@ -265,10 +265,10 @@ export const Library = React.memo(function Library({
         onOpenSettings={onOpenSettings}
         metric={
           <span
-            className={`hidden sm:inline-flex text-[13px] font-bold uppercase tracking-wider tabular-nums rounded-full px-4 py-2 border text-[var(--accent-text)] ${
+            className={`hidden sm:inline-flex text-[13px] font-bold uppercase tracking-wider tabular-nums rounded-full px-4 py-2 ${
               isNothing
-                ? "bg-[#D71921]/14 border-[#D71921]/35 font-space-mono"
-                : "bg-[var(--accent-primary)]/12 border-[var(--accent-primary)]/25"
+                ? "bg-[#D71921]/14 border border-[#D71921]/35 text-[var(--accent-text)] font-space-mono"
+                : "bg-[#30D158]/12 text-[#30D158]"
             }`}
           >
             {isSearching ? (t("found_badge") || "{count} trovati").replace("{count}", String(filteredExercises.length)) : (t("featured_badge") || "In evidenza")}
@@ -284,25 +284,25 @@ export const Library = React.memo(function Library({
                   triggerHaptic("light");
                   setIsFilterOpen((prev) => !prev);
                 }}
-                className={`min-h-[44px] flex items-center gap-2 pl-3 pr-[9px] py-2 rounded-full text-[13px] font-bold border transition-[background-color,border-color,color,transform] duration-150 ease-out cursor-pointer ${
-                  isNothing ? "active:opacity-75" : "active:scale-[0.97]"
+                className={`min-h-[44px] flex items-center gap-2 pl-3 pr-[9px] py-2 rounded-full text-[13px] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out cursor-pointer ${
+                  isNothing ? "border active:opacity-75" : "active:scale-[0.97]"
                 } ${
                   filter !== "All"
                     ? isNothing
                       ? "bg-[#D71921]/15 border-[#D71921]/40 text-[var(--accent-text)]"
-                      : "bg-[var(--accent-primary)]/15 border-[var(--accent-primary)]/40 text-[var(--accent-text)]"
+                      : "bg-[#30D158]/14 text-[#30D158]"
                     : isNothing
                       ? "bg-[#111111] hover:bg-[#161616] border-[#262626] text-[#E8E8E8]"
-                      : "bg-[var(--surface-card)] hover:bg-[var(--surface-raised)] border-white/10 text-[var(--text-primary)]"
+                      : "bg-[#0e141b] hover:bg-white/[0.07] text-[var(--text-primary)]"
                 }`}
                 aria-haspopup="listbox"
                 aria-expanded={isFilterOpen}
               >
-                <Filter className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                <Filter className="w-3.5 h-3.5 text-[#30D158]" />
                 <span>{filter === "All" ? (t("all") || "Tutti") : (t(filter.toLowerCase()) || filter)}</span>
                 <span
                   className={`text-[11px] tabular-nums px-2 py-0.5 rounded-full text-[var(--text-muted)] ${
-                    isNothing ? "bg-[#161616]" : "bg-white/10"
+                    isNothing ? "bg-[#161616]" : "bg-white/[0.06]"
                   }`}
                 >
                   {categoryCounts[filter] ?? safeExercises.length}
@@ -343,7 +343,7 @@ export const Library = React.memo(function Library({
                         className={`pointer-events-auto w-full rounded-2xl p-2 max-h-72 overflow-y-auto overscroll-contain custom-scrollbar flex flex-col gap-1 border ${
                           isNothing
                             ? "bg-[#161616] border-[#333333]"
-                            : "bg-[var(--surface-modal)] border-white/16 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)]"
+                            : "bg-[#121922] border-white/[0.06] shadow-[0_12px_32px_rgba(0,0,0,0.6)]"
                         }`}
                       >
                         {availableCategories.map((cat) => {
@@ -365,8 +365,8 @@ export const Library = React.memo(function Library({
                                 isSelected
                                   ? isNothing
                                     ? "bg-[#D71921] text-white font-bold"
-                                    : "bg-[var(--accent-primary)] text-black font-extrabold"
-                                  : "text-[var(--text-primary)] hover:bg-white/8"
+                                    : "bg-[#30D158] text-[#041008] font-extrabold"
+                                  : "text-[var(--text-primary)] hover:bg-white/[0.06]"
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
@@ -383,8 +383,8 @@ export const Library = React.memo(function Library({
                                     isSelected
                                       ? isNothing
                                         ? "bg-black/25 text-white font-bold"
-                                        : "bg-black/20 font-extrabold"
-                                      : "bg-white/10 text-[var(--text-muted)]"
+                                        : "bg-black/15 text-[#041008] font-extrabold"
+                                      : "bg-white/[0.06] text-[var(--text-muted)]"
                                   }`}
                                 >
                                   {count}
@@ -412,7 +412,7 @@ export const Library = React.memo(function Library({
               className={`min-h-[44px] text-[13px] font-extrabold px-4 py-2 rounded-full hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer ml-auto shrink-0 ${
                 isNothing
                   ? "bg-[#D71921] text-white"
-                  : "bg-[var(--accent-primary)] text-black"
+                  : "bg-[#30D158] text-[#041008]"
               }`}
             >
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
@@ -439,7 +439,7 @@ export const Library = React.memo(function Library({
           className={`w-full min-h-[44px] rounded-2xl pl-12 pr-12 py-2 text-base text-[var(--text-primary)] focus:outline-none transition-colors placeholder:text-[var(--text-muted)] border ${
             isNothing
               ? "bg-[#111111] border-[#262626] focus:border-[#D71921]"
-              : "bg-[var(--surface-card)] border-white/10 focus:border-[var(--accent-primary)]/50"
+              : "bg-[#0e141b] border-transparent focus:border-[#30D158]/50"
           }`}
           placeholder={t("search") || "Cerca esercizi..."}
           aria-label={t("search") || "Cerca esercizi"}
@@ -509,10 +509,10 @@ export const Library = React.memo(function Library({
           Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={`skeleton-${idx}`}
-              className={`w-full text-left overflow-hidden flex p-4 gap-4 border ${
+              className={`w-full text-left overflow-hidden flex p-4 gap-4 ${
                 isNothing
-                  ? "nothing-card rounded-2xl border-[#262626] bg-[#111111]"
-                  : "apple-glass-card rounded-3xl border-white/8 bg-[var(--surface-card)] shadow-sm"
+                  ? "nothing-card rounded-2xl border border-[#262626] bg-[#111111]"
+                  : "rounded-3xl bg-[#0e141b]"
               }`}
             >
               <div
@@ -551,14 +551,14 @@ export const Library = React.memo(function Library({
             className={`col-span-full flex flex-col items-center justify-center gap-4 py-12 px-6 text-center ${
               isNothing
                 ? "nothing-card rounded-2xl"
-                : "apple-glass-card rounded-3xl"
+                : "bg-[#0e141b] rounded-3xl"
             }`}
           >
             <div
-              className={`w-14 h-14 rounded-2xl border flex items-center justify-center text-[var(--accent-text)] ${
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center text-[#30D158] ${
                 isNothing
-                  ? "bg-[#161616] border-[#262626]"
-                  : "bg-[var(--surface-raised)] border-white/10"
+                  ? "bg-[#161616] border border-[#262626]"
+                  : "bg-white/[0.045]"
               }`}
             >
               <Search className="w-7 h-7" strokeWidth={1.75} />
@@ -580,10 +580,10 @@ export const Library = React.memo(function Library({
                       setFilter("All");
                       setSelectedMuscle("All");
                     }}
-                    className={`min-h-[44px] px-6 py-2 rounded-full text-[13px] font-semibold cursor-pointer border transition-[transform,background-color,opacity] duration-150 ease-out ${
+                    className={`min-h-[44px] px-6 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-[transform,background-color,opacity] duration-150 ease-out ${
                       isNothing
-                        ? "bg-[#161616] hover:bg-[#222222] text-[#E8E8E8] border-[#333333] active:opacity-75"
-                        : "bg-[var(--surface-raised)] hover:bg-white/15 text-[var(--text-primary)] border-white/10 active:scale-[0.97]"
+                        ? "bg-[#161616] hover:bg-[#222222] text-[#E8E8E8] border border-[#333333] active:opacity-75"
+                        : "bg-white/[0.06] hover:bg-white/[0.1] text-[var(--text-primary)] active:scale-[0.97]"
                     }`}
                   >
                     {t("clear_filters") || "Azzera Filtri"}
@@ -595,10 +595,10 @@ export const Library = React.memo(function Library({
                     triggerHaptic("medium");
                     onAddExercise();
                   }}
-                  className={`min-h-[44px] px-6 py-2 rounded-full text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-[transform,opacity] duration-150 ease-out ${
+                  className={`min-h-[44px] px-6 py-2 rounded-full text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-[transform,opacity] duration-150 ease-out ${
                     isNothing
                       ? "bg-[#D71921] text-white active:opacity-75"
-                      : "bg-[var(--accent-primary)] text-black active:scale-[0.97]"
+                      : "bg-[#30D158] text-[#041008] active:scale-[0.97]"
                   }`}
                 >
                   <Plus className="w-4 h-4" strokeWidth={2.5} />

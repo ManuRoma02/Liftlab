@@ -174,7 +174,7 @@ export function ExerciseDetails({
         className={`console-topbar sticky top-0 w-full z-40 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] ${
           isNothing
             ? "bg-black border-b border-[#262626]"
-            : "bg-[var(--surface-bg)]/92 backdrop-blur-md border-b border-white/8"
+            : "bg-[var(--surface-bg)]/92 backdrop-blur-md border-b border-white/[0.06]"
         }`}
       >
         <button
@@ -204,7 +204,7 @@ export function ExerciseDetails({
               className={`min-h-[44px] font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1 shadow-sm cursor-pointer ${tapFeedbackClass} ${
                 isNothing
                   ? "bg-[#D71921] text-white"
-                  : "bg-[#30D158] text-black hover:brightness-105"
+                  : "bg-[#30D158] text-[#041008] font-extrabold hover:brightness-105"
               }`}
             >
               <Plus className="w-3.5 h-3.5" /> Add
@@ -223,7 +223,7 @@ export function ExerciseDetails({
             className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer ${tapFeedbackClass} ${
               isNothing
                 ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-[#666666]"
-                : "bg-[var(--surface-raised)] hover:bg-white/15 border border-white/10 text-white"
+                : "bg-[var(--surface-raised)] hover:bg-white/[0.10] border border-white/[0.06] text-white"
             }`}
             title="Watch tutorial on YouTube"
             aria-label="Watch tutorial on YouTube"
@@ -287,10 +287,10 @@ export function ExerciseDetails({
                     i === 0
                       ? isNothing
                         ? "bg-[#D71921]/15 text-[var(--accent-text)] border-[#D71921]/35"
-                        : "bg-[#30D158]/15 text-[var(--accent-text)] border-[#30D158]/30"
+                        : "bg-[#30D158]/14 text-[#30D158] border-[#30D158]/20"
                       : isNothing
                         ? "bg-[#111111] text-[#999999] border-[#262626]"
-                        : "bg-[var(--surface-card)] text-[var(--text-muted)] border-white/10"
+                        : "bg-[var(--surface-card)] text-[var(--text-muted)] border-white/[0.05]"
                   }`}
                 >
                   {i === 0 && <Check className="w-3.5 h-3.5" />}
@@ -304,7 +304,7 @@ export function ExerciseDetails({
                 className={`snap-start shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border text-[var(--accent-text)] ${
                   isNothing
                     ? "bg-[#D71921]/15 border-[#D71921]/35"
-                    : "bg-[#30D158]/15 border-[#30D158]/30"
+                    : "bg-[#30D158]/14 border-[#30D158]/20"
                 }`}
               >
                 <Check className="w-3.5 h-3.5" />
@@ -323,21 +323,21 @@ export function ExerciseDetails({
             className={`md:col-span-1 overflow-hidden flex flex-col min-h-[260px] relative ${
               isNothing
                 ? "nothing-card rounded-2xl"
-                : "apple-glass-card rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                : "bg-[#0e141b] border border-white/[0.06] rounded-3xl"
             }`}
           >
             <div
               className={`flex items-center justify-between gap-2 p-4 border-b ${
                 isNothing
                   ? "border-[#262626] bg-[#161616]"
-                  : "border-white/8 bg-[var(--surface-raised)]/50"
+                  : "border-white/[0.06] bg-[var(--surface-raised)]/40"
               }`}
             >
               <div
                 className={`flex p-1 border text-xs font-semibold ${
                   isNothing
                     ? "bg-[#080808] rounded-lg border-[#262626]"
-                    : "bg-[var(--surface-bg)]/70 rounded-full border-white/10"
+                    : "bg-[var(--surface-bg)]/80 rounded-full border-white/[0.06]"
                 }`}
               >
                 <button
@@ -353,7 +353,7 @@ export function ExerciseDetails({
                     visualMode === "demo"
                       ? isNothing
                         ? "bg-[#D71921] text-white"
-                        : "bg-[#30D158] text-black shadow-sm"
+                        : "bg-[#30D158] text-[#041008] font-extrabold"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -372,7 +372,7 @@ export function ExerciseDetails({
                     visualMode === "anatomy"
                       ? isNothing
                         ? "bg-[#D71921] text-white"
-                        : "bg-[#30D158] text-black shadow-sm"
+                        : "bg-[#30D158] text-[#041008] font-extrabold"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -382,7 +382,7 @@ export function ExerciseDetails({
               {ex.equipment && (
                 <span
                   className={`text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 py-1 rounded-full border truncate ${
-                    isNothing ? "bg-[#111111] border-[#262626]" : "bg-white/5 border-white/10"
+                    isNothing ? "bg-[#111111] border-[#262626]" : "bg-white/[0.05] border-white/[0.06]"
                   }`}
                 >
                   {ex.equipment}
@@ -469,7 +469,7 @@ export function ExerciseDetails({
                       className={`absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] tabular-nums text-[var(--text-muted)] border flex items-center gap-1 ${
                         isNothing
                           ? "bg-[#111111] border-[#262626]"
-                          : "bg-[var(--surface-modal)]/90 backdrop-blur-md border-white/10"
+                          : "bg-[var(--surface-modal)]/90 backdrop-blur-md border-white/[0.08]"
                       }`}
                     >
                       <span
@@ -498,7 +498,7 @@ export function ExerciseDetails({
                         className={`min-h-[44px] px-4 py-2 rounded-full text-[13px] font-semibold border flex items-center gap-2 cursor-pointer transition-colors duration-150 ease-out ${
                           isNothing
                             ? "bg-[#161616] hover:bg-[#222222] border-[#333333] text-[#E8E8E8]"
-                            : "bg-[var(--surface-modal)] hover:bg-white/10 border-white/15 text-[var(--text-primary)]"
+                            : "bg-[var(--surface-modal)] hover:bg-white/[0.10] border-white/[0.08] text-[var(--text-primary)]"
                         }`}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -518,7 +518,7 @@ export function ExerciseDetails({
                       className={`hit-slop-44 absolute bottom-2 right-2 px-2 py-1 rounded-full text-[11px] tabular-nums text-[var(--text-primary)] border flex items-center gap-1 cursor-pointer transition-colors ${
                         isNothing
                           ? "bg-[#161616] hover:bg-[#222222] border-[#333333]"
-                          : "bg-[var(--surface-modal)] hover:bg-black border-white/20"
+                          : "bg-[var(--surface-modal)] hover:bg-black border-white/[0.08]"
                       }`}
                       title="Ricarica GIF animata"
                     >
@@ -543,7 +543,7 @@ export function ExerciseDetails({
                     className={`min-h-[44px] absolute bottom-2 right-2 px-4 py-2 rounded-full text-[13px] font-semibold border flex items-center gap-2 cursor-pointer transition-colors duration-150 ease-out ${
                       isNothing
                         ? "bg-[#161616] hover:bg-[#222222] border-[#333333] text-[#E8E8E8]"
-                        : "bg-[var(--surface-modal)] hover:bg-black border-white/20 text-[var(--text-primary)]"
+                        : "bg-[var(--surface-modal)] hover:bg-black border-white/[0.08] text-[var(--text-primary)]"
                     }`}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -572,7 +572,7 @@ export function ExerciseDetails({
                 ]
               ).map((cue, i) => (
                 <li key={i} className="flex items-start gap-4">
-                  <span className="w-6 h-6 shrink-0 rounded-full bg-[var(--surface-raised)] border border-white/10 text-[var(--accent-text)] font-semibold tabular-nums text-[11px] flex items-center justify-center">
+                  <span className="w-6 h-6 shrink-0 rounded-full bg-[var(--surface-raised)] border border-white/[0.06] text-[#30D158] font-semibold tabular-nums text-[11px] flex items-center justify-center">
                     {i + 1}
                   </span>
                   <p className="text-[var(--text-primary)] text-sm leading-relaxed">{cue}</p>
@@ -586,12 +586,12 @@ export function ExerciseDetails({
             className={`md:col-span-2 p-4 sm:p-6 flex flex-col justify-between ${
               isNothing
                 ? "nothing-card rounded-2xl"
-                : "apple-glass-card rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                : "bg-[#0e141b] border border-white/[0.06] rounded-3xl"
             }`}
           >
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <Trophy className={`w-5 h-5 ${isNothing ? "text-[#D4A843]" : "text-[#FF9F0A]"}`} />
+                <Trophy className={`w-5 h-5 ${isNothing ? "text-[#D4A843]" : "text-[#30D158]"}`} />
                 <h3 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-wider">
                   {t("personal_records")}
                 </h3>
@@ -601,7 +601,7 @@ export function ExerciseDetails({
                   className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
                     isNothing
                       ? "bg-[#161616] border-[#262626]"
-                      : "bg-[var(--surface-raised)] border-white/10"
+                      : "bg-[var(--surface-raised)] border-white/[0.05]"
                   }`}
                 >
                   <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
@@ -618,7 +618,7 @@ export function ExerciseDetails({
                   className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
                     isNothing
                       ? "bg-[#161616] border-[#262626]"
-                      : "bg-[var(--surface-raised)] border-white/10"
+                      : "bg-[var(--surface-raised)] border-white/[0.05]"
                   }`}
                 >
                   <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
@@ -635,7 +635,7 @@ export function ExerciseDetails({
                   className={`rounded-2xl p-4 border flex flex-col justify-center text-center ${
                     isNothing
                       ? "bg-[#161616] border-[#262626]"
-                      : "bg-[var(--surface-raised)] border-white/10"
+                      : "bg-[var(--surface-raised)] border-white/[0.05]"
                   }`}
                 >
                   <p className="text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider mb-1">
@@ -660,7 +660,7 @@ export function ExerciseDetails({
           {/* Instructions Section */}
           <AccordionItem
             title={t("instructions")}
-            icon={<ClipboardList className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#0A84FF]"}`} />}
+            icon={<ClipboardList className={`w-5 h-5 ${isNothing ? "text-[#E8E8E8]" : "text-[#30D158]"}`} />}
             className="md:col-span-4"
           >
             <div className="grid md:grid-cols-2 gap-x-8 gap-y-4 mt-4">
@@ -676,10 +676,10 @@ export function ExerciseDetails({
               ).map((step, i) => (
                 <div key={i} className="flex gap-4">
                   <div
-                    className={`w-8 h-8 shrink-0 rounded-full border flex items-center justify-center font-bold text-xs tabular-nums text-[var(--accent-text)] ${
+                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-xs tabular-nums text-[#30D158] ${
                       isNothing
-                        ? "bg-[#D71921]/14 border-[#D71921]/35 font-space-mono"
-                        : "bg-[#30D158]/15 border-[#30D158]/30"
+                        ? "bg-[#D71921]/14 border border-[#D71921]/35 font-space-mono"
+                        : "bg-[#30D158]/14"
                     }`}
                   >
                     {i + 1}
@@ -717,7 +717,7 @@ export function ExerciseDetails({
                   className={`rounded-2xl p-4 flex flex-col items-center text-center gap-2 group cursor-pointer ${tapFeedbackClass} ${
                     isNothing
                       ? "bg-[#111111] border border-[#262626] hover:border-[#333333]"
-                      : "bg-[var(--surface-card)] border border-white/10 hover:border-white/20 shadow-sm"
+                      : "bg-[var(--surface-card)] border border-white/[0.05] hover:border-white/[0.12]"
                   }`}
                 >
                   <ExerciseMedia

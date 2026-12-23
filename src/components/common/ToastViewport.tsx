@@ -139,7 +139,7 @@ export function ToastViewport() {
               className={
                 isNothing
                   ? "pointer-events-auto flex items-center gap-2 px-4 py-2 max-w-sm rounded-lg border border-[#333333] bg-[var(--surface-modal)] cursor-pointer select-none active:opacity-75 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
-                  : "pointer-events-auto flex items-center gap-2 px-4 py-2 max-w-sm rounded-full border border-white/14 bg-[var(--surface-modal)] shadow-[0_12px_36px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] cursor-pointer select-none active:scale-[0.97] transition-transform duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  : "pointer-events-auto flex items-center gap-2 px-4 py-2 max-w-sm rounded-full border border-white/[0.06] bg-[var(--surface-modal)] shadow-[0_12px_36px_rgba(0,0,0,0.65)] cursor-pointer select-none active:scale-[0.97] transition-transform duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               }
             >
               {isNothing ? (
@@ -166,10 +166,10 @@ export function ToastViewport() {
                   <div
                     className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                       isError
-                        ? "bg-[#FF453A]/20 text-[#FF6961] border border-[#FF453A]/30"
+                        ? "bg-[#FF453A]/16 text-[#FF6961]"
                         : isSuccess
-                        ? "bg-[var(--accent-primary)]/20 text-[var(--accent-text)] border border-[var(--accent-primary)]/30"
-                        : "bg-[#0A84FF]/20 text-[#0A84FF] border border-[#0A84FF]/30"
+                        ? "bg-[#30D158]/16 text-[#30D158]"
+                        : "bg-white/[0.08] text-white/80"
                     }`}
                   >
                     {isError ? (
@@ -196,7 +196,7 @@ export function ToastViewport() {
                   className={
                     isNothing
                       ? "hit-slop-44 shrink-0 px-4 py-2 text-[13px] font-semibold tracking-tight text-[var(--accent-text)] hover:text-white cursor-pointer"
-                      : "hit-slop-44 shrink-0 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-[13px] font-semibold text-[var(--accent-text)] cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                      : "hit-slop-44 shrink-0 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[13px] font-semibold text-[#30D158] cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
                   }
                 >
                   {toast.action.label}
@@ -211,8 +211,8 @@ export function ToastViewport() {
                 }}
                 className={
                   isNothing
-                    ? "hit-slop-44 ml-1 text-[var(--text-muted)] hover:text-white p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-full cursor-pointer shrink-0"
-                    : "hit-slop-44 ml-1 text-white/70 hover:text-white rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer shrink-0"
+                    ? "hit-slop-44 min-w-[24px] min-h-[24px] flex items-center justify-center ml-1 text-[var(--text-muted)] hover:text-white p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-full cursor-pointer shrink-0"
+                    : "hit-slop-44 min-w-[24px] min-h-[24px] flex items-center justify-center ml-1 text-white/70 hover:text-white rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer shrink-0"
                 }
               >
                 <X className="w-3.5 h-3.5" />

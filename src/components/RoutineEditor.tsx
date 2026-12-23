@@ -222,11 +222,11 @@ const FloatingRestTimer = React.memo(function FloatingRestTimer({
           className="fixed bottom-0 left-0 w-full z-[150] px-margin-mobile py-4 pointer-events-auto"
           style={{ paddingBottom: "calc(max(env(safe-area-inset-bottom, 0px), 24px) + 12px)" }}
         >
-          <div className={isNothing ? "bg-[#111111] rounded-2xl px-4 py-2 sm:py-4 flex flex-col gap-2 border border-[#D71921]" : "bg-[var(--surface-modal)] rounded-2xl px-4 py-2 sm:py-3 flex flex-row items-center justify-between gap-2 border border-[var(--accent-primary)]/40 shadow-[0_16px_40px_rgba(0,0,0,0.85)]"}>
+          <div className={isNothing ? "bg-[#111111] rounded-2xl px-4 py-2 sm:py-4 flex flex-col gap-2 border border-[#D71921]" : "bg-[#0e141b] rounded-2xl px-4 py-2 sm:py-3 flex flex-row items-center justify-between gap-2 border border-white/[0.06] shadow-[0_12px_32px_rgba(0,0,0,0.65)]"}>
             <div className="flex flex-row items-center justify-between gap-2 w-full">
               {/* Single-row Left: Compact Circular Ring + Countdown */}
               <div className="flex items-center gap-2 min-w-0">
-                <div className={isNothing ? "w-9 h-9 rounded-lg bg-[#161616] text-[var(--accent-text)] border border-[#333333] flex items-center justify-center relative shrink-0" : "w-9 h-9 rounded-xl bg-[#30D158]/15 text-[#30D158] border border-[#30D158]/30 flex items-center justify-center relative shrink-0 shadow-sm"}>
+                <div className={isNothing ? "w-9 h-9 rounded-lg bg-[#161616] text-[var(--accent-text)] border border-[#333333] flex items-center justify-center relative shrink-0" : "w-9 h-9 rounded-full bg-[#30D158]/12 text-[#30D158] flex items-center justify-center relative shrink-0"}>
                   <Clock className={`w-4 h-4 absolute ${isNothing ? "text-[var(--accent-text)]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
                   <svg className="w-8 h-8 -rotate-90">
                     <circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="2" className={isNothing ? "text-[#222222]" : "text-white/10"} fill="none" />
@@ -258,7 +258,7 @@ const FloatingRestTimer = React.memo(function FloatingRestTimer({
                     triggerHaptic("light");
                     onAdjustRest(-15);
                   }}
-                  className={isNothing ? "min-h-[44px] min-w-[44px] px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333] active:scale-[0.97] transition-transform duration-150 ease-out tabular-nums" : "min-h-[44px] min-w-[44px] px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] text-[11px] font-bold cursor-pointer border border-white/10 tabular-nums"}
+                  className={isNothing ? "min-h-[44px] min-w-[44px] px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333] active:scale-[0.97] transition-transform duration-150 ease-out tabular-nums" : "min-h-[44px] min-w-[44px] px-2.5 bg-white/[0.045] hover:bg-white/[0.08] text-white/90 rounded-full flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] text-[11px] font-bold cursor-pointer border border-white/[0.06] tabular-nums"}
                 >
                   -15s
                 </button>
@@ -268,7 +268,7 @@ const FloatingRestTimer = React.memo(function FloatingRestTimer({
                     triggerHaptic("light");
                     onAdjustRest(30);
                   }}
-                  className={isNothing ? "min-h-[44px] min-w-[44px] px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333] active:scale-[0.97] transition-transform duration-150 ease-out tabular-nums" : "min-h-[44px] min-w-[44px] px-2.5 bg-white/8 hover:bg-white/15 text-white/90 rounded-lg flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] text-[11px] font-bold cursor-pointer border border-white/10 tabular-nums"}
+                  className={isNothing ? "min-h-[44px] min-w-[44px] px-2.5 bg-[#161616] hover:border-[#666666] text-[#E8E8E8] font-space-mono rounded-lg flex items-center justify-center text-[11px] font-bold cursor-pointer border border-[#333333] active:scale-[0.97] transition-transform duration-150 ease-out tabular-nums" : "min-h-[44px] min-w-[44px] px-2.5 bg-white/[0.045] hover:bg-white/[0.08] text-white/90 rounded-full flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] text-[11px] font-bold cursor-pointer border border-white/[0.06] tabular-nums"}
                 >
                   +30s
                 </button>
@@ -278,7 +278,7 @@ const FloatingRestTimer = React.memo(function FloatingRestTimer({
                     triggerHaptic("medium");
                     onAdjustRest(0, true);
                   }}
-                  className={isNothing ? "min-h-[44px] px-4 bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold rounded-full flex items-center gap-1 text-[11px] cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out btn-caps" : "min-h-[44px] px-4 bg-[var(--accent-primary)] text-black font-black rounded-lg flex items-center gap-1 transition-transform duration-150 ease-out active:scale-[0.97] text-[11px] uppercase tracking-wider cursor-pointer btn-caps"}
+                  className={isNothing ? "min-h-[44px] px-4 bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] font-bold rounded-full flex items-center gap-1 text-[11px] cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out btn-caps" : "min-h-[44px] px-4 bg-[#30D158] text-[#041008] font-bold rounded-full flex items-center gap-1 transition-transform duration-150 ease-out active:scale-[0.97] text-[11px] uppercase tracking-wider cursor-pointer btn-caps"}
                 >
                   <span>Salta</span>
                 </button>
@@ -366,10 +366,10 @@ const RegularSetRow = React.memo(function RegularSetRow({
           set.completed
             ? isNothing
               ? "bg-[#161616] border-[#D71921]"
-              : "bg-[#30D158]/10 border-[#30D158]/40 shadow-sm"
+              : "bg-[#30D158]/10 border-[#30D158]/25"
             : isNothing
               ? `bg-[var(--surface-bg)] border-[#262626] ${isAttachedChild ? "border-t-[#333333]" : ""}`
-              : `bg-[var(--surface-raised)] border-white/8 ${isAttachedChild ? "bg-white/[0.04] border-t-[#30D158]/20" : ""}`
+              : `bg-white/[0.045] border-white/[0.06] ${isAttachedChild ? "bg-white/[0.04] border-t-[#30D158]/20" : ""}`
         } ${isAttachedChild ? "-mt-2 rounded-t-none rounded-b-xl border-t-0" : nextIsAttachedChild ? "rounded-t-xl rounded-b-none" : "rounded-xl"}`}
       >
         <div className="col-span-2 flex flex-col items-center justify-center relative">
@@ -403,10 +403,10 @@ const RegularSetRow = React.memo(function RegularSetRow({
                 set.completed
                   ? isNothing
                     ? "bg-white text-black font-extrabold"
-                    : "bg-[#30D158] text-black font-extrabold"
+                    : "bg-[#30D158] text-[#041008] font-bold"
                   : isNothing
                     ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-white"
-                    : "bg-white/6 border border-white/10 text-[var(--text-muted)] hover:bg-white/10 hover:text-white hover:border-[#30D158]/40"
+                    : "bg-white/[0.045] border border-white/[0.06] text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white hover:border-[#30D158]/40"
               }`}
               aria-label={`Toggle set ${displaySetNumber} completion`}
             >
@@ -419,7 +419,7 @@ const RegularSetRow = React.memo(function RegularSetRow({
               )}
             </button>
           ) : (
-            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/5 border border-white/10 text-white text-xs font-bold flex items-center justify-center tabular-nums">
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/[0.045] border border-white/[0.06] text-white text-xs font-bold flex items-center justify-center tabular-nums">
               {displaySetNumber}
             </div>
           )}
@@ -484,7 +484,7 @@ const RegularSetRow = React.memo(function RegularSetRow({
                     <span
                       className={`text-[11px] font-bold uppercase tracking-wider px-1 rounded leading-tight tabular-nums ${
                         isOverload
-                          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm"
+                          ? "bg-[#30D158]/14 text-[#30D158]"
                           : "bg-white/5 text-on-surface-variant/80"
                       }`}
                     >
@@ -504,7 +504,7 @@ const RegularSetRow = React.memo(function RegularSetRow({
         <div className={`${showRpe ? "col-span-3" : "col-span-4"} relative flex items-center`}>
           <input
             aria-label={`Set ${displaySetNumber} ${isBodyweight ? "bodyweight" : unit}`}
-            className="w-full bg-[var(--surface-raised)] border border-white/10 rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158] focus:bg-[#1f2026] caret-[#30D158] focus:ring-1 focus:ring-[#30D158]/50 focus:outline-none transition-colors duration-150"
+            className="w-full bg-[#0e141b] border border-white/[0.06] rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158]/60 caret-[#30D158] focus:outline-none transition-colors duration-150"
             placeholder={isBodyweight ? "BW" : unit}
             type="text"
             inputMode="decimal"
@@ -527,7 +527,7 @@ const RegularSetRow = React.memo(function RegularSetRow({
         <div className={`${showRpe ? "col-span-2" : "col-span-3"} relative flex items-center`}>
           <input
             aria-label={`Set ${displaySetNumber} ${isTimed ? "seconds" : "reps"}`}
-            className="w-full bg-[var(--surface-raised)] border border-white/10 rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158] focus:bg-[#1f2026] caret-[#30D158] focus:ring-1 focus:ring-[#30D158]/50 focus:outline-none transition-colors duration-150"
+            className="w-full bg-[#0e141b] border border-white/[0.06] rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158]/60 caret-[#30D158] focus:outline-none transition-colors duration-150"
             placeholder={isTimed ? "Secs" : (t("reps_upper") || "Ripet.")}
             type="text"
             inputMode="numeric"
@@ -551,7 +551,7 @@ const RegularSetRow = React.memo(function RegularSetRow({
           <div className="col-span-2">
             <input
               aria-label={`Set ${displaySetNumber} RPE`}
-              className="w-full bg-[var(--surface-raised)] border border-white/10 rounded-lg text-white text-center min-h-[44px] py-2 px-0.5 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158] focus:bg-[#1f2026] caret-[#30D158] focus:outline-none transition-colors duration-150"
+              className="w-full bg-[#0e141b] border border-white/[0.06] rounded-lg text-white text-center min-h-[44px] py-2 px-0.5 text-base font-extrabold font-sans tabular-nums tracking-tight focus:border-[#30D158]/60 caret-[#30D158] focus:outline-none transition-colors duration-150"
               placeholder="RPE"
               type="text"
               inputMode="decimal"
@@ -668,7 +668,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
       }}
     >
       <div className="relative z-10 w-full">
-        <div className="apple-glass-card rounded-3xl p-6 relative transition-colors duration-150 hover:border-white/20">
+        <div className="bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 relative transition-colors duration-150">
           {/* Exercise Header */}
           <div className="mb-4 flex flex-col gap-4">
             {/* Row 1: Full-width Exercise Header */}
@@ -679,7 +679,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                   triggerHaptic("light");
                   onOpenDetail?.(ex);
                 }}
-                className="w-14 h-14 bg-[var(--surface-raised)] flex items-center justify-center rounded-xl border border-white/10 shrink-0 overflow-hidden cursor-pointer hover:border-[#30D158]/50 transition-[border-color,transform] duration-150 ease-out active:scale-[0.97]"
+                className="w-14 h-14 bg-white/[0.045] flex items-center justify-center rounded-xl border border-white/[0.06] shrink-0 overflow-hidden cursor-pointer hover:border-[#30D158]/40 transition-[border-color,transform] duration-150 ease-out active:scale-[0.97]"
                 title={t("view_exercise_details") || "Dettagli esercizio"}
                 aria-label={`Visualizza dettagli per ${ex.title}`}
               >
@@ -724,7 +724,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                       triggerHaptic("light");
                       onOpenPlateCalculator(ex);
                     }}
-                    className="min-h-[44px] px-4 rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out flex items-center gap-2 text-xs font-semibold text-white/90 border border-white/8 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-full bg-white/[0.045] hover:bg-white/[0.08] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out flex items-center gap-2 text-xs font-semibold text-white/90 border border-white/[0.06] cursor-pointer"
                     title={t("plate_calculator") || "Calcola dischi"}
                   >
                     <Disc className="w-3.5 h-3.5 text-[#30D158]" />
@@ -738,7 +738,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                     triggerHaptic("light");
                     onOpenWarmup(ex);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out flex items-center gap-2 text-xs font-semibold text-amber-400 border border-amber-500/20 cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-full bg-amber-500/10 hover:bg-amber-500/15 active:scale-[0.97] transition-[background-color,transform] duration-150 ease-out flex items-center gap-2 text-xs font-semibold text-amber-400 border border-amber-500/15 cursor-pointer"
                   title={t("warmup") || "Riscaldamento"}
                 >
                   <Flame className="w-3.5 h-3.5" />
@@ -796,7 +796,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                                 onCloseMenu();
                               }
                             }}
-                            className="pointer-events-auto w-full bg-[var(--surface-modal)] border border-white/15 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,1)] overflow-hidden"
+                            className="pointer-events-auto w-full bg-[#121922] border border-white/[0.06] rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.65)] overflow-hidden"
                           >
                             <button
                               type="button"
@@ -822,7 +822,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                                 }
                                 onCloseMenu();
                               }}
-                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                             >
                               <LinkIcon className={`w-4 h-4 ${ex.technique === "superset" ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"}`} />
                               <span>{ex.technique === "superset"
@@ -836,7 +836,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                                 onDuplicateExercise(ex.id);
                                 onCloseMenu();
                               }}
-                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                             >
                               <Copy className="w-4 h-4 text-[var(--text-muted)]" />
                               {t("duplicate") || "Duplica"}
@@ -848,7 +848,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
                                 onDeleteExercise(ex.id);
                                 onCloseMenu();
                               }}
-                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-[#FF6961] hover:bg-[#FF6961]/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                              className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-[#FF6961] hover:bg-[#FF6961]/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                             >
                               <Trash2 className="w-4 h-4" />
                               {t("delete") || "Elimina Esercizio"}
@@ -923,7 +923,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
             <label htmlFor={`notes-${ex.id}`} className="block text-[11px] font-bold tracking-[0.1em] text-on-surface-variant mb-1 uppercase">
               Exercise Notes
             </label>
-            <div className="bg-[var(--surface-raised)] border border-surface-variant rounded-xl overflow-hidden transition-colors focus-within:border-primary-fixed">
+            <div className="bg-white/[0.045] border border-white/[0.06] rounded-xl overflow-hidden transition-colors focus-within:border-[#30D158]/50">
               <textarea
                 id={`notes-${ex.id}`}
                 className="w-full bg-transparent border-none focus:ring-0 p-4 text-base text-on-surface placeholder:text-[var(--text-muted)] outline-none"
@@ -940,7 +940,7 @@ const RegularExerciseCard = React.memo(function RegularExerciseCard({
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-4 bg-[var(--surface-raised)] border border-white/10 rounded-xl px-4 py-2">
+          <div className="mt-4 flex items-center justify-between gap-4 bg-white/[0.045] border border-white/[0.06] rounded-xl px-4 py-2">
             <div className="flex items-center gap-2 text-on-surface-variant">
               <Clock className="w-4 h-4 text-primary-fixed" />
               <span className="text-[11px] font-black uppercase tracking-widest">
@@ -1074,11 +1074,11 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
         containIntrinsicSize: "auto 420px",
       }}
     >
-      <div className={`apple-glass-card rounded-3xl p-4 md:p-6 relative ${isNothing ? "border border-[#D71921]" : "border border-[#30D158]/35 bg-[var(--surface-card)] shadow-[0_16px_50px_rgba(0,0,0,0.5)]"}`}>
+      <div className={`rounded-3xl p-4 md:p-6 relative ${isNothing ? "bg-[var(--surface-card)] border border-[#D71921]" : "bg-[#0e141b] border border-[#30D158]/20"}`}>
         {/* Superset Top Header */}
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-[var(--accent-primary)]/20 border border-[var(--accent-primary)]/40 text-[var(--accent-text)] text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+            <span className="px-3 py-1 rounded-full bg-[#30D158]/12 text-[#30D158] text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
               <LinkIcon className="w-3.5 h-3.5" />
               {t("superset")} • {group.map((_, i) => `A${i + 1}`).join(" + ")}
             </span>
@@ -1106,7 +1106,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
             return (
               <div
                 key={ex.id}
-                className="bg-[var(--surface-raised)] border border-white/10 hover:border-[#30D158]/40 rounded-2xl p-4 flex flex-col justify-between gap-4 transition-colors duration-150"
+                className="bg-white/[0.045] border border-white/[0.06] hover:border-[#30D158]/30 rounded-2xl p-4 flex flex-col justify-between gap-4 transition-colors duration-150"
               >
                 <div className="flex items-start gap-4">
                   {/* Large GIF / Animation Box */}
@@ -1116,11 +1116,11 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                       triggerHaptic("light");
                       onOpenDetail?.(ex);
                     }}
-                    className="w-16 h-16 sm:w-20 sm:h-20 bg-[var(--surface-card)] rounded-xl overflow-hidden shrink-0 border border-white/15 cursor-pointer hover:border-[#30D158]/60 active:scale-[0.97] transition-[border-color,transform] duration-150 ease-out group relative"
+                    className="w-16 h-16 sm:w-20 sm:h-20 bg-[#0e141b] rounded-xl overflow-hidden shrink-0 border border-white/[0.06] cursor-pointer hover:border-[#30D158]/40 active:scale-[0.97] transition-[border-color,transform] duration-150 ease-out group relative"
                     title={t("view_exercise_details") || "Dettagli esercizio"}
                   >
                     <ExerciseMedia exercise={ex} className="w-full h-full object-cover" />
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-black/90 text-[var(--accent-text)] font-black text-xs border border-[var(--accent-primary)]/40 shadow-sm">
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-black/90 text-[#30D158] font-bold text-xs border border-[#30D158]/25">
                       {labelLetter}
                     </span>
                   </button>
@@ -1208,7 +1208,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                                       onCloseMenu();
                                     }
                                   }}
-                                  className="pointer-events-auto w-full bg-[var(--surface-modal)] border border-white/15 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,1)] overflow-hidden"
+                                  className="pointer-events-auto w-full bg-[#121922] border border-white/[0.06] rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.65)] overflow-hidden"
                                 >
                                   <button
                                     type="button"
@@ -1230,7 +1230,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                                       onOpenReorder();
                                       onCloseMenu();
                                     }}
-                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                                   >
                                     <ListOrdered className="w-4 h-4 text-[var(--accent-text)]" />
                                     <span>{t("reorder_exercises") || "Riordina / Sposta"}</span>
@@ -1242,7 +1242,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                                       onRemoveSuperset(ex.id);
                                       onCloseMenu();
                                     }}
-                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                                   >
                                     <LinkIcon className="w-4 h-4 text-[var(--accent-text)]" />
                                     <span>{t("remove_from_superset") || "Separa da Superset"}</span>
@@ -1254,7 +1254,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                                       onDuplicateExercise(ex.id);
                                       onCloseMenu();
                                     }}
-                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                                   >
                                     <Copy className="w-4 h-4 text-[var(--text-muted)]" />
                                     <span>{t("duplicate") || "Duplica"}</span>
@@ -1266,7 +1266,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                                       onDeleteExercise(ex.id);
                                       onCloseMenu();
                                     }}
-                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-[#FF6961] hover:bg-[#FF6961]/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/5"
+                                    className="w-full min-h-[44px] text-left px-4 py-3 text-[13px] font-bold text-[#FF6961] hover:bg-[#FF6961]/10 flex items-center gap-2 cursor-pointer transition-colors border-t border-white/[0.06]"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                     <span>{t("delete") || "Elimina Esercizio"}</span>
@@ -1289,7 +1289,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                     value={ex.notes || ""}
                     onChange={(e) => onUpdateExercise(ex.id, { notes: e.target.value })}
                     placeholder={`Note per ${labelLetter}...`}
-                    className="w-full bg-white/4 border border-white/8 focus:border-[var(--accent-primary)]/50 rounded-xl px-4 py-2 text-base text-white placeholder:text-[var(--text-muted)] outline-none transition-colors duration-150"
+                    className="w-full bg-[#0e141b] border border-white/[0.06] focus:border-[#30D158]/50 rounded-xl px-4 py-2 text-base text-white placeholder:text-[var(--text-muted)] outline-none transition-colors duration-150"
                   />
                 </div>
               </div>
@@ -1303,7 +1303,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
             return (
               <div
                 key={`round-${rIdx}`}
-                className="bg-[var(--surface-raised)] border border-white/8 rounded-2xl p-4 space-y-2"
+                className="bg-white/[0.045] border border-white/[0.06] rounded-2xl p-4 space-y-2"
               >
                 <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-[#30D158] mb-2">
                   <span>{t("superset_round") || "Giro"} {rIdx + 1}</span>
@@ -1325,8 +1325,8 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                       transition={ERROR_SHAKE_TRANSITION}
                       className={`grid grid-cols-12 gap-2 items-center p-2 rounded-xl transition-[background-color,border-color] duration-150 border ${
                         set.completed
-                          ? "bg-[#30D158]/10 border-[#30D158]/40 shadow-sm"
-                          : "bg-white/[0.04] border-white/6"
+                          ? "bg-[#30D158]/10 border-[#30D158]/25"
+                          : "bg-[#0e141b]/60 border-white/[0.06]"
                       }`}
                     >
                       {/* Set Badge & Ex tag */}
@@ -1343,10 +1343,10 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                               set.completed
                                 ? isNothing
                                   ? "bg-white text-black font-extrabold"
-                                  : "bg-[var(--accent-primary)] text-black font-extrabold shadow-sm"
+                                  : "bg-[#30D158] text-[#041008] font-bold"
                                 : isNothing
                                   ? "bg-[#161616] border border-[#333333] text-[#E8E8E8] hover:border-white"
-                                  : "bg-white/6 border border-white/10 text-white/80 hover:bg-white/10"
+                                  : "bg-white/[0.045] border border-white/[0.06] text-white/80 hover:bg-white/[0.08]"
                             }`}
                           >
                             {set.completed ? (
@@ -1377,7 +1377,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                       <div className="col-span-4 sm:col-span-3 relative flex items-center">
                         <input
                           aria-label={`${labelLetter} set ${rIdx + 1} ${isBodyweightExercise(ex) ? "bodyweight" : unit}`}
-                          className="w-full bg-[var(--surface-raised)] border border-white/10 rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold tabular-nums tracking-tight focus:border-[#30D158] focus:outline-none transition-colors duration-150"
+                          className="w-full bg-[#0e141b] border border-white/[0.06] rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold tabular-nums tracking-tight focus:border-[#30D158]/60 focus:outline-none transition-colors duration-150"
                           placeholder={isBodyweightExercise(ex) ? "BW" : unit}
                           type="text"
                           inputMode="decimal"
@@ -1392,7 +1392,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
                       <div className="col-span-4 sm:col-span-3 relative flex items-center">
                         <input
                           aria-label={`${labelLetter} set ${rIdx + 1} ${isTimedExercise(ex) ? "seconds" : "reps"}`}
-                          className="w-full bg-[var(--surface-raised)] border border-white/10 rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold tabular-nums tracking-tight focus:border-[#30D158] focus:outline-none transition-colors duration-150"
+                          className="w-full bg-[#0e141b] border border-white/[0.06] rounded-lg text-white text-center min-h-[44px] py-2 px-2 text-base font-extrabold tabular-nums tracking-tight focus:border-[#30D158]/60 focus:outline-none transition-colors duration-150"
                           placeholder={isTimedExercise(ex) ? "Secs" : (t("reps_upper") || "Ripet.")}
                           type="text"
                           inputMode="numeric"
@@ -1424,7 +1424,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
         </div>
 
         {/* Superset Bento Controls: Round Rest Timer & Actions */}
-        <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-[var(--surface-raised)] p-4 rounded-2xl border border-white/6">
+        <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white/[0.045] p-4 rounded-2xl border border-white/[0.06]">
           {/* Rest Timer Stepper */}
           <div className="flex items-center justify-between sm:justify-start gap-2">
             <div className="flex items-center gap-2 text-on-surface-variant">
@@ -1477,7 +1477,7 @@ const SupersetGroupCard = React.memo(function SupersetGroupCard({
               onClick={() => {
                 group.forEach((ex) => onAddSet(ex.id));
               }}
-              className="min-h-[44px] text-xs font-bold text-black bg-[#30D158] hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out flex items-center gap-2 px-4 py-2 rounded-xl cursor-pointer shadow-sm"
+              className="min-h-[44px] text-xs font-bold text-[#041008] bg-[#30D158] hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out flex items-center gap-2 px-4 py-2 rounded-full cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               {t("add_superset_round") || "Aggiungi Giro"}
@@ -3163,7 +3163,7 @@ export function RoutineEditor({
             animate={!reduce && shakeError === "save" ? { x: ERROR_SHAKE_X } : { x: 0 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={shakeError === "save" ? ERROR_SHAKE_TRANSITION : reduce ? reducedFade : pressTransition}
-            className={`premium-cta min-h-[44px] font-black rounded-full uppercase hover:brightness-110 transition-[filter,opacity] duration-150 tracking-wider btn-caps ${mode === "live" ? "px-4 py-2 text-[11px]" : "hidden md:inline-flex px-6 py-2.5 text-sm"} ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+            className={`premium-cta min-h-[44px] font-black rounded-full uppercase hover:opacity-92 transition-[background-color,opacity] duration-150 tracking-wider btn-caps ${mode === "live" ? "px-4 py-2 text-[11px]" : "hidden md:inline-flex px-6 py-2.5 text-sm"} ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
           >
             {isSaving ? (
               <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
@@ -3182,7 +3182,7 @@ export function RoutineEditor({
       {/* Main Canvas */}
       <main className="flex-grow p-margin-mobile md:p-margin-desktop max-w-[1280px] mx-auto w-full">
         {/* Routine Header */}
-        <div className="mb-6 flex flex-col md:flex-row justify-between items-stretch md:items-start gap-4 premium-panel rounded-2xl p-4 md:p-6 overflow-hidden relative">
+        <div className="mb-6 flex flex-col md:flex-row justify-between items-stretch md:items-start gap-4 bg-[#0e141b] border border-white/[0.06] rounded-3xl p-4 md:p-6 overflow-hidden relative">
           <div className="flex-1 min-w-0">
             <motion.div
               animate={!reduce && shakeError === "title" ? { x: ERROR_SHAKE_X } : { x: 0 }}
@@ -3205,7 +3205,7 @@ export function RoutineEditor({
             {mode === "live" && (
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 w-full">
                 {/* 1. Hero Live Stopwatch */}
-                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#333333] rounded-xl p-4 flex items-center justify-between" : "bg-[var(--surface-raised)] border border-[#30D158]/35 rounded-xl p-4 flex items-center justify-between"}>
+                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#333333] rounded-xl p-4 flex items-center justify-between" : "bg-white/[0.045] border border-[#30D158]/20 rounded-2xl p-4 flex items-center justify-between"}>
                   <div className="flex flex-col">
                     <span className={isNothing ? "nothing-bracket-label flex items-center gap-2 mb-1" : "text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] flex items-center gap-2"}>
                       <Clock className={`w-3 h-3 ${isNothing ? "text-[var(--accent-text)]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
@@ -3223,7 +3223,7 @@ export function RoutineEditor({
                 </div>
 
                 {/* 2. Completed Sets Progress */}
-                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#262626] rounded-xl p-4 flex flex-col justify-between" : "bg-[var(--surface-raised)] border border-white/10 rounded-xl p-4 flex flex-col justify-between"}>
+                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#262626] rounded-xl p-4 flex flex-col justify-between" : "bg-white/[0.045] border border-white/[0.06] rounded-2xl p-4 flex flex-col justify-between"}>
                   <div className="flex items-center justify-between">
                     <span className={isNothing ? "nothing-bracket-label" : "text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]"}>
                       {isNothing ? "[SET_LOG]" : (t("set") || "Serie")}
@@ -3264,7 +3264,7 @@ export function RoutineEditor({
                 </div>
 
                 {/* 3. Rest Timer Status & Steppers */}
-                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#262626] rounded-xl p-4 flex items-center justify-between" : "bg-[var(--surface-raised)] border border-white/10 rounded-xl p-4 flex items-center justify-between"}>
+                <div className={isNothing ? "bg-[var(--surface-raised)] border border-[#262626] rounded-xl p-4 flex items-center justify-between" : "bg-white/[0.045] border border-white/[0.06] rounded-2xl p-4 flex items-center justify-between"}>
                   <div className="flex flex-col">
                     <span className={isNothing ? "nothing-bracket-label mb-1" : "text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]"}>
                       {isNothing ? "[REST_TIMER]" : (t("rest_timer") || "Recupero")}
@@ -3276,7 +3276,7 @@ export function RoutineEditor({
                       isNothing={isNothing}
                     />
                   </div>
-                  <div className={isNothing ? "flex items-center gap-1 bg-[var(--surface-card)] border border-[#333333] rounded-lg p-1" : "flex items-center gap-1 bg-[var(--surface-card)] border border-white/10 rounded-full p-1"}>
+                  <div className={isNothing ? "flex items-center gap-1 bg-[var(--surface-card)] border border-[#333333] rounded-lg p-1" : "flex items-center gap-1 bg-[#0e141b] border border-white/[0.06] rounded-full p-1"}>
                     <button
                       type="button"
                       aria-label={t("decrease_rest") || "Decrease rest"}
@@ -3335,7 +3335,7 @@ export function RoutineEditor({
                   <span className="text-[11px] font-bold text-primary uppercase tracking-widest">
                     {t("rest_timer")}
                   </span>
-                  <div className="flex items-center gap-2 bg-[var(--surface-raised)] border border-white/10 rounded-full min-h-[44px] px-1">
+                  <div className="flex items-center gap-2 bg-white/[0.045] border border-white/[0.06] rounded-full min-h-[44px] px-1">
                     <button
                       type="button"
                       aria-label={t("decrease_rest") || "Decrease rest"}
@@ -3380,7 +3380,7 @@ export function RoutineEditor({
           </div>
         )}
         {mode === "live" && workoutLogs.length === 0 && !isGuideDismissed && (
-          <div className="mx-margin-mobile md:mx-margin-desktop mb-4 p-4 rounded-2xl bg-[var(--surface-card)] border border-[var(--accent-primary)]/35 shadow-sm relative flex flex-col gap-2">
+          <div className="mx-margin-mobile md:mx-margin-desktop mb-4 p-4 rounded-2xl bg-[#0e141b] border border-[#30D158]/20 relative flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#30D158]" />
@@ -3483,7 +3483,7 @@ export function RoutineEditor({
               type="button"
               onPointerDown={hapticPress("light")}
               onClick={() => openExerciseModal()}
-              className="w-full border-2 border-dashed border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container hover:bg-white/5 active:scale-[0.97] transition-[color,border-color,background-color,transform] duration-150 ease-out group cursor-pointer"
+              className="w-full border border-dashed border-white/[0.12] rounded-3xl p-6 flex flex-col items-center justify-center text-on-surface-variant hover:text-primary hover:border-[#30D158]/40 hover:bg-white/[0.045] active:scale-[0.97] transition-[color,border-color,background-color,transform] duration-150 ease-out group cursor-pointer"
             >
               <PlusCircle
                 className="w-8 h-8 mb-2 transition-colors"
@@ -3523,11 +3523,11 @@ export function RoutineEditor({
                   transition={reduce ? reducedFade : MODAL_TRANSITION}
                   style={exerciseModalSwipeStyle}
                   onClick={(e) => e.stopPropagation()}
-                  className={`bg-[var(--surface-modal)] border w-full max-w-2xl max-h-[82vh] flex flex-col shadow-2xl overflow-hidden ${
-                    isNothing ? "border-[#333333] rounded-2xl" : "border-surface-variant rounded-2xl"
+                  className={`border w-full max-w-2xl max-h-[82vh] flex flex-col shadow-[0_24px_64px_rgba(0,0,0,0.65)] overflow-hidden ${
+                    isNothing ? "bg-[var(--surface-modal)] border-[#333333] rounded-2xl" : "bg-[#0e141b] border-white/[0.06] rounded-3xl"
                   }`}
                 >
-            <div className={`p-4 border-b space-y-4 bg-[var(--surface-modal)] sticky top-0 rounded-t-xl z-10 ${isNothing ? "border-[#333333]" : "border-surface-variant"}`}>
+            <div className={`p-4 border-b space-y-4 sticky top-0 z-10 ${isNothing ? "bg-[var(--surface-modal)] border-[#333333]" : "bg-[#0e141b] border-white/[0.06]"}`}>
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-bold text-primary font-[var(--font-headline-md)]">
                   {replacingExerciseId ? (t("replace_exercise") || "Sostituisci Esercizio") : t("select_exercise")}
@@ -3571,10 +3571,17 @@ export function RoutineEditor({
                   </div>
                 );
               })()}
-              <div className="relative">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.blur();
+                }}
+                className="relative"
+              >
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                 <input
                   type="text"
+                  enterKeyHint="search"
                   aria-label={t("search") || "Search exercises"}
                   placeholder={t("search") || "Search exercises..."}
                   value={exerciseSearch}
@@ -3586,7 +3593,7 @@ export function RoutineEditor({
                       setFilterEquipment("All");
                     }
                   }}
-                  className="w-full bg-[var(--surface-raised)] border border-surface-variant rounded-lg pl-10 pr-10 py-2.5 text-base outline-none focus:border-primary-fixed transition-colors"
+                  className="w-full bg-white/[0.045] border border-white/[0.06] rounded-xl pl-10 pr-10 py-2.5 text-base outline-none focus:border-[#30D158]/60 transition-colors"
                 />
                 {exerciseSearch && (
                   <button
@@ -3598,7 +3605,7 @@ export function RoutineEditor({
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
-              </div>
+              </form>
 
               {/* Category Filter Pills */}
               <ExerciseFilterBar
@@ -3616,7 +3623,7 @@ export function RoutineEditor({
                     onClick={() => {
                       setIsEquipmentFilterOpen(!isEquipmentFilterOpen);
                     }}
-                    className="w-full min-h-[44px] flex items-center justify-between px-4 py-2 bg-[var(--surface-raised)] border border-surface-variant rounded-lg text-xs transition-colors hover:border-primary-fixed cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center justify-between px-4 py-2 bg-white/[0.045] border border-white/[0.06] rounded-xl text-xs transition-colors hover:border-[#30D158]/40 cursor-pointer"
                   >
                     <span className="flex items-center gap-2 truncate">
                       <span className="text-[11px] font-bold text-on-surface-variant uppercase">
@@ -3648,7 +3655,7 @@ export function RoutineEditor({
                               setIsEquipmentFilterOpen(false);
                             }
                           }}
-                          className="pointer-events-auto w-full bg-[var(--surface-modal)] border border-surface-variant rounded-lg shadow-xl py-1 max-h-[200px] overflow-y-auto overscroll-contain"
+                          className="pointer-events-auto w-full bg-[#121922] border border-white/[0.06] rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.65)] py-1 max-h-[200px] overflow-y-auto overscroll-contain"
                         >
                           {[
                             "All",
@@ -3713,7 +3720,7 @@ export function RoutineEditor({
                         type="button"
                         onPointerDown={hapticPress("light")}
                         onClick={() => addExercise(ex)}
-                        className="w-full flex items-center gap-4 p-4 rounded-lg border border-surface-variant bg-[var(--surface-card)] hover:border-primary-container hover:bg-[var(--surface-raised)] active:scale-[0.97] transition-[border-color,background-color,transform] duration-150 ease-out text-left cursor-pointer"
+                        className="w-full flex items-center gap-4 p-4 rounded-2xl border border-white/[0.06] bg-white/[0.045] hover:border-[#30D158]/30 hover:bg-white/[0.08] active:scale-[0.97] transition-[border-color,background-color,transform] duration-150 ease-out text-left cursor-pointer"
                       >
                         <ExerciseMedia
                           exercise={ex}
@@ -3748,7 +3755,7 @@ export function RoutineEditor({
                   type="button"
                   onPointerDown={hapticPress("light")}
                   onClick={() => setExerciseModalLimit((prev) => prev + 50)}
-                  className="w-full min-h-[44px] py-3 bg-[var(--surface-raised)] border border-surface-variant hover:border-primary-container rounded-xl text-xs font-bold text-primary uppercase tracking-wider active:scale-[0.97] transition-[border-color,transform] duration-150 ease-out cursor-pointer btn-caps"
+                  className="w-full min-h-[44px] py-3 bg-white/[0.045] border border-white/[0.06] hover:border-[#30D158]/40 rounded-full text-xs font-bold text-primary uppercase tracking-wider active:scale-[0.97] transition-[border-color,transform] duration-150 ease-out cursor-pointer btn-caps"
                 >
                   {t("load_more") || "Carica altri"} ({modalExerciseResults.length - exerciseModalLimit})
                 </button>
@@ -3840,7 +3847,7 @@ export function RoutineEditor({
             animate={!reduce && shakeError === "save" ? { x: ERROR_SHAKE_X } : { x: 0 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={shakeError === "save" ? ERROR_SHAKE_TRANSITION : reduce ? reducedFade : pressTransition}
-            className={`premium-cta w-full min-h-[48px] font-black rounded-2xl uppercase tracking-widest transition-[background-color,opacity] duration-150 ease-out px-6 py-4 text-sm flex items-center justify-center gap-2 btn-caps ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+            className={`premium-cta w-full min-h-[48px] font-bold rounded-full uppercase tracking-widest transition-[background-color,opacity] duration-150 ease-out px-6 py-4 text-sm flex items-center justify-center gap-2 btn-caps ${isSaving ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
           >
             {isSaving ? (
               <div className="flex items-center gap-2" role="status" aria-label={t("saving") || "Saving..."}>
@@ -3891,12 +3898,12 @@ export function RoutineEditor({
                   }
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className={`bg-[var(--surface-modal)] border w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-6 space-y-4 ${
-                  isNothing ? "border-[#333333] rounded-2xl" : "border-white/12 rounded-3xl"
+                className={`border w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-6 space-y-4 ${
+                  isNothing ? "bg-[var(--surface-modal)] border-[#333333] rounded-2xl" : "bg-[#0e141b] border-white/[0.06] rounded-3xl"
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.045] border border-white/[0.06] flex items-center justify-center text-amber-400 shrink-0">
                     <Flame className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
@@ -3910,8 +3917,8 @@ export function RoutineEditor({
                 </div>
 
                 {/* Warmup Sets Count Selector */}
-                <div className={`flex items-center justify-between gap-2 border rounded-xl px-4 py-2 ${
-                  isNothing ? "bg-[var(--surface-raised)] border-[#262626]" : "bg-[var(--surface-raised)] border-white/10"
+                <div className={`flex items-center justify-between gap-2 border rounded-2xl px-4 py-2 ${
+                  isNothing ? "bg-[var(--surface-raised)] border-[#262626]" : "bg-white/[0.045] border-white/[0.06]"
                 }`}>
                   <span className="text-xs font-bold text-[var(--text-muted)]">Quante serie:</span>
                   <div className="flex items-center gap-2">
@@ -3925,8 +3932,8 @@ export function RoutineEditor({
                         }}
                         className={`w-8 h-8 hit-slop-44 rounded-lg text-xs font-black tabular-nums active:scale-[0.97] transition-[background-color,color,transform] duration-150 ease-out cursor-pointer flex items-center justify-center ${
                           warmupSetsCount === count
-                            ? "bg-amber-400 text-black shadow-md"
-                            : "bg-white/5 text-white/70 hover:bg-white/10"
+                            ? "bg-amber-400 text-[#041008]"
+                            : "bg-white/[0.045] text-white/70 hover:bg-white/[0.08]"
                         }`}
                       >
                         {count}
@@ -3935,8 +3942,8 @@ export function RoutineEditor({
                   </div>
                 </div>
 
-                <div className={`border rounded-xl p-4 space-y-2 ${
-                  isNothing ? "bg-[var(--surface-raised)] border-[#262626]" : "bg-[var(--surface-raised)] border-white/10"
+                <div className={`border rounded-2xl p-4 space-y-2 ${
+                  isNothing ? "bg-[var(--surface-raised)] border-[#262626]" : "bg-white/[0.045] border-white/[0.06]"
                 }`}>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex justify-between tabular-nums">
                     <span>Target: {workingWeight} {unit}</span>
@@ -3956,7 +3963,7 @@ export function RoutineEditor({
                   <button
                     type="button"
                     onClick={() => setWarmupModalExercise(null)}
-                    className="flex-1 min-h-[44px] py-3 bg-white/10 hover:bg-white/15 text-white rounded-full font-semibold text-xs transition-[background-color,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
+                    className="flex-1 min-h-[44px] py-3 bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.06] text-white rounded-full font-semibold text-xs transition-[background-color,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
                   >
                     {t("cancel") || "Annulla"}
                   </button>
@@ -3966,7 +3973,7 @@ export function RoutineEditor({
                       handleGenerateWarmup(warmupModalExercise.id, warmupSetsCount);
                       setWarmupModalExercise(null);
                     }}
-                    className="flex-1 min-h-[44px] py-3 bg-amber-500 text-black rounded-full font-bold text-xs hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] shadow-sm flex items-center justify-center"
+                    className="flex-1 min-h-[44px] py-3 bg-amber-500 text-[#041008] rounded-full font-bold text-xs hover:opacity-92 transition-[opacity,transform] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
                   >
                     {t("add_warmup_sets") || "Aggiungi serie"}
                   </button>

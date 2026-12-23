@@ -117,13 +117,13 @@ export function PRListModal({
           className={
             isNothing
               ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
-              : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
+              : "bg-[var(--surface-modal)] border border-white/[0.06] rounded-3xl w-full max-w-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.72)] flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none"
           }
         >
           {/* Header */}
-          <div className={`p-4 sm:p-6 border-b ${isNothing ? "border-[#262626]" : "border-white/10"} flex justify-between items-center bg-[var(--surface-modal)] shrink-0`}>
+          <div className={`p-4 sm:p-6 border-b ${isNothing ? "border-[#262626]" : "border-white/[0.06]"} flex justify-between items-center bg-[var(--surface-modal)] shrink-0`}>
             <div className="flex items-center gap-4">
-              <div className={isNothing ? "w-10 h-10 bg-[#D71921]/15 border border-[#D71921]/30 rounded-lg flex items-center justify-center text-[var(--accent-text)]" : "w-10 h-10 bg-[#FF9F0A]/15 border border-[#FF9F0A]/25 rounded-2xl flex items-center justify-center text-[#FF9F0A]"}>
+              <div className={isNothing ? "w-10 h-10 bg-[#D71921]/15 border border-[#D71921]/30 rounded-lg flex items-center justify-center text-[var(--accent-text)]" : "w-10 h-10 bg-[#30D158]/12 rounded-2xl flex items-center justify-center text-[#30D158]"}>
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
@@ -140,7 +140,7 @@ export function PRListModal({
               type="button"
               onPointerDown={hapticPress("light")}
               onClick={onClose}
-              className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -148,7 +148,7 @@ export function PRListModal({
           </div>
 
           {/* Search & Category Filter Pills */}
-          <div className={`px-4 sm:px-6 pt-4 pb-2 border-b ${isNothing ? "border-[#262626] bg-[var(--surface-raised)]" : "border-white/6 bg-[var(--surface-raised)]"} shrink-0 flex flex-col gap-2`}>
+          <div className={`px-4 sm:px-6 pt-4 pb-2 border-b ${isNothing ? "border-[#262626] bg-[var(--surface-raised)]" : "border-white/[0.06] bg-[var(--surface-raised)]"} shrink-0 flex flex-col gap-2`}>
             <form
               className="relative"
               onSubmit={(e) => {
@@ -166,7 +166,7 @@ export function PRListModal({
                 className={`w-full min-h-[44px] bg-[var(--surface-card)] border py-2 pl-10 pr-10 text-base text-white placeholder-[var(--text-muted)] focus:outline-none transition-colors ${
                   isNothing
                     ? "rounded-lg border-[#262626] focus:border-[#D71921]"
-                    : "rounded-xl border-white/10 focus:border-[#30D158]"
+                    : "rounded-xl border-white/[0.06] focus:border-[#30D158]/60"
                 }`}
               />
               {search.length > 0 && (
@@ -211,7 +211,7 @@ export function PRListModal({
                       setSearch("");
                       setSelectedCategory("All");
                     }}
-                    className="mt-4 min-h-[44px] px-4 py-2 bg-white/8 hover:bg-white/12 border border-white/10 text-[13px] font-semibold text-white rounded-full active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer"
+                    className="mt-4 min-h-[44px] px-4 py-2 bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.06] text-[13px] font-semibold text-white rounded-full active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out cursor-pointer"
                   >
                     {t("clear_search") || "Azzera filtri"}
                   </button>
@@ -223,7 +223,7 @@ export function PRListModal({
                   <div
                     key={ex.id}
                     className={`bg-[var(--surface-card)] border p-4 flex flex-col gap-2 ${
-                      isNothing ? "border-[#262626] rounded-xl" : "border-white/6 rounded-2xl"
+                      isNothing ? "border-[#262626] rounded-xl" : "border-white/[0.05] rounded-2xl"
                     }`}
                   >
                     <div className="flex items-center gap-4">
@@ -285,7 +285,7 @@ export function PRListModal({
                       triggerHaptic("light");
                       setVisibleLimit((prev) => prev + 24);
                     }}
-                    className="min-h-[44px] py-2 px-4 rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.97] text-[13px] font-semibold text-white/80 hover:text-white transition-[transform,color,background-color] duration-150 ease-out cursor-pointer text-center tabular-nums"
+                    className="min-h-[44px] py-2 px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] active:scale-[0.97] text-[13px] font-semibold text-white/80 hover:text-white transition-[transform,color,background-color] duration-150 ease-out cursor-pointer text-center tabular-nums"
                   >
                     {t("load_more") || "Carica altri"} ({allDisplayExercises.length - visibleLimit} {t("remaining") || "rimanenti"})
                   </button>

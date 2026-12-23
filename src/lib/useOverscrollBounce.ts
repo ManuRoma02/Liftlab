@@ -221,9 +221,14 @@ export function useOverscrollBounce(
         lastTouchTime = now;
       }
 
-      if (!pulling && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
-        startY = null;
-        return;
+      if (!pulling) {
+        if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 6) {
+          startY = null;
+          return;
+        }
+        if (Math.abs(dy) <= 12 || Math.abs(dy) <= Math.abs(dx) * 1.15) {
+          return;
+        }
       }
 
       const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;

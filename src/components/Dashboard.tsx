@@ -430,6 +430,8 @@ export const Dashboard = React.memo(
 
     return (
       <main className="px-margin-mobile md:px-margin-desktop py-stack-lg pb-6 flex flex-col gap-stack-lg max-w-[1280px] mx-auto w-full">
+        {/* Above-the-fold Athletic Ring Hero — keeps customizable stats strictly below the fold */}
+        <div className="min-h-[calc(100dvh-170px)] flex flex-col justify-between gap-6">
         {/* Top Header Bar */}
         <header className="flex items-center justify-between px-1 pt-1 pb-1">
           <div className="flex items-center gap-2">
@@ -492,105 +494,121 @@ export const Dashboard = React.memo(
           </div>
         </header>
 
-        {/* Weekly Training Calendar Card */}
-        <section className={isNothing ? "nothing-card rounded-2xl overflow-hidden relative p-4 sm:p-6" : "apple-glass-card rounded-3xl overflow-hidden relative p-4 sm:p-6"}>
-          <div className="relative z-10">
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-2">
-                <Calendar className={`w-4 h-4 ${isNothing ? "text-[#999999]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
-                <h2 className={isNothing ? "nothing-bracket-label" : "text-[13px] font-bold text-white tracking-wide"}>
-                  {isNothing ? `[${t("this_week")}]` : t("this_week")}
-                </h2>
-              </div>
-              <span className={isNothing ? "font-space-mono text-[11px] uppercase tracking-[0.06em] text-[#E8E8E8] tabular-nums" : "text-[13px] font-semibold text-[#30D158] tabular-nums"}>
-                {selectedActivities.length > 0
-                  ? (t("logged_count") || "{count} completati").replace("{count}", String(selectedActivities.length))
-                  : (t("no_log_day") || "Nessun allenamento")}
-              </span>
-            </div>
-            <div className="flex items-stretch justify-between w-full gap-1 sm:gap-2">
-              {days.map((day, idx) => {
-                const dayActivities = activityData[idx] || [];
-                const hasWorkout = dayActivities.length > 0;
-                const isToday = idx === todayIndex;
-                const isSelected = idx === selectedDayIndex;
+        {/* Weekly Training Calendar Strip — borderless open canvas (Whoop / Oura feel) */}
+        <section className="px-1">
+          <div className="flex items-stretch justify-between w-full gap-1 sm:gap-2">
+            {days.map((day, idx) => {
+              const dayActivities = activityData[idx] || [];
+              const hasWorkout = dayActivities.length > 0;
+              const isToday = idx === todayIndex;
+              const isSelected = idx === selectedDayIndex;
 
-                return (
-                  <motion.button
-                    key={idx}
-                    type="button"
-                    whileTap={reduce || isNothing ? undefined : PRESS_TAP}
-                    transition={pressAnim}
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setSelectedDayIndex(idx);
-                    }}
-                    className={`flex flex-col items-center justify-start gap-2 transition-colors duration-200 flex-1 min-w-0 min-h-[44px] py-2 ${
-                      isNothing ? "rounded-lg" : "rounded-xl"
-                    } relative cursor-pointer ${
-                      isNothing
-                        ? isSelected
-                          ? "bg-white text-black z-10 font-bold"
-                          : isToday
-                            ? "bg-[#161616] border border-[#D71921] text-white"
-                            : "hover:bg-[#161616] border border-transparent text-[#999999]"
-                        : isSelected
-                          ? "bg-[#30D158] text-black z-10 font-bold"
-                          : isToday
-                            ? "bg-[#30D158]/15 border border-[#30D158]/35 text-[#30D158]"
-                            : "hover:bg-white/5 border border-transparent text-[var(--text-muted)]"
+              return (
+                <motion.button
+                  key={idx}
+                  type="button"
+                  whileTap={reduce ? undefined : PRESS_TAP}
+                  transition={pressAnim}
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setSelectedDayIndex(idx);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-1.5 transition-colors duration-150 flex-1 min-w-0 min-h-[52px] py-2 rounded-2xl relative cursor-pointer ${
+                    isSelected
+                      ? "bg-[#30D158]/16 text-[#30D158]"
+                      : isToday
+                        ? "text-[#30D158]"
+                        : "hover:bg-white/[0.04] text-[var(--text-muted)]"
+                  }`}
+                >
+                  <span
+                    className={`text-[11px] font-bold uppercase tracking-[0.04em] ${
+                      isSelected || isToday ? "text-[#30D158]" : "text-[var(--text-muted)]"
                     }`}
                   >
-                    <span
-                      className={`text-[11px] font-bold uppercase tracking-tight ${
-                        isNothing
-                          ? isSelected ? "text-black" : isToday ? "text-white" : "text-[#999999]"
-                          : isSelected ? "text-black" : isToday ? "text-[#30D158]" : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      {day.label}
-                    </span>
-                    <div
-                      className={`relative w-7 h-7 ${isNothing ? "rounded" : "rounded-lg"} flex items-center justify-center text-[13px] font-bold tabular-nums transition-colors ${
-                        isNothing
-                          ? hasWorkout
-                            ? isSelected
-                              ? "bg-black text-white"
-                              : "bg-[#D71921] text-white"
-                            : isSelected
-                              ? "bg-black/15 text-black"
-                              : "bg-[#161616] text-[#999999]"
-                          : hasWorkout
-                            ? isSelected
-                              ? "bg-black text-[#30D158]"
-                              : "bg-[#30D158]/20 text-[#30D158]"
-                            : isSelected
-                              ? "bg-black/20 text-black"
-                              : "bg-white/5 text-[var(--text-muted)]"
-                      }`}
-                    >
-                      {hasWorkout ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : day.dateNumber}
-                    </div>
-                    {isToday && (
-                      <span className={`max-w-full px-2 py-1 rounded-full text-[11px] font-black uppercase tracking-wider leading-tight text-center break-words ${
-                        isNothing
-                          ? "bg-[#D71921] text-white"
-                          : isSelected ? "bg-black text-[#30D158]" : "bg-white/10 text-white"
-                      }`}>
-                        {t("today")}
-                      </span>
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
+                    {day.label}
+                  </span>
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] font-bold tabular-nums transition-colors ${
+                      hasWorkout
+                        ? isSelected
+                          ? "bg-[#30D158] text-black"
+                          : "bg-[#30D158]/20 text-[#30D158]"
+                        : isSelected
+                          ? "bg-[#30D158] text-black"
+                          : isToday
+                            ? "text-[#30D158]"
+                            : "text-white/80"
+                    }`}
+                  >
+                    {hasWorkout ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : day.dateNumber}
+                  </div>
+                </motion.button>
+              );
+            })}
           </div>
         </section>
-        {/* ── UNIFIED BENTO TRAINING COCKPIT (Next Workout + History + Weekly Goal) ── */}
+
+        {/* ── ATHLETIC RING HERO (Whoop / Oura Open Canvas) ────────────────── */}
         <section
           data-testid="bento-training-hub"
-          className={isNothing ? "nothing-card rounded-2xl p-4 sm:p-6 flex flex-col gap-4 relative overflow-hidden" : "apple-glass-card rounded-3xl p-4 sm:p-6 flex flex-col gap-4 relative overflow-hidden"}
+          className="relative flex flex-col items-center gap-6 py-2"
         >
+          {/* Ambient radial aura behind ring */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full"
+            style={{
+              background: "radial-gradient(circle, rgba(48,209,88,0.14) 0%, rgba(48,209,88,0.03) 55%, transparent 75%)",
+            }}
+          />
+
+          {/* Sculptural Weekly Goal Ring (tap to edit goal) */}
+          <motion.button
+            type="button"
+            data-testid="weekly-goal-card"
+            whileTap={reduce ? undefined : PRESS_TAP}
+            transition={pressAnim}
+            onClick={() => {
+              triggerHaptic("light");
+              setEditableGoal(weeklyGoal);
+              setIsGoalModalOpen(true);
+            }}
+            className="relative w-48 h-48 flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
+            aria-label={`${t("weekly_goal") || "Obiettivo"} ${workoutsThisWeek}/${weeklyGoal}`}
+          >
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="2" strokeDasharray="2 8" />
+              <circle cx="100" cy="100" r="76" fill="none" stroke="rgba(48,209,88,0.14)" strokeWidth="11" />
+              <circle
+                cx="100"
+                cy="100"
+                r="76"
+                fill="none"
+                stroke="#30D158"
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 76}
+                strokeDashoffset={2 * Math.PI * 76 * (1 - Math.max(goalProgress, 0.015))}
+                style={reduce ? undefined : { transition: "stroke-dashoffset 0.25s ease-out" }}
+              />
+              <circle cx="100" cy="100" r="61" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="2" />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span data-testid="weekly-goal-progress" className="text-[44px] font-black leading-none tracking-[-0.04em] text-white tabular-nums">
+                {workoutsThisWeek}
+                <span className="text-2xl font-semibold text-[var(--text-muted)]">/{weeklyGoal}</span>
+              </span>
+              <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#30D158]">
+                {t("weekly_goal") || "Obiettivo"}
+              </span>
+              <span className="text-[12px] font-medium text-[var(--text-muted)] tabular-nums">
+                {goalProgress >= 1
+                  ? (t("goal_reached_badge") || "Raggiunto")
+                  : (t("workouts_left") || "{count} rimanenti").replace("{count}", String(weeklyGoal - workoutsThisWeek))}
+              </span>
+            </div>
+          </motion.button>
 
           {/* 1. UPPER HERO BLOCK: Next Workout / Today Activity / Day View */}
           {selectedActivities.length > 0 ? (
@@ -671,61 +689,50 @@ export const Dashboard = React.memo(
               </button>
             </div>
           ) : nextRoutine ? (
-            /* Case C: Today, no workout yet, routine scheduled */
-            <div className={isNothing ? "relative z-10 bg-[#161616] border border-[#262626] rounded-xl p-4 sm:p-6 flex flex-col gap-4 group" : "relative z-10 bg-[var(--surface-raised)] border border-white/[0.08] rounded-xl p-4 sm:p-6 flex flex-col gap-4 group"}>
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("medium");
-                    onStartLiveWorkout(nextRoutine.id);
-                  }}
-                  className="min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-lg"
-                >
-                  <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate group-hover:text-[#30D158] transition-colors">
-                    {nextRoutine.name}
-                  </h3>
-                  <div className="flex items-center gap-2 text-[13px] text-[var(--text-muted)] mt-1 font-medium tabular-nums">
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
-                      {nextRoutine.duration} min
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="flex items-center gap-1.5">
-                      <ClipboardList className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
-                      {Number(nextRoutine?.exercises?.length ?? 0) === 1
-                        ? (t("one_exercise") || "1 esercizio")
-                        : `${nextRoutine?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`}
-                    </span>
-                  </div>
-                </button>
+            /* Case C: Today, no workout yet, routine scheduled — open borderless layout */
+            <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center gap-4 px-1">
+              <div>
+                <h3 className="text-[28px] font-black text-white tracking-[-0.03em] leading-tight">
+                  {nextRoutine.name}
+                </h3>
+                <div className="flex items-center justify-center gap-3 text-[14px] text-[var(--text-muted)] mt-2 font-medium tabular-nums">
+                  <span>{nextRoutine.duration} min</span>
+                  <span className="w-1 h-1 rounded-full bg-[#30D158]" aria-hidden="true" />
+                  <span>
+                    {Number(nextRoutine?.exercises?.length ?? 0) === 1
+                      ? (t("one_exercise") || "1 esercizio")
+                      : `${nextRoutine?.exercises?.length ?? 0} ${t("exercises") || "esercizi"}`}
+                  </span>
+                </div>
+              </div>
 
+              <div className="w-full flex flex-col items-center gap-2">
                 <motion.button
                   type="button"
-                  whileTap={reduce || isNothing ? undefined : PRESS_TAP}
+                  whileTap={reduce ? undefined : PRESS_TAP}
                   transition={pressAnim}
                   onClick={() => {
                     triggerHaptic("medium");
                     onStartLiveWorkout(nextRoutine.id);
                   }}
-                  className={isNothing ? "bg-[#D71921] text-white font-space-mono uppercase tracking-[0.06em] btn-caps font-bold text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:opacity-90 duration-150 ease-out transition-opacity flex items-center gap-2 cursor-pointer shrink-0" : "bg-[#30D158] text-black font-black text-[13px] px-4 py-2 min-h-[44px] rounded-full hover:brightness-105 duration-150 ease-out transition-[color,background-color,border-color,opacity] flex items-center gap-2 cursor-pointer shrink-0"}
+                  className="w-full min-h-[54px] rounded-full bg-[#30D158] text-[#041008] font-extrabold text-base tracking-[-0.01em] hover:opacity-92 transition-opacity duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Play className={`w-3.5 h-3.5 translate-x-[1px] ${isNothing ? "fill-white" : "fill-black"}`} />
-                  <span>Avvia</span>
+                  <Play className="w-4 h-4 fill-[#041008] translate-x-[1px]" />
+                  <span>{t("start_workout") || "Avvia allenamento"}</span>
                 </motion.button>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("light");
-                  onStartLiveWorkout("empty");
-                }}
-                className={isNothing ? "w-full min-h-[44px] py-2 px-4 rounded-lg border border-[#262626] text-[13px] font-bold text-[#E8E8E8] hover:border-[#3A3A3A] flex items-center justify-center gap-2 cursor-pointer transition-colors" : "w-full min-h-[44px] py-2 px-4 rounded-lg bg-white/[0.05] border border-white/[0.08] text-[13px] font-bold text-[var(--accent-text)] hover:bg-white/[0.09] flex items-center justify-center gap-2 cursor-pointer transition-colors"}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t("start_empty") || "Allenamento libero"}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    onStartLiveWorkout("empty");
+                  }}
+                  className="min-h-[44px] px-4 rounded-full text-[14px] font-semibold text-white/80 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t("start_empty") || "Allenamento libero"}</span>
+                </button>
+              </div>
             </div>
           ) : (
             /* Case D: Today, no routine scheduled */
@@ -769,136 +776,68 @@ export const Dashboard = React.memo(
             </div>
           )}
 
-          {/* 2. LOWER BENTO SUB-GRID: Storico & Obiettivo Settimanale */}
+          {/* 2. OPEN 3-COLUMN METRICS STRIP — zero card boxes, crisp hairlines only */}
           <div
             data-testid="streak-goals-widget"
-            className="grid grid-cols-2 gap-2 sm:gap-4 relative z-10"
+            className="w-full pt-5 border-t border-white/[0.07] grid grid-cols-3 text-center relative z-10"
           >
-            {/* Cell 1: Storico */}
             <motion.button
               type="button"
-              whileTap={reduce || isNothing ? undefined : PRESS_TAP}
+              data-testid="streak-card"
+              whileTap={reduce ? undefined : PRESS_TAP}
               transition={pressAnim}
               onClick={() => {
                 triggerHaptic("light");
                 setIsStreakModalOpen(true);
               }}
-              data-testid="streak-card"
-              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-[var(--surface-raised)] hover:bg-white/[0.08] border border-white/[0.07] rounded-xl p-4 flex flex-col justify-between text-left cursor-pointer transition-[color,background-color,border-color,opacity] duration-150 ease-out group relative overflow-hidden"}
+              className="flex flex-col items-center justify-center gap-1 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158] rounded-xl"
             >
-              <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2 text-[var(--text-muted)]">
-                  <Calendar className={`w-3.5 h-3.5 ${isNothing ? "text-[#999999]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
-                  <span className={isNothing ? "nothing-bracket-label" : "text-[11px] font-extrabold uppercase tracking-wider"}>
-                    {isNothing ? "[HISTORY]" : ((t("history") !== "history" && t("history")) || "Storico")}
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:translate-x-0.5 transition-transform" />
-              </div>
-
-              <div className="mt-2">
-                <div className="flex items-baseline gap-2">
-                  <span
-                    data-testid="streak-count"
-                    className={`text-3xl sm:text-4xl font-black leading-none ${isNothing ? "hero-metric" : "tabular-nums"} ${
-                      workoutLogs.length > 0 ? "text-white" : "text-[var(--text-muted)]"
-                    }`}
-                  >
-                    {workoutLogs.length}
-                  </span>
-                  <span className="text-[13px] text-[var(--text-muted)] font-semibold">
-                    {workoutLogs.length === 1
-                      ? ((t("workout_singular") !== "workout_singular" && t("workout_singular")) || "allenamento")
-                      : ((t("workouts_plural") !== "workouts_plural" && t("workouts_plural")) || "allenamenti")}
-                  </span>
-                </div>
-              </div>
+              <span data-testid="streak-count" className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
+                {workoutLogs.length}
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+                {t("sessions") || "Sessioni"}
+              </span>
             </motion.button>
 
-            {/* Cell 2: Obiettivo Settimanale */}
             <motion.button
               type="button"
-              whileTap={reduce || isNothing ? undefined : PRESS_TAP}
+              whileTap={reduce ? undefined : PRESS_TAP}
               transition={pressAnim}
               onClick={() => {
                 triggerHaptic("light");
-                setEditableGoal(weeklyGoal);
-                setIsGoalModalOpen(true);
+                navigateTo("progress");
               }}
-              data-testid="weekly-goal-card"
-              className={isNothing ? "bg-[#161616] hover:border-[#333333] border border-[#262626] rounded-xl p-4 flex flex-col justify-between text-left cursor-pointer transition-colors group relative overflow-hidden" : "bg-[var(--surface-raised)] hover:bg-white/[0.08] border border-white/[0.07] rounded-xl p-4 flex flex-col justify-between text-left cursor-pointer transition-[color,background-color,border-color,opacity] duration-150 ease-out group relative overflow-hidden"}
+              className="flex flex-col items-center justify-center gap-1 min-h-[48px] border-x border-white/[0.06] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
             >
-              <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2 text-[var(--text-muted)]">
-                  <Target className={`w-3.5 h-3.5 ${isNothing ? "text-[#999999]" : "text-[#0A84FF]"}`} strokeWidth={isNothing ? 1.5 : 2} />
-                  <span className={isNothing ? "nothing-bracket-label" : "text-[11px] font-extrabold uppercase tracking-wider"}>
-                    {isNothing ? "[WEEKLY_GOAL]" : ((t("weekly_goal") !== "weekly_goal" && t("weekly_goal")) || "Obiettivo")}
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:translate-x-0.5 transition-transform" />
-              </div>
+              <span className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
+                {totalSetsThisWeek}
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+                {t("sets") || "Serie 7g"}
+              </span>
+            </motion.button>
 
-              <div className="flex items-center gap-2 my-2 w-full">
-                {/* SVG Mini Ring */}
-                <div className="relative flex-shrink-0 w-10 h-10">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 56 56">
-                    <circle cx="28" cy="28" r="22" fill="none" stroke="currentColor" strokeWidth={isNothing ? "4" : "6"} className={isNothing ? "text-[#222222]" : "text-white/10"} />
-                    <circle
-                      cx="28" cy="28" r="22" fill="none"
-                      stroke={isNothing ? (goalProgress >= 1 ? "#D71921" : "#FFFFFF") : "#30D158"}
-                      strokeWidth={isNothing ? "4" : "6"}
-                      strokeLinecap={isNothing ? "butt" : "round"}
-                      strokeDasharray={circumference}
-                      strokeDashoffset={circumference * (1 - goalProgress)}
-                      style={reduce ? undefined : { transition: "stroke-dashoffset 0.2s ease" }}
-                      opacity={goalProgress === 0 ? 0.25 : 1}
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span data-testid="weekly-goal-progress" className="text-[11px] font-black text-white tabular-nums">
-                      {workoutsThisWeek}/{weeklyGoal}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1 min-w-0 flex-1">
-                  <span className="text-[13px] font-bold text-white truncate tabular-nums">
-                    {goalProgress >= 1
-                      ? (isNothing ? "[GOAL_MET]" : (t("goal_reached_badge") || "Raggiunto! 🎉"))
-                      : (t("workouts_left") || "{count} rimanenti").replace("{count}", String(weeklyGoal - workoutsThisWeek))}
-                  </span>
-                  {isNothing ? (
-                    <div className="nothing-led-bar h-2">
-                      {Array.from({ length: Math.max(weeklyGoal, 1) }).map((_, i) => (
-                        <div
-                          key={i}
-                          className={`nothing-led-seg ${
-                            i < workoutsThisWeek
-                              ? goalProgress >= 1 ? "is-red" : "is-filled"
-                              : ""
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex gap-1 mt-1">
-                      {Array.from({ length: weeklyGoal }).map((_, i) => (
-                        <div
-                          key={i}
-                          className={`w-2.5 sm:w-3 h-1 rounded-full transition-colors duration-300 ${
-                            i < workoutsThisWeek
-                              ? "bg-[var(--accent-primary)]"
-                              : "bg-white/10"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+            <motion.button
+              type="button"
+              whileTap={reduce ? undefined : PRESS_TAP}
+              transition={pressAnim}
+              onClick={() => {
+                triggerHaptic("light");
+                navigateTo("progress");
+              }}
+              className="flex flex-col items-center justify-center gap-1 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158] rounded-xl"
+            >
+              <span className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
+                {avgDurationMin}<span className="text-[13px] font-semibold text-[var(--text-muted)]">m</span>
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+                {t("avg") || "Media"}
+              </span>
             </motion.button>
           </div>
         </section>
+        </div>
 
         {/* ── Streak History Modal ─────────────────────────────────────────── */}
         <AppleBottomSheet
@@ -1178,7 +1117,7 @@ export const Dashboard = React.memo(
 
         {/* Day One Welcome Hub when workoutLogs.length === 0 and user has NOT created their own routines */}
         {isWelcomeHubVisible && (
-          <section className={isNothing ? "nothing-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4" : "apple-glass-card rounded-3xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4"}>
+          <section className={isNothing ? "nothing-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4" : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4"}>
             <div className="relative z-10 flex items-start justify-between gap-4">
               <div className="flex flex-col gap-2">
               <h2 className="text-2xl font-extrabold text-white tracking-tight">
@@ -1295,7 +1234,7 @@ export const Dashboard = React.memo(
           </div>
 
           {workoutLogs.length === 0 ? (
-            <section className="apple-glass-card rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
+            <section className="bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
               <div className="w-14 h-14 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center shrink-0 text-[#30D158]">
                 <LucideLineChart className="w-7 h-7" />
               </div>
@@ -1330,7 +1269,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1357,7 +1296,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1384,7 +1323,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       setIsPRModalOpen(true);
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-lg bg-[#FFD60A]/12 border border-[#FFD60A]/25 flex items-center justify-center text-[#FFD60A]"}>
@@ -1411,7 +1350,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-lg bg-[#0A84FF]/12 border border-[#0A84FF]/25 flex items-center justify-center text-[#0A84FF]"}>
@@ -1438,7 +1377,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1466,7 +1405,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       onUpdateWeight();
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-lg bg-[#FF9F0A]/12 border border-[#FF9F0A]/25 flex items-center justify-center text-[#FF9F0A]"}>
@@ -1493,7 +1432,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1520,7 +1459,7 @@ export const Dashboard = React.memo(
                       triggerHaptic("light");
                       navigateTo("progress");
                     }}
-                    className="apple-glass-card p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
+                    className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
                       <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
@@ -1542,7 +1481,7 @@ export const Dashboard = React.memo(
 
               {/* Interactive Trend Chart Card */}
               {(dashboardStats.includes("volume_chart") || dashboardStats.includes("weight_chart")) && (
-                <div className={isNothing ? "nothing-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4" : "apple-glass-card rounded-3xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4"}>
+                <div className={isNothing ? "nothing-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4" : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-4 sm:p-6 relative overflow-hidden flex flex-col gap-4"}>
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="flex items-center gap-2">
                       <TrendingUp className={`w-4 h-4 ${isNothing ? "text-[#999999]" : "text-[#30D158]"}`} strokeWidth={isNothing ? 1.5 : 2} />
@@ -1639,7 +1578,7 @@ export const Dashboard = React.memo(
               )}
             </>
           ) : (
-            <div className="apple-glass-card rounded-2xl p-6 flex flex-col items-center justify-center gap-2 text-center">
+            <div className="bg-[#0e141b] border border-white/[0.06] rounded-2xl p-6 flex flex-col items-center justify-center gap-2 text-center">
               <p className="text-[13px] text-[var(--text-muted)]">
                 {t("no_stats_selected") || "No metrics selected for dashboard."}
               </p>

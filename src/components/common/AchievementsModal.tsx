@@ -150,17 +150,17 @@ export function AchievementsModal({
               className={`bg-[var(--surface-modal)] w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col will-change-transform transform-gpu select-none ${
                 isNothing
                   ? "border border-[#262626] rounded-2xl"
-                  : "border border-white/16 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "border border-white/[0.06] rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
               }`}
             >
             {/* Header */}
             <div className="p-4 md:p-6 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-4">
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                     isNothing
-                      ? "bg-[#D71921]/15 border-[#D71921]/30 text-[var(--accent-text)]"
-                      : "bg-[#FF9F0A]/15 border-[#FF9F0A]/25 text-[#FF9F0A]"
+                      ? "bg-[#D71921]/15 border border-[#D71921]/30 text-[var(--accent-text)]"
+                      : "bg-[#30D158]/12 text-[#30D158]"
                   }`}
                 >
                   <Trophy className="w-5 h-5" />
@@ -180,7 +180,7 @@ export function AchievementsModal({
                   triggerHaptic("light");
                   onClose();
                 }}
-                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
@@ -207,7 +207,7 @@ export function AchievementsModal({
                   className={`w-full min-h-[44px] bg-[var(--surface-card)] border rounded-xl py-2 pl-10 pr-4 text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors duration-150 ${
                     isNothing
                       ? "border-[#262626] focus:border-[#D71921]"
-                      : "border-white/10 focus:border-[#30D158]"
+                      : "border-white/[0.06] focus:border-[#30D158]/60"
                   }`}
                 />
               </form>
@@ -217,7 +217,7 @@ export function AchievementsModal({
                 className={`grid grid-cols-5 gap-1 p-1 rounded-xl border shrink-0 items-center ${
                   isNothing
                     ? "bg-[var(--surface-card)] border-[#262626]"
-                    : "bg-[var(--surface-raised)] border-white/10"
+                    : "bg-[var(--surface-raised)] border-white/[0.06]"
                 }`}
               >
                 {filterTabs.map((tab) => {
@@ -234,7 +234,7 @@ export function AchievementsModal({
                         isActive
                           ? isNothing
                             ? "bg-[#D71921] text-white font-bold"
-                            : "bg-[#30D158] text-black shadow-sm font-bold"
+                            : "bg-[#30D158] text-[#041008] font-extrabold"
                           : "text-[var(--text-muted)] hover:text-white"
                       }`}
                     >
@@ -273,10 +273,10 @@ export function AchievementsModal({
                           isUnlocked
                             ? isNothing
                               ? "bg-[var(--surface-raised)] border-[#D71921]/50"
-                              : "bg-[var(--surface-raised)] border-[#30D158]/30 shadow-sm"
+                              : "bg-[var(--surface-raised)] border-[#30D158]/25"
                             : isNothing
                               ? "bg-[var(--surface-card)] border-[#262626]"
-                              : "bg-[var(--surface-card)] border-white/6"
+                              : "bg-[var(--surface-card)] border-white/[0.05]"
                         }`}
                       >
                         {/* Top Row: Icon & Status / Level Badge */}
@@ -285,7 +285,7 @@ export function AchievementsModal({
                             className={`p-2 rounded-lg border ${
                               isUnlocked
                                 ? `${style.bg} ${style.border} ${style.text}`
-                                : "bg-white/5 border-white/10 text-[var(--text-muted)]"
+                                : "bg-white/[0.05] border-white/[0.06] text-[var(--text-muted)]"
                             }`}
                           >
                             <IconComponent className="w-5 h-5" />
@@ -354,8 +354,8 @@ export function AchievementsModal({
                 type="button"
                 onPointerDown={hapticPress("light")}
                 onClick={onClose}
-                className={`w-full sm:w-auto px-6 py-2 min-h-[44px] font-bold rounded-full hover:opacity-92 active:scale-[0.97] duration-150 ease-out transition-[transform,opacity,background-color] text-[13px] cursor-pointer shadow-sm flex items-center justify-center ${
-                  isNothing ? "bg-[#D71921] text-white" : "bg-[#30D158] text-black"
+                className={`w-full sm:w-auto px-6 py-2 min-h-[44px] rounded-full hover:opacity-92 active:scale-[0.97] duration-150 ease-out transition-[transform,opacity,background-color] text-[13px] cursor-pointer flex items-center justify-center ${
+                  isNothing ? "bg-[#D71921] text-white font-bold" : "bg-[#30D158] text-[#041008] font-extrabold"
                 }`}
               >
                 {tr("close", "Close")}

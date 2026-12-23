@@ -60,12 +60,12 @@ export function TOSModal({ onClose }: { onClose: () => void }) {
           className={`bg-[var(--surface-modal)] w-full max-w-2xl max-h-[85vh] relative flex flex-col ${
             isNothing
               ? "border border-[#333333] rounded-2xl"
-              : "border border-white/16 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+              : "border border-white/[0.06] rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
           }`}
         >
-          <div className="flex justify-between items-center p-6 border-b border-white/10 shrink-0 gap-4">
+          <div className="flex justify-between items-center p-6 border-b border-white/[0.06] shrink-0 gap-4">
             <div>
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.06] text-white border border-white/10 mb-2">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.06] text-white mb-2">
                 <FileText className="w-5 h-5" />
               </div>
               <h2 className="text-2xl font-bold text-white tracking-tight leading-tight">
@@ -79,7 +79,7 @@ export function TOSModal({ onClose }: { onClose: () => void }) {
               type="button"
               onPointerDown={hapticPress("light")}
               onClick={onClose}
-              className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white self-start cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white self-start cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />

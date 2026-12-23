@@ -53,7 +53,7 @@ export function LaunchSplash({ onDone }: { onDone: () => void }) {
         className={
           isNothing
             ? "relative w-24 h-24 rounded-2xl bg-[var(--surface-card)] border border-[#333333] flex items-center justify-center overflow-hidden"
-            : "relative w-24 h-24 rounded-[28px] bg-[#11131B] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] flex items-center justify-center overflow-hidden"
+            : "relative w-24 h-24 rounded-[28px] bg-[#0e141b] border border-white/[0.06] shadow-[0_24px_60px_rgba(0,0,0,0.72)] flex items-center justify-center overflow-hidden"
         }
       >
         {/* Specular Light Sweep (GPU translateX only) */}

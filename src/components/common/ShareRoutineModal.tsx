@@ -174,7 +174,7 @@ export function ShareRoutineModal({
         className={
           isNothing
             ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col p-6 gap-4 select-none"
-            : "bg-[var(--surface-modal)] border border-white/15 rounded-3xl w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col p-6 gap-4 select-none"
+            : "bg-[var(--surface-modal)] border border-white/[0.06] rounded-3xl w-full max-w-sm sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.72)] flex flex-col p-6 gap-4 select-none"
         }
         onClick={(event) => event.stopPropagation()}
       >
@@ -185,7 +185,7 @@ export function ShareRoutineModal({
               className={
                 isNothing
                   ? "w-10 h-10 rounded-xl bg-[#D71921]/15 text-[var(--accent-text)] border border-[#D71921]/40 flex items-center justify-center shrink-0"
-                  : "w-10 h-10 rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 flex items-center justify-center shrink-0"
+                  : "w-10 h-10 rounded-xl bg-[#30D158]/12 text-[#30D158] flex items-center justify-center shrink-0"
               }
             >
               <Share2 className="w-4 h-4 stroke-[2.5]" />
@@ -218,7 +218,7 @@ export function ShareRoutineModal({
             className={
               isNothing
                 ? "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#111111] border border-[#333333] hover:border-[#666666] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-[#E8E8E8] transition-[transform,color,border-color] cursor-pointer shrink-0"
-                : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer shrink-0"
+                : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer shrink-0"
             }
           >
             <X className="w-5 h-5" />
@@ -238,7 +238,7 @@ export function ShareRoutineModal({
                   className={
                     isNothing
                       ? "bg-[#111111] border border-[#262626] rounded-xl p-4 flex items-center justify-between gap-2"
-                      : "bg-[var(--surface-card)] border border-white/10 rounded-xl p-4 flex items-center justify-between gap-2"
+                      : "bg-[var(--surface-card)] border border-white/[0.05] rounded-xl p-4 flex items-center justify-between gap-2"
                   }
                 >
                   <div className="min-w-0 pr-2">
@@ -251,7 +251,7 @@ export function ShareRoutineModal({
                     className={
                       isNothing
                         ? "px-2 py-1 rounded text-[11px] font-bold uppercase bg-[#4A9E5C]/15 text-[#4A9E5C] border border-[#4A9E5C]/30 shrink-0"
-                        : "px-2 py-1 rounded-full text-[11px] font-bold bg-[var(--accent-primary)]/15 text-[var(--accent-text)] border border-[var(--accent-primary)]/30 shrink-0"
+                        : "px-2 py-1 rounded-full text-[11px] font-bold bg-[#30D158]/14 text-[#30D158] shrink-0"
                     }
                   >
                     Pronta
@@ -285,7 +285,7 @@ export function ShareRoutineModal({
                   className={
                     isNothing
                       ? "w-44 h-44 bg-[#111111] border border-[#262626] rounded-xl flex items-center justify-center p-4 text-center text-[13px] font-medium text-[var(--text-muted)] text-pretty"
-                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/10 rounded-xl flex items-center justify-center p-4 text-center text-[13px] font-medium text-[var(--text-muted)] text-pretty"
+                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/[0.06] rounded-xl flex items-center justify-center p-4 text-center text-[13px] font-medium text-[var(--text-muted)] text-pretty"
                   }
                 >
                   {renderWithQrAbbr(
@@ -297,7 +297,7 @@ export function ShareRoutineModal({
                   className={
                     isNothing
                       ? "w-44 h-44 bg-[#111111] border border-[#262626] rounded-xl flex items-center justify-center p-4 text-center text-[13px] text-[var(--text-muted)]"
-                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/10 rounded-xl flex items-center justify-center p-4 text-center text-[13px] text-[var(--text-muted)]"
+                      : "w-44 h-44 bg-[var(--surface-raised)] border border-white/[0.06] rounded-xl flex items-center justify-center p-4 text-center text-[13px] text-[var(--text-muted)]"
                   }
                 >
                   {renderWithQrAbbr(t("generating_qr") || "Generazione QR…")}
@@ -318,7 +318,7 @@ export function ShareRoutineModal({
               className={
                 isNothing
                   ? "w-full min-h-[44px] py-2.5 px-4 bg-[#D71921] text-white rounded-full font-bold text-[13px] hover:opacity-90 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
-                  : "w-full min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:opacity-92 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
+                  : "w-full min-h-[44px] py-2.5 px-4 bg-[#30D158] text-[#041008] rounded-full font-extrabold text-[13px] hover:opacity-92 disabled:opacity-50 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
               }
             >
               <Share2 className="w-4 h-4 stroke-[2.5]" />
@@ -334,7 +334,7 @@ export function ShareRoutineModal({
               className={
                 isNothing
                   ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#E8E8E8] rounded-full font-semibold text-[13px] transition-[transform,border-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97]"
-                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/10 active:scale-[0.97]"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/[0.06] hover:bg-white/[0.12] text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/[0.06] active:scale-[0.97]"
               }
             >
               <Download className="w-3.5 h-3.5 -translate-y-[1px] text-[var(--accent-text)]" />
@@ -348,7 +348,7 @@ export function ShareRoutineModal({
               className={
                 isNothing
                   ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#E8E8E8] rounded-full font-semibold text-[13px] transition-[transform,border-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97]"
-                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/8 hover:bg-white/12 text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/10 active:scale-[0.97]"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/[0.06] hover:bg-white/[0.12] text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer border border-white/[0.06] active:scale-[0.97]"
               }
             >
               {copied ? (

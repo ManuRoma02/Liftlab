@@ -97,7 +97,7 @@ export function WorkoutSummaryView({
           className={
             isNothing
               ? "w-20 h-20 rounded-2xl bg-[#111111] border border-[#D71921] flex items-center justify-center text-[var(--accent-text)]"
-              : "w-24 h-24 rounded-3xl bg-[var(--surface-raised)] border border-[#30D158]/40 flex items-center justify-center text-[var(--accent-text)]"
+              : "w-20 h-20 rounded-full bg-[#30D158]/12 border border-[#30D158]/20 flex items-center justify-center text-[#30D158]"
           }
         >
           {isNothing ? (
@@ -133,7 +133,7 @@ export function WorkoutSummaryView({
             className={
               isNothing
                 ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
-                : "apple-glass-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+                : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
             }
           >
             <div className="absolute top-4 right-4 text-[var(--text-muted)]">
@@ -151,7 +151,7 @@ export function WorkoutSummaryView({
             className={
               isNothing
                 ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
-                : "apple-glass-card rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
+                : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden gap-1"
             }
           >
             <div className="absolute top-4 right-4 text-[var(--text-muted)]">
@@ -174,7 +174,7 @@ export function WorkoutSummaryView({
           className={
             isNothing
               ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 w-full flex flex-col gap-4"
-              : "apple-glass-card rounded-3xl p-6 w-full flex flex-col gap-4"
+              : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 w-full flex flex-col gap-4"
           }
         >
           <div className="flex items-center justify-between gap-2">
@@ -198,7 +198,7 @@ export function WorkoutSummaryView({
               className={
                 isNothing
                   ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
-                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-white/[0.045] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
               }
             >
               <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
@@ -219,7 +219,7 @@ export function WorkoutSummaryView({
               className={
                 isNothing
                   ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
-                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-white/[0.045] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
               }
             >
               <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
@@ -237,7 +237,7 @@ export function WorkoutSummaryView({
               className={
                 isNothing
                   ? "bg-[#161616] border border-[#262626] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
-                  : "bg-[var(--surface-raised)] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
+                  : "bg-white/[0.045] rounded-xl p-4 flex flex-col items-center justify-center gap-1"
               }
             >
               <span className="text-[11px] uppercase font-bold text-[var(--text-muted)]">
@@ -263,7 +263,7 @@ export function WorkoutSummaryView({
               className={
                 isNothing
                   ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center relative overflow-hidden gap-1"
-                  : "apple-glass-card rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-1"
+                  : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-1"
               }
             >
               <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
@@ -314,7 +314,7 @@ export function WorkoutSummaryView({
               className={
                 isNothing
                   ? "bg-[#111111] border border-[#262626] rounded-2xl p-6 flex flex-col items-center relative overflow-hidden gap-2"
-                  : "apple-glass-card rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-2"
+                  : "bg-[#0e141b] border border-white/[0.06] rounded-3xl p-6 flex flex-col items-center relative overflow-hidden gap-2"
               }
             >
               <span className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider">
@@ -341,7 +341,7 @@ export function WorkoutSummaryView({
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={panelTransition}
-        className="pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-2 px-4 w-full max-w-md mx-auto z-10 sticky bottom-0"
+        className="pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+12px)] pt-2 px-4 w-full max-w-md mx-auto z-10 sticky bottom-0"
       >
         <button
           type="button"
@@ -352,7 +352,7 @@ export function WorkoutSummaryView({
           className={
             isNothing
               ? "w-full bg-[#D71921] text-white font-space-mono font-bold text-[13px] py-4 rounded-full hover:opacity-90 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-[0.08em] min-h-[44px] btn-caps"
-              : "w-full bg-[#30D158] text-black font-extrabold text-base py-4 rounded-full hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[44px] btn-caps"
+              : "w-full bg-[#30D158] text-[#041008] font-bold text-base py-4 rounded-full hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[48px] btn-caps"
           }
         >
           {t("finish_workout") || "Finish"}

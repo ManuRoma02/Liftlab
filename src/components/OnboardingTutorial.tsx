@@ -162,7 +162,7 @@ export function OnboardingTutorial({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={reduce ? reducedFade : MODAL_TRANSITION}
-      className="fixed inset-0 bg-black/85 z-[200] flex items-center justify-center p-4 md:p-6"
+      className="fixed inset-0 bg-[#05080c]/88 z-[200] flex items-center justify-center p-4 md:p-6"
     >
       <motion.div
         ref={dialogRef}
@@ -177,7 +177,7 @@ export function OnboardingTutorial({
         className={
           isNothing
             ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain p-6 sm:p-8 flex flex-col gap-6 relative"
-            : "bg-[var(--surface-modal)] border border-white/16 rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col gap-6 relative will-change-transform transform-gpu"
+            : "bg-[#0e141b] border border-white/[0.06] rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col gap-6 relative will-change-transform transform-gpu"
         }
       >
         {/* Skip Button */}
@@ -187,7 +187,7 @@ export function OnboardingTutorial({
             onFinish();
           }}
           type="button"
-          className="absolute top-4 right-4 z-20 px-4 min-h-[44px] min-w-[44px] rounded-full bg-white/10 hover:bg-white/15 text-[var(--text-muted)] hover:text-white text-[13px] font-bold tracking-wide transition-[transform,background-color,color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center gap-2"
+          className="absolute top-4 right-4 z-20 px-4 min-h-[44px] min-w-[44px] rounded-full bg-white/[0.045] hover:bg-white/[0.08] text-[var(--text-muted)] hover:text-white text-[13px] font-bold tracking-wide transition-[transform,background-color,color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center gap-2"
           aria-label={i18n.skip}
         >
           <span>{i18n.skip}</span>
@@ -202,7 +202,7 @@ export function OnboardingTutorial({
                 {...stepMotionProps}
                 className="flex flex-col items-center text-center gap-4 relative z-10 pt-2"
               >
-                <LiftLabMark sizeClass="w-16 h-16" withBackground={false} className={isNothing ? "mb-2" : "rounded-2xl shadow-xl mb-2"} />
+                <LiftLabMark sizeClass="w-16 h-16" withBackground={false} className={isNothing ? "mb-2" : "rounded-2xl mb-2"} />
 
                 <h2 id="onboarding-title" className="text-2xl font-black text-white tracking-tight text-balance">
                   {i18n.step1Title}
@@ -220,8 +220,8 @@ export function OnboardingTutorial({
                     }}
                     className={`p-4 ${isNothing ? "rounded-lg" : "rounded-xl"} border text-left transition-[transform,background-color,border-color,color] duration-150 ease-out cursor-pointer min-h-[64px] active:scale-[0.97] ${
                       selectedUnit === "KG"
-                        ? "bg-[var(--accent-primary)]/15 border-[var(--accent-primary)] text-white"
-                        : "bg-white/5 border-white/10 text-[var(--text-muted)] hover:bg-white/10"
+                        ? "bg-[#30D158]/14 border-[#30D158]/50 text-white"
+                        : "bg-white/[0.045] border-white/[0.06] text-[var(--text-muted)] hover:bg-white/[0.08]"
                     }`}
                   >
                     <div className="flex justify-between items-center mb-1">
@@ -243,8 +243,8 @@ export function OnboardingTutorial({
                     }}
                     className={`p-4 ${isNothing ? "rounded-lg" : "rounded-xl"} border text-left transition-[transform,background-color,border-color,color] duration-150 ease-out cursor-pointer min-h-[64px] active:scale-[0.97] ${
                       selectedUnit === "LBS"
-                        ? "bg-[var(--accent-primary)]/15 border-[var(--accent-primary)] text-white"
-                        : "bg-white/5 border-white/10 text-[var(--text-muted)] hover:bg-white/10"
+                        ? "bg-[#30D158]/14 border-[#30D158]/50 text-white"
+                        : "bg-white/[0.045] border-white/[0.06] text-[var(--text-muted)] hover:bg-white/[0.08]"
                     }`}
                   >
                     <div className="flex justify-between items-center mb-1">
@@ -271,7 +271,7 @@ export function OnboardingTutorial({
                   className={
                     isNothing
                       ? "w-16 h-16 rounded-lg bg-[var(--surface-raised)] border border-[#262626] flex items-center justify-center text-[#E8E8E8] mb-2"
-                      : "w-16 h-16 rounded-xl bg-[#0A84FF]/15 border border-[#0A84FF]/30 flex items-center justify-center text-[#0A84FF] mb-2"
+                      : "w-16 h-16 rounded-2xl bg-white/[0.045] border border-white/[0.06] flex items-center justify-center text-[#0A84FF] mb-2"
                   }
                 >
                   <Scale className="w-8 h-8 stroke-[2.2]" />
@@ -312,10 +312,10 @@ export function OnboardingTutorial({
                       }}
                       placeholder={i18n.weightPlaceholder}
                       autoFocus
-                      className={`w-full bg-white/5 border ${isNothing ? "rounded-lg" : "rounded-xl"} text-center text-[36px] font-black text-white py-4 px-4 pr-12 outline-none tabular-nums transition-colors focus:bg-white/10 ${
+                      className={`w-full bg-white/[0.045] border ${isNothing ? "rounded-lg" : "rounded-xl"} text-center text-[36px] font-black text-white py-4 px-4 pr-12 outline-none tabular-nums transition-colors focus:bg-white/[0.08] ${
                         weightError
                           ? "border-[#FF453A] focus:border-[#FF453A]"
-                          : "border-white/15 focus:border-[var(--accent-primary)]"
+                          : "border-white/[0.06] focus:border-[#30D158]/60"
                       }`}
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[var(--text-muted)] uppercase pointer-events-none">
@@ -349,7 +349,7 @@ export function OnboardingTutorial({
                   className={
                     isNothing
                       ? "w-16 h-16 rounded-lg bg-[var(--surface-raised)] border border-[#262626] flex items-center justify-center text-[#E8E8E8] mb-2"
-                      : "w-16 h-16 rounded-xl bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 flex items-center justify-center text-[#FF9F0A] mb-2"
+                      : "w-16 h-16 rounded-2xl bg-white/[0.045] border border-white/[0.06] flex items-center justify-center text-[#FF9F0A] mb-2"
                   }
                 >
                   <Target className="w-8 h-8 stroke-[2.2]" />
@@ -375,8 +375,8 @@ export function OnboardingTutorial({
                         weeklyGoal === num
                           ? isNothing
                             ? "bg-[var(--accent-primary)] text-white"
-                            : "bg-[var(--accent-primary)] text-black"
-                          : "bg-white/6 text-white border border-white/10 hover:bg-white/12"
+                            : "bg-[#30D158] text-[#041008]"
+                          : "bg-white/[0.045] text-white border border-white/[0.06] hover:bg-white/[0.08]"
                       }`}
                     >
                       <span className="tabular-nums">{num}</span>
@@ -385,7 +385,7 @@ export function OnboardingTutorial({
                           weeklyGoal === num
                             ? isNothing
                               ? "text-white/90"
-                              : "text-black/80"
+                              : "text-[#041008]/75"
                             : "text-[var(--text-muted)]"
                         }`}
                       >
@@ -403,7 +403,7 @@ export function OnboardingTutorial({
         </div>
 
         {/* Step dots & CTA */}
-        <div className="flex justify-between items-center mt-2 relative z-10 pt-2 border-t border-white/5">
+        <div className="flex justify-between items-center mt-2 relative z-10 pt-2 border-t border-white/[0.06]">
           <div className="flex items-center">
             {[0, 1, 2].map((i) => (
               <button
@@ -417,7 +417,7 @@ export function OnboardingTutorial({
                   goToStep(i);
                 }}
               >
-                <span className="w-6 h-2 rounded-full bg-white/15 overflow-hidden relative block">
+                <span className="w-6 h-2 rounded-full bg-white/[0.08] overflow-hidden relative block">
                   <span
                     className={`block w-full h-full rounded-full transition-transform duration-200 ease-out origin-center ${
                       i === step
@@ -445,7 +445,7 @@ export function OnboardingTutorial({
             className={`min-h-[44px] pl-3 pr-[9px] py-2 rounded-full font-bold text-[13px] uppercase tracking-wider hover:opacity-92 transition-[transform,opacity,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center gap-1 btn-caps ${
               isNothing
                 ? "bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white font-space-mono tracking-[0.06em]"
-                : "bg-[var(--accent-primary)] text-black hover:brightness-105"
+                : "bg-[#30D158] text-[#041008] hover:brightness-105"
             }`}
           >
             <span>{step === 2 ? i18n.finish : i18n.next}</span>

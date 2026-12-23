@@ -100,7 +100,7 @@ export function ImportRoutineModal({
         className={
           isNothing
             ? "bg-[var(--surface-modal)] border border-[#333333] rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col p-6 gap-4 select-none"
-            : "bg-[var(--surface-modal)] border border-white/15 rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] flex flex-col p-6 gap-4 select-none"
+            : "bg-[var(--surface-modal)] border border-white/[0.06] rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_24px_60px_rgba(0,0,0,0.72)] flex flex-col p-6 gap-4 select-none"
         }
         onClick={(event) => event.stopPropagation()}
         data-mcp-action="import-routine"
@@ -128,7 +128,7 @@ export function ImportRoutineModal({
             className={
               isNothing
                 ? "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[#111111] border border-[#333333] hover:border-[#666666] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-[#E8E8E8] transition-[transform,color,border-color] cursor-pointer shrink-0"
-                : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer shrink-0"
+                : "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer shrink-0"
             }
           >
             <X className="w-5 h-5" />
@@ -166,7 +166,7 @@ export function ImportRoutineModal({
               className={
                 isNothing
                   ? "w-full h-32 p-4 select-text bg-[var(--surface-raised)] border border-[#262626] rounded-xl text-base font-mono text-[#E8E8E8] focus:border-[var(--accent-primary)] outline-none resize-none transition-colors placeholder:text-[var(--text-muted)] overscroll-contain"
-                  : "w-full h-32 p-4 select-text bg-[var(--surface-card)] border border-white/12 rounded-2xl text-base font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] outline-none resize-none transition-colors placeholder:text-[var(--text-muted)] overscroll-contain"
+                  : "w-full h-32 p-4 select-text bg-[var(--surface-card)] border border-white/[0.06] rounded-2xl text-base font-mono text-[var(--text-primary)] focus:border-[#30D158]/60 outline-none resize-none transition-colors placeholder:text-[var(--text-muted)] overscroll-contain"
               }
             />
             {showCodePreview && (
@@ -193,7 +193,7 @@ export function ImportRoutineModal({
               className={
                 isNothing
                   ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#E8E8E8] rounded-full font-semibold text-[13px] transition-[transform,border-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
-                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/10 hover:bg-white/15 text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-white/[0.06] hover:bg-white/[0.12] text-white rounded-full font-semibold text-[13px] transition-[transform,background-color] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
               }
             >
               {t("cancel") || "Annulla"}
@@ -204,7 +204,7 @@ export function ImportRoutineModal({
               className={
                 isNothing
                   ? "flex-1 min-h-[44px] py-2.5 px-4 bg-[#D71921] text-white rounded-full font-bold text-[13px] hover:opacity-90 disabled:opacity-40 transition-[transform,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
-                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-[#30D158] text-black rounded-full font-bold text-[13px] hover:opacity-92 disabled:opacity-40 transition-[transform,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
+                  : "flex-1 min-h-[44px] py-2.5 px-4 bg-[#30D158] text-[#041008] rounded-full font-extrabold text-[13px] hover:opacity-92 disabled:opacity-40 transition-[transform,opacity] duration-150 ease-out cursor-pointer active:scale-[0.97] flex items-center justify-center"
               }
             >
               {isImporting ? (t("importing") || "Importazione…") : (t("import") || "Importa")}

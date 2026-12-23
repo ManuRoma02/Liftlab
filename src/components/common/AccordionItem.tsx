@@ -26,7 +26,7 @@ export function AccordionItem({
       className={
         isNothing
           ? `nothing-card rounded-2xl overflow-hidden ${className}`
-          : `bg-[var(--surface-card)] border border-white/[0.08] rounded-3xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] ${className}`
+          : `bg-[var(--surface-card)] border border-white/[0.05] rounded-3xl overflow-hidden ${className}`
       }
     >
       <button

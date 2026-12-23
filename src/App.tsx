@@ -743,7 +743,7 @@ export default function App() {
 
         {/* Apple-Style Floating Navigation Dock */}
         <div
-          className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none px-4 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] lg:top-0 lg:bottom-0 lg:left-0 lg:right-auto lg:h-[100dvh] lg:w-24 lg:p-0 lg:pointer-events-auto"
+          className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none px-4 pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+8px)] lg:top-0 lg:bottom-0 lg:left-0 lg:right-auto lg:h-[100dvh] lg:w-24 lg:p-0 lg:pointer-events-auto"
         >
           <nav
             aria-label="Primary navigation"
@@ -1022,7 +1022,7 @@ export default function App() {
                 setPendingOtaUpdate(null);
               }
             }}
-            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-4 bg-[var(--surface-modal)]/95 backdrop-blur-md border border-white/12 shadow-[0_16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] rounded-2xl flex items-center justify-between gap-4 text-white touch-none"
+            className="fixed top-2 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-[500] p-4 bg-[var(--surface-modal)]/95 backdrop-blur-md border border-white/[0.06] shadow-[0_16px_48px_rgba(0,0,0,0.72)] rounded-2xl flex items-center justify-between gap-4 text-white touch-pan-x"
             style={{ marginTop: "env(safe-area-inset-top, 0px)" }}
           >
             <div className="flex items-center gap-4 min-w-0">
@@ -1120,7 +1120,7 @@ export default function App() {
               setActiveTab("live_editor");
             }}
             aria-label="Return to active workout"
-            className="fixed bottom-[calc(max(env(safe-area-inset-bottom,0px),24px)+72px)] right-4 z-[100] min-h-[44px] bg-[var(--surface-modal)]/95 backdrop-blur-md border border-[var(--accent-primary)]/50 text-white px-4 py-2 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center gap-2 transition-transform duration-150 ease-out cursor-pointer group lg:bottom-6 lg:right-6"
+            className="fixed bottom-[calc(max(env(safe-area-inset-bottom,0px),24px)+84px)] right-4 z-[100] min-h-[44px] bg-[var(--surface-modal)]/95 backdrop-blur-md border border-[var(--accent-primary)]/40 text-white px-4 py-2 rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.72)] flex items-center gap-2 transition-transform duration-150 ease-out cursor-pointer group lg:bottom-6 lg:right-6"
           >
             <div className="relative flex items-center justify-center">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]"></span>

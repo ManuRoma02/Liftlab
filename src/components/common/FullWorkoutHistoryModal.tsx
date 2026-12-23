@@ -124,17 +124,17 @@ export function FullWorkoutHistoryModal({
           className={`bg-[var(--surface-modal)] w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] will-change-transform transform-gpu select-none ${
             isNothing
               ? "border border-[#262626] rounded-2xl"
-              : "border border-white/16 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+              : "border border-white/[0.06] rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
           }`}
         >
           {/* Header */}
           <div className="p-4 md:p-6 flex justify-between items-center shrink-0">
             <div className="flex items-center gap-4">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
+                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   isNothing
-                    ? "bg-[#D71921]/15 border-[#D71921]/30 text-[var(--accent-text)]"
-                    : "bg-[#30D158]/15 border-[#30D158]/25 text-[var(--accent-text)]"
+                    ? "bg-[#D71921]/15 border border-[#D71921]/30 text-[var(--accent-text)]"
+                    : "bg-[#30D158]/12 text-[#30D158]"
                 }`}
               >
                 <Calendar className="w-5 h-5" />
@@ -154,7 +154,7 @@ export function FullWorkoutHistoryModal({
                 triggerHaptic("light");
                 onClose();
               }}
-              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.97] duration-150 ease-out flex items-center justify-center text-[var(--text-muted)] hover:text-white transition-[transform,color,background-color] cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -180,7 +180,7 @@ export function FullWorkoutHistoryModal({
                 className={`w-full min-h-[44px] bg-[var(--surface-card)] border rounded-xl py-2 pl-10 pr-4 text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors duration-150 ${
                   isNothing
                     ? "border-[#262626] focus:border-[#D71921]"
-                    : "border-white/10 focus:border-[#30D158]"
+                    : "border-white/[0.06] focus:border-[#30D158]/60"
                 }`}
               />
             </div>
@@ -250,7 +250,7 @@ export function FullWorkoutHistoryModal({
                   className={`rounded-xl overflow-hidden transition-colors duration-150 ${
                     isNothing
                       ? "bg-[var(--surface-card)] border border-[#262626] hover:border-[#333333]"
-                      : "bg-[var(--surface-raised)] border border-white/8 hover:border-white/18"
+                      : "bg-[var(--surface-card)] border border-white/[0.05] hover:border-white/[0.12]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 pr-2">
@@ -315,7 +315,7 @@ export function FullWorkoutHistoryModal({
                             className={`p-4 rounded-lg border text-[13px] transition-colors bg-[var(--surface-raised)] ${
                               isNothing
                                 ? "border-[#262626]"
-                                : "border-white/6 hover:border-white/12"
+                                : "border-white/[0.05] hover:border-white/[0.10]"
                             }`}
                           >
                             <p className="font-bold text-[var(--text-primary)] truncate mb-2">
@@ -328,7 +328,7 @@ export function FullWorkoutHistoryModal({
                                   className={`font-semibold px-2 py-0.5 rounded-md text-[11px] tabular-nums bg-[var(--surface-raised)] border ${
                                     isNothing
                                       ? "border-[#262626] text-white"
-                                      : "border-white/10 text-[var(--accent-text)]"
+                                      : "border-white/[0.06] text-[#30D158]"
                                   }`}
                                 >
                                   {set.weight !== undefined && set.weight !== "" ? `${set.weight}${unit}` : ""}

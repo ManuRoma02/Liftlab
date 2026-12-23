@@ -108,7 +108,7 @@ export function AddExercise({
         className={`console-topbar sticky top-0 w-full z-40 flex items-center justify-between px-4 min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] ${
           isNothing
             ? "bg-black border-b border-[#262626]"
-            : "bg-[var(--surface-bg)]/92 backdrop-blur-md border-b border-white/8"
+            : "bg-[var(--surface-bg)]/92 backdrop-blur-md border-b border-white/[0.06]"
         }`}
       >
         <button
@@ -138,10 +138,10 @@ export function AddExercise({
             name.trim() && !isSaving
               ? isNothing
                 ? "bg-[#D71921] text-white"
-                : "bg-[var(--accent-primary)] text-black shadow-sm hover:brightness-105"
+                : "bg-[#30D158] text-[#041008] hover:brightness-105"
               : isNothing
                 ? "bg-[#161616] text-[var(--text-muted)] opacity-50 border border-[#262626] cursor-not-allowed"
-                : "bg-white/10 text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                : "bg-white/[0.06] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
           }`}
         >
           <span>{t("save") || "Salva"}</span>
@@ -168,7 +168,7 @@ export function AddExercise({
               className={`rounded-2xl p-2 transition-colors border ${
                 isNothing
                   ? `bg-[#111111] ${nameError ? "border-[#D71921]" : "border-[#262626] focus-within:border-[#D71921]"}`
-                  : `bg-[var(--surface-card)] shadow-sm ${nameError ? "border-[#FF453A]" : "border-white/10 focus-within:border-[var(--accent-primary)]/50"}`
+                  : `bg-[var(--surface-card)] ${nameError ? "border-[#FF453A]" : "border-white/[0.06] focus-within:border-[#30D158]/60"}`
               }`}
             >
               <input
@@ -209,7 +209,7 @@ export function AddExercise({
               className={`rounded-2xl p-4 border ${
                 isNothing
                   ? "bg-[#111111] border-[#262626]"
-                  : "bg-[var(--surface-card)] border-white/10 shadow-sm"
+                  : "bg-[var(--surface-card)] border-white/[0.06]"
               }`}
             >
               <div className="flex flex-wrap gap-2">
@@ -227,10 +227,10 @@ export function AddExercise({
                         isSelected
                           ? isNothing
                             ? "bg-[#D71921] text-white"
-                            : "bg-[var(--accent-primary)] text-black shadow-sm"
+                            : "bg-[#30D158] text-[#041008] font-extrabold"
                           : isNothing
                             ? "bg-[#161616] text-[#999999] hover:text-[#E8E8E8] border border-[#262626]"
-                            : "bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-white border border-white/8"
+                            : "bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-white border border-white/[0.05]"
                       }`}
                     >
                       {t(group.toLowerCase()) || group}
@@ -250,7 +250,7 @@ export function AddExercise({
               className={`rounded-2xl p-4 border ${
                 isNothing
                   ? "bg-[#111111] border-[#262626]"
-                  : "bg-[var(--surface-card)] border-white/10 shadow-sm"
+                  : "bg-[var(--surface-card)] border-white/[0.06]"
               }`}
             >
               <div className="flex flex-wrap gap-2">
@@ -268,10 +268,10 @@ export function AddExercise({
                         isSelected
                           ? isNothing
                             ? "bg-[#D71921] text-white"
-                            : "bg-[var(--accent-primary)] text-black shadow-sm"
+                            : "bg-[#30D158] text-[#041008] font-extrabold"
                           : isNothing
                             ? "bg-[#161616] text-[#999999] hover:text-[#E8E8E8] border border-[#262626]"
-                            : "bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-white border border-white/8"
+                            : "bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-white border border-white/[0.05]"
                       }`}
                     >
                       {type}
@@ -294,7 +294,7 @@ export function AddExercise({
               className={`rounded-2xl p-4 transition-colors border ${
                 isNothing
                   ? "bg-[#111111] border-[#262626] focus-within:border-[#D71921]"
-                  : "bg-[var(--surface-card)] border-white/10 focus-within:border-[var(--accent-primary)]/50 shadow-sm"
+                  : "bg-[var(--surface-card)] border-white/[0.06] focus-within:border-[#30D158]/60"
               }`}
             >
               <textarea
@@ -313,7 +313,7 @@ export function AddExercise({
           </div>
 
           {/* Primary Submit Button (pinned bottom full-width on mobile, above Android gesture bar) */}
-          <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+12px)] bg-[var(--surface-bg)]/95 border-t border-white/8 sm:static sm:p-0 sm:pt-2 sm:pb-6 sm:bg-transparent sm:border-0">
+          <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+12px)] bg-[var(--surface-bg)]/95 border-t border-white/[0.06] sm:static sm:p-0 sm:pt-2 sm:pb-6 sm:bg-transparent sm:border-0">
             <motion.button
               type="submit"
               data-testid="create-exercise-submit-btn"
@@ -324,10 +324,10 @@ export function AddExercise({
                 !name.trim() || isSaving
                   ? isNothing
                     ? "opacity-50 bg-[#111111] text-[var(--text-muted)] cursor-not-allowed border border-[#262626]"
-                    : "opacity-50 bg-[var(--surface-card)] text-[var(--text-muted)] cursor-not-allowed border border-white/10"
+                    : "opacity-50 bg-[var(--surface-card)] text-[var(--text-muted)] cursor-not-allowed border border-white/[0.06]"
                   : isNothing
                     ? "bg-[#D71921] text-white hover:bg-[#B8141B]"
-                    : "bg-[var(--accent-primary)] text-black hover:opacity-95"
+                    : "bg-[#30D158] text-[#041008] hover:opacity-95"
               }`}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />

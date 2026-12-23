@@ -173,7 +173,7 @@ export function AppleBottomSheet({
                     ? MODAL_TRANSITION
                     : { type: "spring", duration: 0.34, bounce: 0 }
             }
-            drag={isDesktop ? false : "y"}
+            drag={isDesktop || reduce ? false : "y"}
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0 }}
@@ -218,7 +218,7 @@ export function AppleBottomSheet({
             className={`nothing-bottom-sheet pointer-events-auto w-full ${maxWidth} ${maxHeight} flex flex-col overflow-hidden ${
               isNothing
                 ? "bg-[var(--surface-modal)] border-t border-[#333333] rounded-t-2xl md:rounded-2xl md:border md:border-[#333333]"
-                : "bg-[var(--surface-modal)] border-t border-white/16 shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] rounded-t-[32px] md:rounded-3xl md:border md:border-white/16 md:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                : "bg-[var(--surface-modal)] border-t border-white/[0.06] shadow-[0_-16px_48px_rgba(0,0,0,0.72)] rounded-t-[32px] md:rounded-3xl md:border md:border-white/[0.06] md:shadow-[0_24px_60px_rgba(0,0,0,0.72)]"
             } pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+16px)] md:pb-6 relative ${className}`}
           >
             {/* Top Drag Handle Header (Interactive Direct Manipulation Area) */}
@@ -233,7 +233,7 @@ export function AppleBottomSheet({
                   className={
                     isNothing
                       ? "w-10 h-0.5 bg-[#333333] mx-auto mb-2 md:hidden"
-                      : "w-9 h-1 bg-white/20 rounded-full mx-auto mb-2 md:hidden"
+                      : "w-9 h-1 bg-white/15 rounded-full mx-auto mb-2 md:hidden"
                   }
                 />
               )}
@@ -271,7 +271,7 @@ export function AppleBottomSheet({
                         className={
                           isNothing
                             ? "w-11 h-11 rounded-full bg-[#111111] border border-[#333333] hover:border-[#666666] text-[#999999] hover:text-white flex items-center justify-center transition-[border-color,color,transform] duration-150 ease-out cursor-pointer shrink-0 active:scale-[0.97]"
-                            : "w-11 h-11 rounded-full bg-white/10 hover:bg-white/15 text-[var(--text-muted)] hover:text-white flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer shrink-0"
+                            : "w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-muted)] hover:text-white flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer shrink-0"
                         }
                       >
                         <X className="w-5 h-5" />
