@@ -1,8 +1,8 @@
 {
-  "version": "1.0.52",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.52.zip",
-  "checksum": "14ccea91c1e479cf6bb1e5ceb941ac4de5370f98c087f5fca0060382e88eceba",
-  "releaseDate": "2026-12-23T09:13:57.963Z",
-  "notes": "• **Nuova Home Athletic Ring (Whoop/Oura)**: Anello obiettivo centrale, canvas borderless e sezione statistiche/grafici strettamente sotto lo scroll.\\n• **Coerenza Globale**: Intera app e tutti i modali allineati al linguaggio matte obsidian (#05080c → #0e141b → #141c26 → #1a232f) con accento unico emerald.\\n• **Fix QA & Safe Area**: Safe-area dock mobile Android, axis-lock overscroll vs pager orizzontale, drag reduced-motion, contrasto dischi e pulizia CSS/vecchi zip.",
+  "version": "1.0.53",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.53.zip",
+  "checksum": "913d1138ec2b91f061bc9830f2b3d866dc85a96a842ec07b8b89b2a69786bd53",
+  "releaseDate": "2026-12-24T08:36:09.156Z",
+  "notes": "• **Home v1.0.53**: impaginazione Athletic Ring riallineata, anello 224px e statistiche sotto lo scroll senza sovrapposizioni con la dock. • **Traduzioni complete**: eliminate chiavi grezze e testi inglesi (IT/ES 100%). • **Allenamento & Stats**: bottoni compatti senza troncamenti e card Durata simmetrica.",
   "bundleSizeMb": "0.64"
 }

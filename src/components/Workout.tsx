@@ -387,7 +387,7 @@ export const Workout = React.memo(function Workout({
               }
             >
               <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
-              <span className="truncate whitespace-nowrap">{t("start_empty") || "Allenamento Libero"}</span>
+              <span className="whitespace-nowrap">{t("freestyle") || "Libero"}</span>
             </motion.button>
             <motion.button
               type="button"
@@ -404,7 +404,7 @@ export const Workout = React.memo(function Workout({
               }
             >
               <Plus className={`w-3.5 h-3.5 shrink-0 ${isNothing ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"}`} strokeWidth={2} />
-              <span className="truncate whitespace-nowrap">{t("create_new") || "Nuova Scheda"}</span>
+              <span className="whitespace-nowrap">{t("new_routine_short") || "Nuova scheda"}</span>
             </motion.button>
             <motion.button
               type="button"

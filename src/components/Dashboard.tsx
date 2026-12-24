@@ -177,18 +177,22 @@ export const Dashboard = React.memo(
       return m;
     }, [todayIndex]);
 
-    const days = [
-      { label: "Mo", full: "Monday" },
-      { label: "Tu", full: "Tuesday" },
-      { label: "We", full: "Wednesday" },
-      { label: "Th", full: "Thursday" },
-      { label: "Fr", full: "Friday" },
-      { label: "Sa", full: "Saturday" },
-      { label: "Su", full: "Sunday" },
-    ].map((d, idx) => {
+    const dayLabels =
+      language === "it"
+        ? ["Lu", "Ma", "Me", "Gi", "Ve", "Sa", "Do"]
+        : language === "es"
+          ? ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
+          : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+    const fullDayNames =
+      language === "it"
+        ? ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
+        : language === "es"
+          ? ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+          : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const days = dayLabels.map((label, idx) => {
       const dayDate = new Date(weekStartMonday);
       dayDate.setDate(weekStartMonday.getDate() + idx);
-      return { ...d, dateNumber: dayDate.getDate() };
+      return { label, full: fullDayNames[idx], dateNumber: dayDate.getDate() };
     });
 
     const sortedLogs = useMemo(() => {
@@ -429,12 +433,14 @@ export const Dashboard = React.memo(
     }, [workoutLogs]);
 
     return (
-      <main className="px-margin-mobile md:px-margin-desktop py-stack-lg pb-6 flex flex-col gap-stack-lg max-w-[1280px] mx-auto w-full">
-        {/* Above-the-fold Athletic Ring Hero — keeps customizable stats strictly below the fold */}
-        <div className="min-h-[calc(100dvh-170px)] flex flex-col justify-between gap-6">
+      <main className="px-margin-mobile md:px-margin-desktop pt-2 pb-6 flex flex-col gap-6 max-w-[1280px] mx-auto w-full">
+        {/* Above-the-fold Athletic Ring Hero — keeps customizable stats strictly below the floating dock */}
+        <div className="min-h-[calc(100dvh-env(safe-area-inset-top,0px)-16px)] pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+104px)] flex flex-col justify-between gap-4">
+        {/* Top group: Header + Week Strip */}
+        <div className="flex flex-col gap-4">
         {/* Top Header Bar */}
-        <header className="flex items-center justify-between px-1 pt-1 pb-1">
-          <div className="flex items-center gap-2">
+        <header className="flex items-center justify-between px-1 pt-1">
+          <div className="flex items-center gap-2.5">
             {isNothing ? (
               <div className="flex flex-col justify-center">
                 <span className="nothing-bracket-label mb-1">
@@ -446,13 +452,13 @@ export const Dashboard = React.memo(
               </div>
             ) : (
               <>
-                <LiftLabMark sizeClass="w-11 h-11" withBackground={false} />
+                <LiftLabMark sizeClass="w-10 h-10" withBackground={false} />
                 <div className="flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-black tracking-tight text-white leading-none">LIFT</span>
-                    <span className="text-2xl font-black tracking-tight text-[#30D158] leading-none">LAB</span>
+                    <span className="text-[20px] font-black tracking-tight text-white leading-none">LIFT</span>
+                    <span className="text-[20px] font-black tracking-tight text-[#30D158] leading-none">LAB</span>
                   </div>
-                  <p className="text-[13px] text-[var(--text-muted)] font-medium mt-1 leading-none">
+                  <p className="text-[12px] text-[var(--text-muted)] font-medium mt-1 leading-none">
                     {todayFormattedDate}
                   </p>
                 </div>
@@ -513,53 +519,54 @@ export const Dashboard = React.memo(
                     triggerHaptic("light");
                     setSelectedDayIndex(idx);
                   }}
-                  className={`flex flex-col items-center justify-center gap-1.5 transition-colors duration-150 flex-1 min-w-0 min-h-[52px] py-2 rounded-2xl relative cursor-pointer ${
-                    isSelected
-                      ? "bg-[#30D158]/16 text-[#30D158]"
-                      : isToday
-                        ? "text-[#30D158]"
-                        : "hover:bg-white/[0.04] text-[var(--text-muted)]"
+                  className={`flex flex-col items-center justify-center gap-1.5 transition-colors duration-150 flex-1 min-w-0 min-h-[52px] py-1.5 rounded-2xl relative cursor-pointer ${
+                    isSelected || isToday
+                      ? "text-[#30D158]"
+                      : "hover:bg-white/[0.04] text-[var(--text-muted)]"
                   }`}
                 >
                   <span
-                    className={`text-[11px] font-bold uppercase tracking-[0.04em] ${
+                    className={`text-[11px] font-bold uppercase tracking-[0.06em] ${
                       isSelected || isToday ? "text-[#30D158]" : "text-[var(--text-muted)]"
                     }`}
                   >
                     {day.label}
                   </span>
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] font-bold tabular-nums transition-colors ${
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-bold tabular-nums transition-colors ${
                       hasWorkout
                         ? isSelected
-                          ? "bg-[#30D158] text-black"
-                          : "bg-[#30D158]/20 text-[#30D158]"
+                          ? "bg-[#30D158] text-[#041008]"
+                          : "bg-[#30D158]/18 text-[#30D158]"
                         : isSelected
-                          ? "bg-[#30D158] text-black"
+                          ? "bg-[#30D158]/18 text-[#30D158] ring-1 ring-[#30D158]/50"
                           : isToday
                             ? "text-[#30D158]"
-                            : "text-white/80"
+                            : "text-white/85"
                     }`}
                   >
-                    {hasWorkout ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : day.dateNumber}
+                    {hasWorkout ? <Check className="w-4 h-4 stroke-[2.5]" /> : day.dateNumber}
                   </div>
                 </motion.button>
               );
             })}
           </div>
         </section>
+        </div>
 
         {/* ── ATHLETIC RING HERO (Whoop / Oura Open Canvas) ────────────────── */}
         <section
           data-testid="bento-training-hub"
-          className="relative flex flex-col items-center gap-6 py-2"
+          className="relative flex-1 flex flex-col items-center justify-between gap-6 pt-1"
         >
+          {/* Centered Ring + Routine + CTA stack */}
+          <div className="relative flex-1 w-full flex flex-col items-center justify-center gap-6">
           {/* Ambient radial aura behind ring */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[68%] w-80 h-80 rounded-full"
             style={{
-              background: "radial-gradient(circle, rgba(48,209,88,0.14) 0%, rgba(48,209,88,0.03) 55%, transparent 75%)",
+              background: "radial-gradient(circle, rgba(48,209,88,0.16) 0%, rgba(48,209,88,0.04) 52%, transparent 72%)",
             }}
           />
 
@@ -574,35 +581,35 @@ export const Dashboard = React.memo(
               setEditableGoal(weeklyGoal);
               setIsGoalModalOpen(true);
             }}
-            className="relative w-48 h-48 flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
+            className="relative w-[224px] h-[224px] max-w-[60vw] max-h-[60vw] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
             aria-label={`${t("weekly_goal") || "Obiettivo"} ${workoutsThisWeek}/${weeklyGoal}`}
           >
             <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
-              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="2" strokeDasharray="2 8" />
-              <circle cx="100" cy="100" r="76" fill="none" stroke="rgba(48,209,88,0.14)" strokeWidth="11" />
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" strokeDasharray="2 8" />
+              <circle cx="100" cy="100" r="75" fill="none" stroke="rgba(48,209,88,0.15)" strokeWidth="12" />
               <circle
                 cx="100"
                 cy="100"
-                r="76"
+                r="75"
                 fill="none"
                 stroke="#30D158"
-                strokeWidth="11"
+                strokeWidth="12"
                 strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 76}
-                strokeDashoffset={2 * Math.PI * 76 * (1 - Math.max(goalProgress, 0.015))}
+                strokeDasharray={2 * Math.PI * 75}
+                strokeDashoffset={2 * Math.PI * 75 * (1 - Math.max(goalProgress, 0.02))}
                 style={reduce ? undefined : { transition: "stroke-dashoffset 0.25s ease-out" }}
               />
-              <circle cx="100" cy="100" r="61" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="2" />
+              <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span data-testid="weekly-goal-progress" className="text-[44px] font-black leading-none tracking-[-0.04em] text-white tabular-nums">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span data-testid="weekly-goal-progress" className="text-[52px] font-black leading-none tracking-[-0.04em] text-white tabular-nums">
                 {workoutsThisWeek}
-                <span className="text-2xl font-semibold text-[var(--text-muted)]">/{weeklyGoal}</span>
+                <span className="text-[24px] font-semibold text-[var(--text-muted)]">/{weeklyGoal}</span>
               </span>
-              <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#30D158]">
-                {t("weekly_goal") || "Obiettivo"}
+              <span className="mt-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#30D158]">
+                {t("goal_short") || "Obiettivo"}
               </span>
-              <span className="text-[12px] font-medium text-[var(--text-muted)] tabular-nums">
+              <span className="mt-0.5 text-[12px] font-medium text-[var(--text-muted)] tabular-nums">
                 {goalProgress >= 1
                   ? (t("goal_reached_badge") || "Raggiunto")
                   : (t("workouts_left") || "{count} rimanenti").replace("{count}", String(weeklyGoal - workoutsThisWeek))}
@@ -690,12 +697,12 @@ export const Dashboard = React.memo(
             </div>
           ) : nextRoutine ? (
             /* Case C: Today, no workout yet, routine scheduled — open borderless layout */
-            <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center gap-4 px-1">
+            <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center gap-5 px-1">
               <div>
                 <h3 className="text-[28px] font-black text-white tracking-[-0.03em] leading-tight">
                   {nextRoutine.name}
                 </h3>
-                <div className="flex items-center justify-center gap-3 text-[14px] text-[var(--text-muted)] mt-2 font-medium tabular-nums">
+                <div className="flex items-center justify-center gap-2.5 text-[14px] text-[var(--text-muted)] mt-1.5 font-medium tabular-nums">
                   <span>{nextRoutine.duration} min</span>
                   <span className="w-1 h-1 rounded-full bg-[#30D158]" aria-hidden="true" />
                   <span>
@@ -706,7 +713,7 @@ export const Dashboard = React.memo(
                 </div>
               </div>
 
-              <div className="w-full flex flex-col items-center gap-2">
+              <div className="w-full flex flex-col items-center gap-2.5">
                 <motion.button
                   type="button"
                   whileTap={reduce ? undefined : PRESS_TAP}
@@ -715,7 +722,7 @@ export const Dashboard = React.memo(
                     triggerHaptic("medium");
                     onStartLiveWorkout(nextRoutine.id);
                   }}
-                  className="w-full min-h-[54px] rounded-full bg-[#30D158] text-[#041008] font-extrabold text-base tracking-[-0.01em] hover:opacity-92 transition-opacity duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[56px] rounded-full bg-[#30D158] text-[#041008] font-extrabold text-[16px] tracking-[-0.01em] shadow-[0_8px_28px_rgba(48,209,88,0.28)] hover:opacity-92 transition-opacity duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-[#041008] translate-x-[1px]" />
                   <span>{t("start_workout") || "Avvia allenamento"}</span>
@@ -776,10 +783,12 @@ export const Dashboard = React.memo(
             </div>
           )}
 
+          </div>
+
           {/* 2. OPEN 3-COLUMN METRICS STRIP — zero card boxes, crisp hairlines only */}
           <div
             data-testid="streak-goals-widget"
-            className="w-full pt-5 border-t border-white/[0.07] grid grid-cols-3 text-center relative z-10"
+            className="w-full pt-5 border-t border-white/[0.08] grid grid-cols-3 text-center relative z-10"
           >
             <motion.button
               type="button"
@@ -792,10 +801,10 @@ export const Dashboard = React.memo(
               }}
               className="flex flex-col items-center justify-center gap-1 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158] rounded-xl"
             >
-              <span data-testid="streak-count" className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
+              <span data-testid="streak-count" className="text-[26px] font-black text-white tabular-nums tracking-tight leading-none">
                 {workoutLogs.length}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                 {t("sessions") || "Sessioni"}
               </span>
             </motion.button>
@@ -808,13 +817,13 @@ export const Dashboard = React.memo(
                 triggerHaptic("light");
                 navigateTo("progress");
               }}
-              className="flex flex-col items-center justify-center gap-1 min-h-[48px] border-x border-white/[0.06] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
+              className="flex flex-col items-center justify-center gap-1 min-h-[48px] border-x border-white/[0.07] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158]"
             >
-              <span className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
+              <span className="text-[26px] font-black text-white tabular-nums tracking-tight leading-none">
                 {totalSetsThisWeek}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
-                {t("sets") || "Serie 7g"}
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                {t("sets") || "Serie"}
               </span>
             </motion.button>
 
@@ -828,10 +837,10 @@ export const Dashboard = React.memo(
               }}
               className="flex flex-col items-center justify-center gap-1 min-h-[48px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30D158] rounded-xl"
             >
-              <span className="text-2xl font-black text-white tabular-nums tracking-tight leading-none">
-                {avgDurationMin}<span className="text-[13px] font-semibold text-[var(--text-muted)]">m</span>
+              <span className="text-[26px] font-black text-white tabular-nums tracking-tight leading-none inline-flex items-baseline">
+                {avgDurationMin}<span className="text-[20px] font-extrabold text-white/90 ml-[1px]">m</span>
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                 {t("avg") || "Media"}
               </span>
             </motion.button>
@@ -860,8 +869,8 @@ export const Dashboard = React.memo(
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   {[
                     { label: (t("total") !== "total" && t("total")) || "Total", value: workoutLogs.length, unit: workoutLogs.length === 1 ? ((t("workout_singular") !== "workout_singular" && t("workout_singular")) || "log") : ((t("workouts_plural") !== "workouts_plural" && t("workouts_plural")) || "logs") },
-                    { label: (t("last_35_days") !== "last_35_days" && t("last_35_days")) || "Last 35 Days", value: workoutsLast35, unit: "sessions" },
-                    { label: t("this_week") || "This Week", value: workoutsThisWeek, unit: "sessions" },
+                    { label: (t("last_35_days") !== "last_35_days" && t("last_35_days")) || "Last 35 Days", value: workoutsLast35, unit: (t("sessions") || "sessioni").toLowerCase() },
+                    { label: t("this_week") || "This Week", value: workoutsThisWeek, unit: (t("sessions") || "sessioni").toLowerCase() },
                   ].map((s) => (
                     <div key={s.label} className={isNothing ? "bg-[#161616] border border-[#262626] rounded-lg p-4 text-center" : "bg-white/[0.06] border border-white/10 rounded-xl p-4 text-center"}>
                       <p className="text-[11px] text-[var(--text-muted)] uppercase tracking-widest mb-1">{s.label}</p>
@@ -871,8 +880,8 @@ export const Dashboard = React.memo(
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-1">
-                  {["M","T","W","T","F","S","S"].map((d, i) => (
-                    <div key={i} className="text-center text-[11px] text-[var(--text-muted)] font-bold">{d}</div>
+                  {dayLabels.map((d, i) => (
+                    <div key={i} className="text-center text-[11px] text-[var(--text-muted)] font-bold">{d.slice(0, 1)}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-2">
@@ -1108,7 +1117,7 @@ export const Dashboard = React.memo(
                   }}
                   className="flex-1 min-h-[44px] py-2 bg-white/10 text-white rounded-xl font-bold text-[13px] hover:bg-white/15 active:scale-[0.97] duration-150 ease-out transition-[color,background-color,transform] cursor-pointer"
                 >
-                  Close
+                  {(t("close") !== "close" && t("close")) || "Chiudi"}
                 </button>
               </div>
             </div>
@@ -1260,7 +1269,7 @@ export const Dashboard = React.memo(
           ) : dashboardStats.length > 0 ? (
             <>
               {/* Core Metric Pods Bento */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1">
                 {/* 1. Volume */}
                 {dashboardStats.includes("volume") && (
                   <button
@@ -1353,7 +1362,7 @@ export const Dashboard = React.memo(
                     className="bg-[#0e141b] border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between gap-4 text-left w-full cursor-pointer hover:border-white/20 active:scale-[0.97] duration-150 ease-out transition-[transform,color,background-color,border-color,opacity] group"
                   >
                     <div className="flex justify-between items-center text-[var(--text-muted)] w-full">
-                      <div className={isNothing ? "w-8 h-8 rounded-lg bg-[#161616] border border-[#333333] flex items-center justify-center text-[#E8E8E8]" : "w-8 h-8 rounded-lg bg-[#0A84FF]/12 border border-[#0A84FF]/25 flex items-center justify-center text-[#0A84FF]"}>
+                      <div className="w-8 h-8 rounded-lg bg-[#30D158]/12 border border-[#30D158]/25 flex items-center justify-center text-[#30D158]">
                         <Clock className="w-4 h-4" />
                       </div>
                       <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-white transition-colors" />
