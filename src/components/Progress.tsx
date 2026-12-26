@@ -1263,7 +1263,7 @@ export const Progress = React.memo(function Progress({
                       </p>
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                    <ResponsiveContainer width="100%" height={280} minWidth={1}>
                       <AreaChart data={progressData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         {!isNothing && (
                           <defs>
@@ -1353,7 +1353,7 @@ export const Progress = React.memo(function Progress({
                       <p className="text-sm font-semibold text-white">{t("no_volume_yet") || "Nessun dato di volume registrato"}</p>
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                    <ResponsiveContainer width="100%" height={280} minWidth={1}>
                       <BarChart data={volumeData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         <CartesianGrid
                           strokeDasharray={isNothing ? undefined : "3 3"}
@@ -1462,7 +1462,7 @@ export const Progress = React.memo(function Progress({
                       </button>
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                    <ResponsiveContainer width="100%" height={280} minWidth={1}>
                       <AreaChart data={weightDataForChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         {!isNothing && (
                           <defs>

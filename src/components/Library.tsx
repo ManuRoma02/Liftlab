@@ -542,7 +542,9 @@ export const Library = React.memo(function Library({
             className="col-span-full py-4 text-center text-[13px] tabular-nums text-[var(--text-muted)]"
             role="status"
           >
-            {`Showing ${displayedExercises.length} of ${filteredExercises.length} matches`}
+            {(t("showing_matches") || "Showing {shown} of {total} matches")
+              .replace("{shown}", String(displayedExercises.length))
+              .replace("{total}", String(filteredExercises.length))}
           </div>
         )}
         {!isCatalogLoading && filteredExercises.length === 0 && (

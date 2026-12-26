@@ -9,11 +9,19 @@ import {
   ClipboardList,
   Dumbbell,
   RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { ExerciseMuscleVisual } from "./ExerciseMuscleVisual";
 import { ExerciseMedia } from "./ExerciseMedia";
 import { AccordionItem } from "./AccordionItem";
-import { isTimedExercise, getExerciseMediaCandidates } from "../../lib/workoutUtils";
+import { ConfirmModal } from "./ConfirmModal";
+import {
+  isTimedExercise,
+  getExerciseMediaCandidates,
+  calculateOneRepMax,
+  parseGymNumber,
+  type OneRepMaxFormula,
+} from "../../lib/workoutUtils";
 import type { ExerciseData } from "../../types/workout";
 import { triggerHaptic } from "../../lib/haptics";
 import { useIsNothingTheme } from "../../lib/theme";
@@ -28,8 +36,11 @@ export function ExerciseDetails({
   t,
   language = "it",
   exercises = [],
+  workoutLogs = [],
+  oneRepMaxFormula = "epley",
   onSelectVariation,
   onAddExercise,
+  onDeleteCustomExercise,
 }: {
   ex: ExerciseData;
   unit: string;
@@ -37,9 +48,61 @@ export function ExerciseDetails({
   t: (key: string) => string;
   language?: string;
   exercises?: ExerciseData[];
+  workoutLogs?: any[];
+  oneRepMaxFormula?: OneRepMaxFormula;
   onSelectVariation?: (ex: ExerciseData) => void;
   onAddExercise?: (ex: ExerciseData) => void;
+  onDeleteCustomExercise?: (id: string) => void;
 }) {
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  // Compute live Personal Records from workoutLogs so Library -> Exercise Details is always accurate
+  const computedPRs = React.useMemo(() => {
+    let bestWeight = Number(ex.prWeight || 0);
+    let bestReps = Number(ex.prReps || 0);
+    let bestRepsWeight = ex.prRepsWeight ? Number(ex.prRepsWeight) : 0;
+    let bestOneRepMax = Number(ex.oneRepMax || 0);
+
+    const targetId = ex.id ? String(ex.id) : "";
+    const targetTitle = String(ex.title || "").trim().toLowerCase();
+    const targetTranslatedTitle = String(t(ex.title) || "").trim().toLowerCase();
+
+    for (const log of workoutLogs || []) {
+      for (const loggedEx of log?.exercises || []) {
+        const loggedId = loggedEx?.id ? String(loggedEx.id) : "";
+        const loggedTitle = String(loggedEx?.title || "").trim().toLowerCase();
+        const isMatch =
+          (targetId && loggedId && loggedId === targetId) ||
+          (targetTitle && loggedTitle === targetTitle) ||
+          (targetTranslatedTitle && loggedTitle === targetTranslatedTitle);
+        if (!isMatch) continue;
+
+        for (const set of loggedEx?.sets || []) {
+          if (!set?.completed) continue;
+          const r = parseGymNumber(set.reps) ?? 0;
+          const w = parseGymNumber(set.weight) ?? 0;
+          if (r <= 0) continue;
+
+          if (w > bestWeight) bestWeight = w;
+          if (r > bestReps || (r === bestReps && w > bestRepsWeight)) {
+            bestReps = r;
+            bestRepsWeight = w;
+          }
+          if (w > 0) {
+            const e1rm = calculateOneRepMax(w, r, oneRepMaxFormula);
+            if (e1rm > bestOneRepMax) bestOneRepMax = e1rm;
+          }
+        }
+      }
+    }
+
+    return {
+      oneRepMax: Math.round(bestOneRepMax),
+      prWeight: bestWeight,
+      prReps: bestReps,
+      prRepsWeight: bestRepsWeight > 0 ? bestRepsWeight : undefined,
+    };
+  }, [ex, workoutLogs, oneRepMaxFormula, t]);
   // Static poster candidates (JPG loads instantly, ~20KB)
   const posterCandidates = React.useMemo(() => {
     return ex.image ? getExerciseMediaCandidates(ex.image) : [];
@@ -208,6 +271,20 @@ export function ExerciseDetails({
               }`}
             >
               <Plus className="w-3.5 h-3.5" /> Add
+            </button>
+          )}
+          {onDeleteCustomExercise && ex.id?.startsWith("e_custom_") && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("warning");
+                setConfirmDeleteOpen(true);
+              }}
+              className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer ${tapFeedbackClass} bg-[#FF453A]/12 hover:bg-[#FF453A]/20 border border-[#FF453A]/25 text-[#FF6961]`}
+              title={t("delete_custom_exercise") || "Delete Exercise"}
+              aria-label={t("delete_custom_exercise") || "Delete Exercise"}
+            >
+              <Trash2 className="w-4 h-4" />
             </button>
           )}
           <button
@@ -608,7 +685,7 @@ export function ExerciseDetails({
                     <abbr title="One-Rep Max" className="no-underline">{t("est_1rm")}</abbr>
                   </p>
                   <p className="text-2xl font-black leading-none tabular-nums text-[var(--accent-text)]">
-                    {ex.oneRepMax || 0}
+                    {computedPRs.oneRepMax || 0}
                     <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {unit.toLowerCase()}
                     </span>
@@ -625,7 +702,7 @@ export function ExerciseDetails({
                     {t("max_weight")}
                   </p>
                   <p className="text-2xl font-black text-[var(--text-primary)] leading-none tabular-nums">
-                    {ex.prWeight || 0}
+                    {computedPRs.prWeight || 0}
                     <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {unit.toLowerCase()}
                     </span>
@@ -642,14 +719,14 @@ export function ExerciseDetails({
                     {t("best_set")}
                   </p>
                   <p className="text-2xl font-black text-[var(--text-primary)] leading-none tabular-nums">
-                    {ex.prReps || 0}
+                    {computedPRs.prReps || 0}
                     <span className="text-[11px] ml-1 font-normal text-[var(--text-muted)]">
                       {isTimedExercise(ex) ? "s" : t("reps_upper")}
                     </span>
                   </p>
-                  {ex.prRepsWeight && (
+                  {computedPRs.prRepsWeight && (
                     <p className="text-[var(--text-muted)] text-[11px] mt-1 tabular-nums">
-                      @ {ex.prRepsWeight} {unit.toLowerCase()}
+                      @ {computedPRs.prRepsWeight} {unit.toLowerCase()}
                     </p>
                   )}
                 </div>
@@ -733,6 +810,20 @@ export function ExerciseDetails({
           </section>
         )}
       </main>
+      {confirmDeleteOpen && onDeleteCustomExercise && (
+        <ConfirmModal
+          title={t("delete_custom_exercise") || "Elimina esercizio"}
+          message={t("delete_custom_exercise_confirm") || "Eliminare questo esercizio personalizzato?"}
+          confirmLabel={t("delete") || "Elimina"}
+          cancelLabel={t("cancel") || "Annulla"}
+          destructive
+          onConfirm={() => {
+            setConfirmDeleteOpen(false);
+            onDeleteCustomExercise(ex.id);
+          }}
+          onCancel={() => setConfirmDeleteOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -752,7 +752,7 @@ export const Settings = React.memo(function Settings({
                   </span>
                   {otaStatus?.isBuiltin ? (
                     <span className="text-xs text-[var(--text-muted)]">
-                      APK Base (Builtin)
+                      {t("ota_builtin_apk") || "APK Base (Builtin)"}
                     </span>
                   ) : (
                     <span className="flex items-center min-w-0 max-w-[220px] sm:max-w-[320px] text-xs text-[var(--text-muted)]">
@@ -864,7 +864,7 @@ export const Settings = React.memo(function Settings({
                     {otaUpdate.notes && (
                       <div className="p-4 bg-white/[0.045] rounded-xl">
                         <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--text-muted)] mb-2 block">
-                          Novità della Versione
+                          {t("ota_whats_new") || "Novità della Versione"}
                         </span>
                         <OtaNotesView notes={otaUpdate.notes} />
                       </div>
@@ -959,7 +959,7 @@ export const Settings = React.memo(function Settings({
                   className="min-h-[44px] px-4 text-xs text-[var(--text-muted)] hover:text-white flex items-center gap-2 self-center cursor-pointer transition-colors"
                 >
                   <Sliders className="w-3.5 h-3.5" />
-                  <span>{renderWithAbbr(showAdvancedOta ? "Nascondi impostazioni avanzate" : "Server OTA avanzato")}</span>
+                  <span>{renderWithAbbr(showAdvancedOta ? (t("ota_hide_advanced") || "Nascondi impostazioni avanzate") : (t("ota_advanced_server") || "Server OTA avanzato"))}</span>
                 </button>
 
                 <div
@@ -1039,7 +1039,7 @@ export const Settings = React.memo(function Settings({
                         }}
                         className="min-h-[44px] px-2 text-xs text-[var(--accent-text)] hover:underline cursor-pointer disabled:opacity-50"
                       >
-                        Ripristina default GitHub
+                        {t("ota_reset_default") || "Ripristina default GitHub"}
                       </button>
                     </div>
                   </form>
@@ -1093,10 +1093,10 @@ export const Settings = React.memo(function Settings({
         <div className="flex flex-col items-center justify-center pt-6 pb-12 gap-2 text-center select-none">
           <LiftLabBrand variant="lockup" size="md" withBackground={false} />
           <p className="text-xs text-[var(--text-muted)] font-medium mt-1 tabular-nums">
-            LiftLab v{otaStatus?.version || APP_VERSION} &bull; 100% Offline &amp; Private
+            LiftLab v{otaStatus?.version || APP_VERSION} &bull; {t("offline_private_badge") || "100% Offline & Private"}
           </p>
           <p className="text-xs text-[var(--text-muted)]">
-            Allenamento privato, offline-first e senza tracciamento.
+            {t("offline_private_tagline") || "Allenamento privato, offline-first e senza tracciamento."}
           </p>
         </div>
       </main>

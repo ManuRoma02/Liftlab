@@ -59,7 +59,12 @@ export function ImportRoutineModal({
       onClose();
     } catch (importError) {
       triggerHaptic("warning");
-      setError(importError instanceof Error ? importError.message : (t("invalid_routine_code") || "Il codice della routine non è valido."));
+      const raw = importError instanceof Error ? importError.message : "";
+      const localized =
+        raw.startsWith("Import failed.")
+          ? (t("invalid_routine_code") || "Il codice della routine non è valido.")
+          : (raw || t("invalid_routine_code") || "Il codice della routine non è valido.");
+      setError(localized);
       setIsShaking(true);
     } finally {
       setIsImporting(false);

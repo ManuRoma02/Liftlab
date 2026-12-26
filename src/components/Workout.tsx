@@ -308,7 +308,12 @@ export const Workout = React.memo(function Workout({
     setActiveMenuId(null);
   };
 
-  const scheduleLabels = ["mo", "tu", "we", "th", "fr", "sa", "su"];
+  const scheduleLabels =
+    t("language_code") === "es"
+      ? ["lu", "ma", "mi", "ju", "vi", "sá", "do"]
+      : t("language_code") === "en"
+        ? ["mo", "tu", "we", "th", "fr", "sa", "su"]
+        : ["lu", "ma", "me", "gi", "ve", "sa", "do"];
   const todayIndex = (new Date().getDay() + 6) % 7;
   const routinesToday = routines.filter((routine) => routine.scheduledDay != null && Number(routine.scheduledDay) === todayIndex).length;
 
@@ -709,7 +714,7 @@ export const Workout = React.memo(function Workout({
                             ? isNothing ? "text-[var(--accent-text)] bg-[#D71921]/15" : "text-[var(--accent-text)] bg-[#30D158]/15"
                             : "text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-white/5"
                         }`}
-                        aria-label={routine.favorite ? "Remove favorite" : "Favorite routine"}
+                        aria-label={routine.favorite ? (t("remove_favorite") || "Remove favorite") : (t("favorite_routine") || "Favorite routine")}
                       >
                         <Star className="w-4 h-4" fill={routine.favorite ? "currentColor" : "none"} />
                       </button>
@@ -722,7 +727,7 @@ export const Workout = React.memo(function Workout({
                             activeMenuId === routine.id ? null : routine.id,
                           );
                         }}
-                        aria-label={`Actions for ${routine.name || "routine"}`}
+                        aria-label={`${t("actions_for") || "Actions for"} ${routine.name || "routine"}`}
                         aria-expanded={activeMenuId === routine.id}
                         aria-haspopup="menu"
                         className="min-w-[44px] min-h-[44px] text-[var(--text-muted)] hover:text-white relative z-10 cursor-pointer flex items-center justify-center rounded-full hover:bg-white/5 active:scale-[0.97] transition-[transform,color,background-color] duration-150 ease-out"
@@ -860,10 +865,10 @@ export const Workout = React.memo(function Workout({
                     }}
                     className={
                       isNothing
-                        ? `min-h-[44px] font-space-mono uppercase tracking-[0.06em] text-[13px] font-bold py-2 rounded-full transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 btn-caps ${
+                        ? `min-h-[44px] font-space-mono uppercase tracking-[0.06em] text-[13px] font-bold px-3 py-2 rounded-full transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 btn-caps whitespace-nowrap ${
                             isToday ? "bg-[#D71921] text-white" : "bg-white text-black"
                           }`
-                        : "min-h-[44px] bg-[#30D158] text-[#041008] text-[13px] font-extrabold py-2 rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
+                        : "min-h-[44px] bg-[#30D158] text-[#041008] text-[13px] font-extrabold px-3 py-2 rounded-full hover:opacity-92 active:scale-[0.97] transition-[transform,opacity] duration-150 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                     }
                   >
                     <Play className={`w-3.5 h-3.5 translate-x-[1px] ${isNothing ? (isToday ? "fill-white" : "fill-black") : "fill-[#041008]"}`} />

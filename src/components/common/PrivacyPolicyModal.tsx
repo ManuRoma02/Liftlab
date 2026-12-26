@@ -159,9 +159,6 @@ export function PrivacyPolicyModal({ onClose }: { onClose: () => void }) {
                 <li>
                   <strong className="text-white">Exercise image <abbr title="Content Delivery Network">CDN</abbr>:</strong> loads optional exercise demonstration images when browsing exercises.
                 </li>
-                <li>
-                  <strong className="text-white">Google Fonts:</strong> optional web typography stylesheets loaded in browser environments (not required for offline workout tracking).
-                </li>
               </ul>
               <p className="text-pretty narrow-col mt-2">
                 No personal workout data or account identifiers are sent with these requests; standard HTTP technical metadata (such as IP address) is processed by those hosts according to their policies.

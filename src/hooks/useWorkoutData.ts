@@ -1613,12 +1613,24 @@ export function useWorkoutData() {
   }, [language]);
 
   const handleDuplicateRoutine = useCallback(async (routine: RoutineData) => {
+    const copyWord = t("copy_suffix") || "Copia";
     const duplicated: RoutineData = {
       ...routine,
       id: crypto.randomUUID(),
-      name: `${routine.name} (Copy)`,
+      name: `${routine.name} (${copyWord})`,
     };
     setRoutines((prev) => [...prev, duplicated]);
+  }, [t]);
+
+  const handleDeleteCustomExercise = useCallback((exerciseId: string) => {
+    if (!exerciseId || !exerciseId.startsWith("e_custom_")) return;
+    setExercises((prev) => {
+      const next = prev.filter((e) => e.id !== exerciseId);
+      const customOnly = next.filter((e) => e.id?.startsWith("e_custom_"));
+      writeJsonAtomic("liftlab_custom_exercises", customOnly);
+      return next;
+    });
+    setActiveExercise((curr) => (curr?.id === exerciseId ? null : curr));
   }, []);
 
   const setAppLanguage = useCallback((lang: string) => {
@@ -1843,6 +1855,7 @@ export function useWorkoutData() {
     handleSaveExerciseRestPreset,
     handleToggleUnit,
     handleAddExercise,
+    handleDeleteCustomExercise,
     handleUpdateWeight,
     getPreviousSetsForImportedExercise,
     fillImportedRoutineWeights,

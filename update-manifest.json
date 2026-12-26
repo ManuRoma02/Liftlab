@@ -1,8 +1,8 @@
 {
-  "version": "1.0.53",
-  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.53.zip",
-  "checksum": "913d1138ec2b91f061bc9830f2b3d866dc85a96a842ec07b8b89b2a69786bd53",
-  "releaseDate": "2026-12-24T08:36:09.156Z",
-  "notes": "• **Home v1.0.53**: impaginazione Athletic Ring riallineata, anello 224px e statistiche sotto lo scroll senza sovrapposizioni con la dock. • **Traduzioni complete**: eliminate chiavi grezze e testi inglesi (IT/ES 100%). • **Allenamento & Stats**: bottoni compatti senza troncamenti e card Durata simmetrica.",
+  "version": "1.0.54",
+  "url": "https://raw.githubusercontent.com/ManuRoma02/Liftlab/main/updates/liftlab-v1.0.54.zip",
+  "checksum": "35dcb3e5b171ef23738f64d68388e356ee84e9db9d3b77e720346b35f53c31bf",
+  "releaseDate": "2026-12-26T09:19:30.206Z",
+  "notes": "• **Scroll libero v1.0.54**: rimosso blocco elastico JS in favore dello scroll nativo fluido. • **PR live & Custom Exercises**: record personali reali in Dettagli Esercizio e pulsante elimina per esercizi personalizzati. • **Fix QA 6 schermate**: card Storico Completo fisse, zero warning Recharts, localizzazione IT/ES completa e supporto nativo max refresh rate (120/144Hz, attivo con il prossimo APK).",
   "bundleSizeMb": "0.64"
 }

@@ -132,7 +132,9 @@ export function PRListModal({
                 </h3>
                 <p className="text-[11px] text-[var(--text-muted)] font-medium tabular-nums">
                   {allDisplayExercises.length}{" "}
-                  {allDisplayExercises.length === 1 ? "record" : "records"}
+                  {allDisplayExercises.length === 1
+                    ? (t("records_singular") || "record")
+                    : (t("records_plural") || "records")}
                 </p>
               </div>
             </div>
@@ -271,7 +273,7 @@ export function PRListModal({
                               ? `${ex.prReps}s`
                               : "-"
                             : ex.prReps
-                              ? `${ex.prReps} reps`
+                              ? `${ex.prReps} ${(t("reps") || "reps").toLowerCase()}`
                               : "-"}
                         </p>
                       </div>

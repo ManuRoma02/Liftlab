@@ -355,7 +355,7 @@ export function WorkoutSummaryView({
               : "w-full bg-[#30D158] text-[#041008] font-bold text-base py-4 rounded-full hover:opacity-92 active:scale-[0.97] transition-[opacity,transform] duration-150 ease-out cursor-pointer uppercase tracking-wider min-h-[48px] btn-caps"
           }
         >
-          {t("finish_workout") || "Finish"}
+          {t("done") || "Fatto"}
         </button>
       </motion.div>
     </div>

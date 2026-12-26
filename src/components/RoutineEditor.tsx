@@ -3627,7 +3627,7 @@ export function RoutineEditor({
                   >
                     <span className="flex items-center gap-2 truncate">
                       <span className="text-[11px] font-bold text-on-surface-variant uppercase">
-                        {t("equip")}:
+                        {(t("equip") || "Attrezzo").replace(/:$/, "")}:
                       </span>
                       <span className="font-bold text-primary truncate">
                         {t(filterEquipment.toLowerCase())}
@@ -3765,8 +3765,8 @@ export function RoutineEditor({
                   <Search className="w-8 h-8 text-on-surface-variant opacity-30" />
                   <p className="text-on-surface-variant text-sm">
                     {exerciseSearch
-                      ? `No exercises found for "${exerciseSearch}"`
-                      : "No exercises in this category"}
+                      ? (t("no_exercises_found_for") || 'No exercises found for "{query}"').replace("{query}", exerciseSearch)
+                      : (t("no_exercises_in_category") || "No exercises in this category")}
                   </p>
                   {(filterMuscle !== "All" || filterEquipment !== "All" || exerciseSearch) && (
                     <button
@@ -3946,14 +3946,14 @@ export function RoutineEditor({
                   isNothing ? "bg-[var(--surface-raised)] border-[#262626]" : "bg-white/[0.045] border-white/[0.06]"
                 }`}>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex justify-between tabular-nums">
-                    <span>Target: {workingWeight} {unit}</span>
-                    <span>{warmupSetsCount} {warmupSetsCount === 1 ? "Serie" : "Serie Piramidali"}</span>
+                    <span>{t("target_label") || "Obiettivo"}: {workingWeight} {unit}</span>
+                    <span>{warmupSetsCount} {warmupSetsCount === 1 ? (t("warmup_series_singular") || "Serie") : (t("warmup_series_plural") || "Serie piramidali")}</span>
                   </div>
                   <div className="space-y-2 text-xs font-mono">
                     {previewSets.map((s, sIdx) => (
                       <div key={sIdx} className="flex justify-between items-center text-white/90 bg-white/5 px-4 py-2 rounded-xl tabular-nums">
-                        <span className="text-[var(--text-muted)] text-[11px] font-sans">Set {sIdx + 1} ({s.percent}%)</span>
-                        <span className="font-bold">{s.weight} {unit} × {s.reps} reps</span>
+                        <span className="text-[var(--text-muted)] text-[11px] font-sans">{t("set") || "Set"} {sIdx + 1} ({s.percent}%)</span>
+                        <span className="font-bold">{s.weight} {unit} × {s.reps} {(t("reps") || "reps").toLowerCase()}</span>
                       </div>
                     ))}
                   </div>

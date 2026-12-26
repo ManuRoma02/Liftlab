@@ -9,7 +9,6 @@ import { Dumbbell, LayoutDashboard, Database, Scale, Save, LineChart as LucideLi
 import { useWorkoutData } from "./hooks/useWorkoutData";
 import { subscribeOtaEvents, reloadOtaApp, type OtaManifest } from "./lib/otaUpdate";
 import { useAndroidSwipeBack } from "./lib/useAndroidSwipeBack";
-import { useOverscrollBounce } from "./lib/useOverscrollBounce";
 import { FoodLabPager } from "./components/common/FoodLabPager";
 
 import { Dashboard } from "./components/Dashboard";
@@ -143,6 +142,7 @@ export default function App() {
     handleSaveExerciseRestPreset,
     handleToggleUnit,
     handleAddExercise,
+    handleDeleteCustomExercise,
     handleUpdateWeight,
     handleImportRoutine,
     handleDeleteRoutine,
@@ -352,8 +352,18 @@ export default function App() {
           t={t}
           language={language}
           exercises={exercises}
+          workoutLogs={workoutLogs}
+          oneRepMaxFormula={oneRepMaxFormula}
           onSelectVariation={setActiveExercise}
           onAddExercise={canAdd ? handleDetailsAddExercise : undefined}
+          onDeleteCustomExercise={
+            activeExercise.id?.startsWith("e_custom_")
+              ? (id) => {
+                  handleDeleteCustomExercise(id);
+                  setActiveTab(safePrevTab);
+                }
+              : undefined
+          }
         />
       );
     }
@@ -448,13 +458,12 @@ export default function App() {
   }
 
   const mainContentRef = useRef<HTMLDivElement>(null);
-  useOverscrollBounce(mainContentRef, isMainTab);
 
   const renderAppContent = () => {
 
     return (
       <div
-        className="app-shell bg-[var(--surface-bg)] text-on-background min-h-[100dvh] pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+96px)] lg:pb-0 lg:pl-24 overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container"
+        className="app-shell bg-[var(--surface-bg)] text-on-background min-h-[100dvh] pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+96px)] lg:pb-0 lg:pl-24 overflow-x-clip selection:bg-primary-container selection:text-on-primary-container"
         style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
       >
         {/* Subtle fixed status-bar scrim so scrolling content stays legible */}
@@ -669,7 +678,7 @@ export default function App() {
                         {t("morning_weigh_in") || "Morning Weigh-In"}
                       </h2>
                       <p className="text-xs text-[var(--text-muted)] mb-6">
-                        {t("track") || "Consistency is key to tracking your progress."}
+                        {t("track_weight_consistency") || "La costanza è la chiave per vedere i progressi."}
                       </p>
 
                       <motion.div
@@ -725,7 +734,9 @@ export default function App() {
 
                     <div className={theme === "nothing" ? "bg-[var(--surface-raised)] px-6 py-3 border-t border-[#262626] flex justify-center" : "bg-[var(--surface-raised)] px-6 py-3 border-t border-white/8 flex justify-center"}>
                       <p className="text-[11px] text-[var(--text-muted)] font-medium tracking-wide tabular-nums">
-                        {currentWeight > 0 ? `Current: ${currentWeight} ${unit}` : "No weight logged yet"}
+                        {currentWeight > 0
+                          ? `${t("current_weight_label") || "Attuale"}: ${currentWeight} ${unit}`
+                          : (t("no_weight_logged") || "Nessun peso registrato")}
                       </p>
                     </div>
                   </motion.div>

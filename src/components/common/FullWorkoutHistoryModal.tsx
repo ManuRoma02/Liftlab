@@ -144,7 +144,10 @@ export function FullWorkoutHistoryModal({
                   {tr("full_workout_history", "Full Workout History")}
                 </h3>
                 <p className="text-[13px] text-[var(--text-muted)] tabular-nums">
-                  {filteredLogs.length} {filteredLogs.length === 1 ? "workout" : "workouts"} logged
+                  {filteredLogs.length}{" "}
+                  {filteredLogs.length === 1
+                    ? tr("workout_logged_singular", "workout logged")
+                    : tr("workouts_logged_plural", "workouts logged")}
                 </p>
               </div>
             </div>
@@ -192,7 +195,9 @@ export function FullWorkoutHistoryModal({
             <div className="py-16 text-center flex flex-col items-center gap-4">
               <Dumbbell className="w-10 h-10 text-[var(--text-muted)] opacity-30" />
               <p className="text-[var(--text-muted)] text-base">
-                {search ? `No workouts found matching “${search}”` : "No workout history found."}
+                {search
+                  ? tr("no_exercises_found_for", 'No workouts found matching "{query}"').replace("{query}", search)
+                  : tr("no_workouts_found", "No workout history found.")}
               </p>
             </div>
           ) : (
@@ -247,7 +252,7 @@ export function FullWorkoutHistoryModal({
               return (
                 <div
                   key={logId}
-                  className={`rounded-xl overflow-hidden transition-colors duration-150 ${
+                  className={`shrink-0 rounded-xl overflow-hidden transition-colors duration-150 ${
                     isNothing
                       ? "bg-[var(--surface-card)] border border-[#262626] hover:border-[#333333]"
                       : "bg-[var(--surface-card)] border border-white/[0.05] hover:border-white/[0.12]"
@@ -269,7 +274,7 @@ export function FullWorkoutHistoryModal({
                           <span>•</span>
                           <span>{durationFormatted} min</span>
                           <span>•</span>
-                          <span>{totalCompletedSetsInLog} sets</span>
+                          <span>{totalCompletedSetsInLog} {tr("sets", "sets").toLowerCase()}</span>
                           <span>•</span>
                           <span className="font-bold text-[var(--accent-text)]">
                             {volumeFormatted}
@@ -352,7 +357,7 @@ export function FullWorkoutHistoryModal({
         {pendingDeleteLogId && onDeleteWorkoutLog && (
           <ConfirmModal
             key="delete-history-confirm"
-            message="Are you sure you want to delete this workout log from your history?"
+            message={tr("delete_log_confirm", "Are you sure you want to delete this workout log from your history?")}
             confirmLabel={tr("delete_log_btn", "Elimina sessione")}
             cancelLabel={tr("cancel", "Cancel")}
             destructive

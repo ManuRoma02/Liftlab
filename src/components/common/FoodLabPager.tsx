@@ -72,6 +72,8 @@ const PagerSlide = React.memo(function PagerSlide({
               top: 0,
               left: 0,
               width: "100%",
+              maxHeight: position === 0 ? undefined : "100dvh",
+              overflow: position === 0 ? undefined : "hidden",
               opacity: position === 0 ? 1 : 0,
               pointerEvents: position === 0 ? "auto" : "none",
             }
@@ -80,6 +82,8 @@ const PagerSlide = React.memo(function PagerSlide({
               top: 0,
               left: 0,
               width: "100%",
+              maxHeight: position === 0 ? undefined : "100dvh",
+              overflow: position === 0 ? undefined : "hidden",
               x,
               scale,
               opacity,

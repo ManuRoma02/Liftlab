@@ -991,7 +991,7 @@ export const Dashboard = React.memo(
                             />
                             <div className="absolute bottom-0 w-full border-b-2 border-white/10" />
                           </div>
-                          <span className="text-[11px] text-[var(--text-muted)] tabular-nums">-{4-i}w</span>
+                          <span className="text-[11px] text-[var(--text-muted)] tabular-nums">-{4-i}{t("week_short") || "s"}</span>
                         </div>
                       );
                     })}
@@ -1067,7 +1067,7 @@ export const Dashboard = React.memo(
                         {t(ex.title) || ex.title}
                       </h4>
                       <span className="text-[13px] text-[var(--text-muted)] font-medium tabular-nums">
-                        {ex.sets?.filter((s: any, idx: number) => s.completed && !(idx > 0 && s.technique === "dropset")).length || 0} sets
+                        {ex.sets?.filter((s: any, idx: number) => s.completed && !(idx > 0 && s.technique === "dropset")).length || 0} {(t("sets") || "serie").toLowerCase()}
                       </span>
                     </div>
                     <div className="grid grid-cols-4 gap-2">
@@ -1548,8 +1548,8 @@ export const Dashboard = React.memo(
                     </div>
                   </div>
 
-                  <div className="h-32 sm:h-36 w-full text-[11px] tabular-nums relative z-10 min-w-0 min-h-0">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                  <div className="h-32 sm:h-36 w-full text-[11px] tabular-nums relative z-10 min-w-0 min-h-[128px]">
+                    <ResponsiveContainer width="100%" height={128} minWidth={1}>
                       {effectiveChartTab === "volume" ? (
                         <BarChart data={volumeChartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
                           {isNothing && <CartesianGrid vertical={false} stroke="#222222" />}
